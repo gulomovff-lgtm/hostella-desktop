@@ -31,7 +31,7 @@ const groupVersion = (g) => {
     return groupVersions.get(g);
 };
 
-const ManualStayView = ({ guests = [], groups = [], onNeedHistory, rooms = [], currentUser, payments = [], hostelFilter = 'all', lang = 'ru', focusContractId = null, onFocusDone, onCheckOutWorkers, onOpenGuest }) => {
+const ManualStayView = ({ guests = [], groups = [], onNeedHistory, rooms = [], currentUser, payments = [], hostelFilter = 'all', lang = 'ru', focusContractId = null, onFocusDone, onCheckOutWorkers, onOpenGuest, onMoveWorker }) => {
     const t = k => TRANSLATIONS[lang]?.[k] || k;
     const [creating, setCreating] = useState(false);
     const [newGroupName, setNewGroupName] = useState('');
@@ -507,6 +507,8 @@ const ManualStayView = ({ guests = [], groups = [], onNeedHistory, rooms = [], c
             await Promise.all(list.map(g => updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'guests', g.id), { ...changeStamp(), ...allowed })));
             logAction(currentUser, 'contract_workers_edit', { ids: list.map(g => g.id), names: list.map(g => g.fullName || ''), ...allowed });
         },
+        // Переселение рабочего в другую комнату/место — общее окно переселения
+        moveWorker: (id) => { const g = guests.find(x => x.id === id); if (g && onMoveWorker) onMoveWorker(g); },
         openGuest: (id) => { const g = guests.find(x => x.id === id); if (g && onOpenGuest) onOpenGuest(g); },
         addEntryDates, removeEntry, addExtraCharge, removeExtraCharge, addWriteOff, removeWriteOff,
     };

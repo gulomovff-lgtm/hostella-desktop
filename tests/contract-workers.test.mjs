@@ -79,7 +79,11 @@ test('рабочего не выселить, не продлить и не оп
   const ws = src('src/components/Views/ManualStay/WorkersSection.jsx');
   assert.match(ws, /\{byRoom\(living\)\.map\(\(\[roomNo, list\]\) =>/, 'в договоре живущие — по своим комнатам');
   assert.match(ws, /actions\.updateWorkers\(specEdit\.ids, \{ specialty: value \}\)/, 'кассир меняет специальность');
-  assert.match(ws, /ids: list\.map\(w => w\.id\)/, 'и сразу у всей комнаты');
+  assert.match(ws, /setSpecEdit\(\{ key: 'room:' \+ roomNo, ids,/, 'и сразу у всей комнаты');
+  assert.match(ws, /setSpecEdit\(\{ key: 'sel', ids: sel, value: '' \}\)/, 'массово — у выбранных галочками');
+  assert.match(ws, /\{confirmKey === w\.id && <div className="mt-1\.5">\{confirmBar\(/, 'подтверждение выселения — в строке рабочего');
+  assert.match(ws, /onClick=\{\(\) => actions\.moveWorker\(w\.id\)\}/, 'переселение рабочего');
+  assert.match(src('src/App.jsx'), /onMoveWorker=\{\(g\) => setMoveGuestModal\(\{ open: true, guest: g \}\)\}/);
   assert.match(src('src/components/Views/ManualStayView.jsx'), /updateWorkers: async \(ids, patch\) => \{[\s\S]{0,300}allowed\.specialty = patch\.specialty\.trim\(\)/, 'меняется только специальность');
   const app = src('src/hooks/useAppData.js');
   assert.match(app, /where\('contractGroupId', 'in', ids\)\)\), setGuestsWorkers\)/, 'рабочие договора любой давности');

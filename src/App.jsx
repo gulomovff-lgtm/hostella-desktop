@@ -2445,6 +2445,7 @@ return (
                         onGuestClick={(client) => handleOpenClientHistory(client)}
                         registrations={filteredRegistrations}
                         onOpenGuest={(g) => setGuestDetailsModal({ open: true, guest: g })}
+                        onMoveWorker={(g) => setMoveGuestModal({ open: true, guest: g })}
                         onMarkEmehmonOut={(id) => handleEmehmonFlag(id, { emehmonOut: true, emehmonOutAt: new Date().toISOString() })}
                         catalog={catalog}
                         onServeBreakfast={handleServeBreakfast}
