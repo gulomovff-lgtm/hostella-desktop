@@ -118,6 +118,7 @@ const TopUpModal = ({ client, currentUser, onClose, onTopUp, onDeduct, mode = 'a
 const ClientHistoryModalInner = ({ client, guests, users, rooms, currentUser, onClose, onRepeatStay, onCheckOut, onActivateBooking, onDeleteGuest, onTopUpBalance, onAdjustBalance, onEditClient, lang = 'ru' }) => {
     const t = k => TRANSLATIONS[lang]?.[k] || k;
     const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'super';
+    const isCashier = currentUser?.role === 'cashier';
     // Админ и Fazliddin могут только СПИСЫВАТЬ с баланса (не пополнять)
     const subtractOnly = currentUser?.role === 'admin' || currentUser?.login === 'fazliddin';
     const [topUpOpen, setTopUpOpen] = useState(false);
@@ -272,7 +273,9 @@ const ClientHistoryModalInner = ({ client, guests, users, rooms, currentUser, on
                             const active = stay.status === 'active';
                             const booking= stay.status === 'booking';
                             const isDebt = stay.status === 'debt';
-                            const canAct = isAdmin && (active || booking);
+                            // Кассир заселяет бронь и отсюда (владелец 30.11.2026: «у кассиров
+                            // пропала кнопка, у админа есть»); выселение и удаление — только админ
+                            const canAct = (isAdmin && (active || booking)) || (isCashier && booking);
 
                             return (
                                 <div key={stay.id||i} className={`bg-white rounded-xl border p-4 ${
@@ -322,7 +325,7 @@ const ClientHistoryModalInner = ({ client, guests, users, rooms, currentUser, on
 
                                     {canAct && (
                                         <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
-                                            {active && (
+                                            {isAdmin && active && (
                                                 <button
                                                     onClick={() => { if (window.confirm(t('chmConfirmEvict').replace('{name}', stay.fullName).replace('{room}', stay.roomNumber))) { onCheckOut(stay, { totalPrice: stay.totalPrice || 0, refundAmount: 0 }); onClose(); } }}
                                                     className="flex items-center gap-1.5 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg text-xs font-bold border border-amber-200 transition-colors">
@@ -336,11 +339,11 @@ const ClientHistoryModalInner = ({ client, guests, users, rooms, currentUser, on
                                                     <CheckCircle2 size={13}/> {t('checkin')}
                                                 </button>
                                             )}
-                                            <button
+                                            {isAdmin && <button
                                                 onClick={() => { if (window.confirm(t('chmConfirmDelete').replace('{name}', stay.fullName))) onDeleteGuest(stay); }}
                                                 className="flex items-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold border border-rose-200 transition-colors ml-auto">
                                                 <Trash2 size={13}/> {t('deleteRecord')}
-                                            </button>
+                                            </button>}
                                         </div>
                                     )}
                                 </div>

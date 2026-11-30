@@ -2,6 +2,7 @@ import React from 'react';
 import { Users, X } from 'lucide-react';
 import { fmt } from './shared';
 import TRANSLATIONS from '../../../constants/translations';
+import { workerDates } from '../../../utils/contractWorkers';
 
 const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
     const t = k => TRANSLATIONS[lang]?.[k] || k;
@@ -14,8 +15,14 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
     };
     const weekDay = (d) => t('brmWeekdays').split(',')[new Date(d + 'T00:00:00').getDay()];
 
-    const { members, entries, specialtySummary, totalPersonDays, wgDays, memberPersonNights, totalPersonNights } = React.useMemo(() => {
+    const { members, workers, workerNights, entries, specialtySummary, totalPersonDays, wgDays, memberPersonNights, totalPersonNights } = React.useMemo(() => {
         const members = group.members || [];
+        // Рабочие по договору (contractWorkers.js): каждый день — в итоги по
+        // специальностям и по дням (владелец 24.11.2026: «в отчёт не пишется,
+        // кто сколько прожил»)
+        const workers = [...(group.workers || [])].sort((a, b) =>
+            String(a.specialty || '').localeCompare(String(b.specialty || ''), 'ru') || String(a.fullName || '').localeCompare(String(b.fullName || ''), 'ru'));
+        const workerNights = typeof group.workerNights === 'number' ? group.workerNights : workers.reduce((s, w) => s + (w.days || 0), 0);
         const entries = (group.manualEntries || []).map(entry => {
             let nights = 0;
             if (entry.checkIn && entry.checkOut) {
@@ -47,6 +54,21 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                 cur = new Date(cur.getTime() + 86400000);
             }
         });
+        const noSpec = t('cwNoSpecialty');
+        const wDay = new Map(); // дата → (специальность → человек)
+        workers.forEach(w => {
+            const sp = (w.specialty || '').trim() || noSpec;
+            workerDates(w).forEach(ds => {
+                if (!summary.has(sp)) summary.set(sp, { total: 0, daysSet: new Set() });
+                const s = summary.get(sp); s.total += 1; s.daysSet.add(ds);
+                if (!wDay.has(ds)) wDay.set(ds, new Map());
+                const m = wDay.get(ds); m.set(sp, (m.get(sp) || 0) + 1);
+            });
+        });
+        wDay.forEach((m, ds) => {
+            if (!dayMap.has(ds)) dayMap.set(ds, []);
+            m.forEach((count, specialty) => dayMap.get(ds).push({ specialty, count }));
+        });
         const wgDays = [...dayMap.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([date, wgs]) => ({ date, wgs }));
         const totalPersonDays = [...summary.values()].reduce((s, v) => s + v.total, 0);
         // Проживание участников (их собственные ночи как гостей) + чел-ночи договора
@@ -56,14 +78,14 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
         const totalPersonNights = (typeof group.totalPersonNights === 'number')
             ? group.totalPersonNights
             : memberPersonNights + (group.manualPersonNights || 0);
-        return { members, entries, specialtySummary: summary, totalPersonDays, wgDays, memberPersonNights, totalPersonNights };
+        return { members, workers, workerNights, entries, specialtySummary: summary, totalPersonDays, wgDays, memberPersonNights, totalPersonNights };
     }, [group]);
 
     const copyReport = () => {
         const lines = [`${t('msBrigade')}: ${group.name}`, ''];
         if (group.contractTotal > 0) {
             if (group.contractRate > 0) lines.push(`${t('msRate')}: ${fmt(group.contractRate)} ${t('sum')}/${t('msPersonNightsShort')}`);
-            lines.push(`${t('brmPersonNights')}: ${totalPersonNights}${t('brmPnBreakdown').replace('{members}', memberPersonNights).replace('{periods}', Math.max(0, totalPersonNights - memberPersonNights))}`);
+            lines.push(`${t('brmPersonNights')}: ${totalPersonNights}${t('brmPnBreakdown').replace('{members}', memberPersonNights).replace('{periods}', Math.max(0, totalPersonNights - memberPersonNights - workerNights))}${workerNights ? ` + ${t('cwWorkers').toLowerCase()} ${workerNights}` : ''}`);
             if ((group.extraTotal || 0) > 0) {
                 // Проживание считаем как остаток от «Начислено»: если админ списал часть
                 // долга, строка списания в отчёт не попадает, а суммы всё равно сходятся.
@@ -79,6 +101,11 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
         if (members.length > 0) {
             lines.push(`${t('msParticipants')} (${memberPersonNights} ${t('brmPnAbbr')}):`);
             members.forEach(m => lines.push(`  - ${m.name}${m.totalNights ? ` (${m.totalNights} ${t('msNightShort')})` : ''}`));
+            lines.push('');
+        }
+        if (workers.length > 0) {
+            lines.push(`${t('cwWorkers')} (${workers.length}, ${workerNights} ${t('brmPnAbbr')}):`);
+            workers.forEach(w => lines.push(`  - ${w.fullName}${w.specialty ? ` · ${w.specialty}` : ''} · ${t('room')} ${w.roomNumber || '—'} · ${t('cwSince').replace('{date}', new Date(w.checkInDate).toLocaleDateString('ru-RU'))} · ${w.days} ${t('msNightShort')}${w.status === 'active' ? '' : ` (${t('cwLeftShort')})`} · ${fmt(w.charge || 0)} ${t('sum')}`));
             lines.push('');
         }
         if (entries.length > 0) {
@@ -106,7 +133,7 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
         navigator.clipboard.writeText(lines.join('\n')).catch(() => {});
     };
 
-    const hasData = entries.length > 0 || members.length > 0;
+    const hasData = entries.length > 0 || members.length > 0 || workers.length > 0;
 
     return (
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(13,43,48,0.72)' }}>
@@ -143,8 +170,8 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                             {/* Метрики */}
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 {[
-                                    { label: t('brmMembersCount'), value: members.length },
-                                    { label: t('brmMemberPN'),     value: memberPersonNights },
+                                    { label: workers.length ? t('cwWorkers') : t('brmMembersCount'), value: workers.length || members.length },
+                                    { label: workers.length ? t('cwWorkerPN') : t('brmMemberPN'), value: workers.length ? workerNights : memberPersonNights },
                                     { label: t('brmPeriodsCount'), value: entries.length },
                                     { label: t('brmTotalPN'),      value: totalPersonNights },
                                 ].map(s => (
@@ -171,7 +198,7 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                             <span className="text-sm" style={{ color: dk ? '#94a3b8' : '#64748b' }}>{t('brmPersonNights')}</span>
                                             <span className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : '#334155' }}>
                                                 {totalPersonNights}
-                                                <span className="text-[11px] font-normal" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('brmPnBreakdown').replace('{members}', memberPersonNights).replace('{periods}', Math.max(0, totalPersonNights - memberPersonNights))}</span>
+                                                <span className="text-[11px] font-normal" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('brmPnBreakdown').replace('{members}', memberPersonNights).replace('{periods}', Math.max(0, totalPersonNights - memberPersonNights - workerNights))}{workerNights ? ` + ${t('cwWorkers').toLowerCase()} ${workerNights}` : ''}</span>
                                             </span>
                                         </div>
                                         {(group.extraTotal || 0) > 0 && (
@@ -203,6 +230,32 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                                 <span className="text-sm font-black text-rose-500">{fmt(group.debt)} {t('sum')}</span>
                                             </div>
                                         )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Рабочие по договору */}
+                            {workers.length > 0 && (
+                                <div>
+                                    <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('cwWorkers')} · {workers.length} · {workerNights} {t('brmPnAbbr')}</div>
+                                    <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${dk ? '#334155' : '#e2e8f0'}` }}>
+                                        {workers.map(w => (
+                                            <div key={w.id} className="flex items-center gap-3 px-4 py-2.5" style={{ borderBottom: `1px solid ${dk ? '#1e293b' : '#f8fafc'}`, opacity: w.status === 'active' ? 1 : 0.65 }}>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="text-sm font-bold truncate" style={{ color: dk ? '#e2e8f0' : '#1e293b' }}>{w.fullName}</div>
+                                                    <div className="text-[11px] truncate" style={{ color: dk ? '#64748b' : '#94a3b8' }}>
+                                                        {w.specialty ? <b style={{ color: dk ? '#94a3b8' : '#475569' }}>{w.specialty}</b> : t('cwNoSpecialty')}
+                                                        {' · '}{t('room')} {w.roomNumber || '—'}
+                                                        {' · '}{t('cwSince').replace('{date}', new Date(w.checkInDate).toLocaleDateString('ru-RU'))}
+                                                        {w.status === 'active' ? '' : ` · ${t('cwLeftShort')}`}
+                                                    </div>
+                                                </div>
+                                                <div className="shrink-0 text-right">
+                                                    <div className="text-sm font-black tabular-nums" style={{ color: '#0f9688' }}>{w.days} {t('msNightShort')}</div>
+                                                    <div className="text-[10px] tabular-nums" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{fmt(w.charge || 0)} {t('sum')}</div>
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
                                 </div>
                             )}

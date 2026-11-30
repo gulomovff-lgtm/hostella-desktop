@@ -85,6 +85,19 @@ export const workerCharge = (g, group, now = new Date()) => {
   return sum;
 };
 
+/**
+ * Календарные дни проживания рабочего ('YYYY-MM-DD', по Ташкенту) — для
+ * отчётов «кто сколько прожил» по дням, месяцам и специальностям.
+ * days — уже посчитанные сутки (detailedGroups), иначе считаются здесь.
+ */
+export const workerDates = (w, now = new Date()) => {
+  if (!w?.checkInDate) return [];
+  const from = tashkentYmd(w.checkInDate);
+  const n = Number.isFinite(Number(w.days)) && Number(w.days) > 0 && w.status !== 'active'
+    ? Number(w.days) : workerDays(w, now);
+  return Array.from({ length: n }, (_, i) => addDaysYmd(from, i));
+};
+
 /** Рабочие договора (без броней). */
 export const workersOf = (group, guests = []) =>
   (guests || []).filter(g => isContractWorker(g) && g.contractGroupId === group?.id && g.status !== 'booking');

@@ -2,6 +2,7 @@ import { pmcFmtISO, PMC_MONTHS_FULL } from './shared';
 import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import TRANSLATIONS from '../../../constants/translations';
+import { workerDates, rateOn } from '../../../utils/contractWorkers';
 
 const orPayAmt = (p) => ((parseInt(p.cash) || 0) + (parseInt(p.transfer) || 0) + (parseInt(p.card) || 0) + (parseInt(p.qr) || 0)) || (parseInt(p.amount) || 0);
 
@@ -34,6 +35,7 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
     const months = useMemo(() => {
         const s = new Set();
         groups.forEach(g => (g.manualEntries || []).forEach(e => { if (e.checkIn) s.add(mkey(e.checkIn)); }));
+        groups.forEach(g => (g.workers || []).forEach(w => workerDates(w).forEach(d => s.add(mkey(d)))));
         payments.forEach(p => { if (groupIds.has(p.contractGroupId) && p.date) s.add(mkey(p.date)); });
         return [...s].filter(Boolean).sort().reverse();
     }, [groups, payments, groupIds]);
@@ -50,7 +52,18 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
             pn += ppl * days;
             (e.workerGroups || []).forEach(wg => { if (!wg.specialty) return; specs[wg.specialty] = (specs[wg.specialty] || 0) + (parseInt(wg.count) || 0) * days; });
         });
-        return { pn, specs };
+        // Рабочие по договору (владелец 24.11.2026: «кто сколько прожил»):
+        // каждый их день — по ставке договора на тот день
+        let wpn = 0, wsum = 0; const noSpec = t('cwNoSpecialty');
+        (g.workers || []).forEach(w => {
+            const sp = (w.specialty || '').trim() || noSpec;
+            workerDates(w).forEach(d => {
+                if (m && d.slice(0, 7) !== m) return;
+                wpn += 1; wsum += rateOn(g, d);
+                specs[sp] = (specs[sp] || 0) + 1;
+            });
+        });
+        return { pn, specs, wpn, wsum };
     };
 
     const rows = useMemo(() => groups.map((g, i) => {
@@ -73,10 +86,10 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
             const writeOffScoped = (g.writeOffs || [])
                 .filter(c => c.date && mkey(c.date) === ym)
                 .reduce((s, c) => s + Math.abs(parseInt(c.amount, 10) || 0), 0);
-            const charged = rate * ss.pn + extraScoped - writeOffScoped;
-            return { id: g.id, name: g.name, members: g.members.length, memberNames: g.members.map(m => m.name), pn: ss.pn, rate, charged, paid: recPaid, paidCash, paidTransfer, paidCard, paidQR, debt: charged > 0 ? charged - recPaid : 0, period: ym, closed: !!g.closed, completed: !!g.completed, specs: ss.specs };
+            const charged = rate * ss.pn + ss.wsum + extraScoped - writeOffScoped;
+            return { id: g.id, name: g.name, members: g.members.length + (g.workers || []).length, memberNames: g.members.map(m => m.name), pn: ss.pn + ss.wpn, rate, charged, paid: recPaid, paidCash, paidTransfer, paidCard, paidQR, debt: charged > 0 ? charged - recPaid : 0, period: ym, closed: !!g.closed, completed: !!g.completed, specs: ss.specs };
         }
-        return { id: g.id, name: g.name, members: g.members.length, memberNames: g.members.map(m => m.name), pn: g.totalPersonNights, rate, charged: g.contractTotal, paid: g.amountPaid, paidCash, paidTransfer, paidCard, paidQR, debt: Math.max(0, g.debt), period: periodStr, closed: !!g.closed, completed: !!g.completed, specs: ss.specs };
+        return { id: g.id, name: g.name, members: g.members.length + (g.workers || []).length, memberNames: g.members.map(m => m.name), pn: g.totalPersonNights, rate, charged: g.contractTotal, paid: g.amountPaid, paidCash, paidTransfer, paidCard, paidQR, debt: Math.max(0, g.debt), period: periodStr, closed: !!g.closed, completed: !!g.completed, specs: ss.specs };
     }), [groups, ym, payments]);  
 
     const activeCols = OR_COLS.filter(c => cols[c.key]);
@@ -140,9 +153,20 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
     // Участники с проживанием (сколько ночей прожили)
     const memberRows = useMemo(() => {
         const out = [];
-        groups.forEach(g => (g.members || []).forEach(m => out.push({ contract: g.name, member: m.name, nights: m.totalNights || 0 })));
-        return out.sort((a, b) => a.contract.localeCompare(b.contract, 'ru') || a.member.localeCompare(b.member, 'ru'));
-    }, [groups]);
+        groups.forEach(g => (g.members || []).forEach(m => out.push({ contract: g.name, member: m.name, specialty: '', room: '', nights: m.totalNights || 0 })));
+        groups.forEach(g => (g.workers || []).forEach(w => {
+            const nights = workerDates(w).filter(d => !ym || d.slice(0, 7) === ym).length;
+            if (!nights) return;
+            out.push({ contract: g.name, member: w.fullName || '—', specialty: w.specialty || '', room: w.roomNumber || '', nights });
+        }));
+        return out.sort((a, b) => a.contract.localeCompare(b.contract, 'ru') || a.specialty.localeCompare(b.specialty, 'ru') || a.member.localeCompare(b.member, 'ru'));
+    }, [groups, ym]);
+    const memberRowsByContract = useMemo(() => {
+        const m = new Map();
+        memberRows.forEach(r => { if (!m.has(r.contract)) m.set(r.contract, []); m.get(r.contract).push(r); });
+        return [...m.entries()];
+    }, [memberRows]);
+    const memberLabel = (r) => `${r.member}${r.specialty ? ` · ${r.specialty}` : ''} (${r.nights}${t('msNightShort')})`;
 
     const copyText = () => {
         const L = [t('ormReportDash').replace('{n}', titleScope), ''];
@@ -155,7 +179,7 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
         }
         if (sec.members) {
             L.push('', t('ormMembersLivedColon'));
-            groups.forEach(g => { if ((g.members || []).length) L.push(`  ${g.name}: ${g.members.map(m => `${m.name} (${m.totalNights || 0}${t('msNightShort')})`).join(', ')}`); });
+            memberRowsByContract.forEach(([name, list]) => L.push(`  ${name}: ${list.map(memberLabel).join(', ')}`));
         }
         if (sec.specs && specsTotal.length) {
             L.push('', t('ormSpecsColon'));
@@ -298,16 +322,16 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
         // ── 3) Участники (сколько прожили) ──
         if (sec.members && memberRows.length) {
             const ws = wb.addWorksheet(t('msParticipants'), { views: [{ state: 'frozen', xSplit: 1, ySplit: 2 }] });
-            titleRow(ws, 3, t('ormMembersDash').replace('{n}', titleScope));
-            addHeader(ws, [t('ormContract'), t('ormMember'), t('ormLivedNights')]);
+            titleRow(ws, 5, t('ormMembersDash').replace('{n}', titleScope));
+            addHeader(ws, [t('ormContract'), t('ormMember'), t('cwSpecialty'), t('room'), t('ormLivedNights')]);
             memberRows.forEach((m, idx) => {
-                const row = ws.addRow([m.contract, m.member, m.nights]);
+                const row = ws.addRow([m.contract, m.member, m.specialty, m.room, m.nights]);
                 boxRow(row);
                 if (idx % 2) fillRow(row, ZEBRA);
-                row.getCell(3).alignment = { horizontal: 'right' };
+                row.getCell(5).alignment = { horizontal: 'right' };
             });
-            widths(ws, [26, 28, 14]);
-            moneyFmt(ws, [3]);
+            widths(ws, [26, 28, 18, 10, 14]);
+            moneyFmt(ws, [5]);
         }
 
         // ── 4) Специальности ──
@@ -498,10 +522,10 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
                         <div className="mt-5">
                             <div className="text-[11px] font-bold uppercase tracking-wide mb-2" style={{ color: sub }}>{t('ormMembersLived')}</div>
                             <div className="space-y-1.5">
-                                {groups.filter(g => (g.members || []).length).map(g => (
-                                    <div key={g.id} className="px-3 py-1.5 rounded-lg" style={{ background: dk ? '#0f172a' : '#f8fafc' }}>
-                                        <span style={{ color: txt, fontSize: 12, fontWeight: 700 }}>{g.name}:</span>{' '}
-                                        <span style={{ color: sub, fontSize: 11 }}>{g.members.map(m => `${m.name} (${m.totalNights || 0}${t('msNightShort')})`).join(', ')}</span>
+                                {memberRowsByContract.map(([name, list]) => (
+                                    <div key={name} className="px-3 py-1.5 rounded-lg" style={{ background: dk ? '#0f172a' : '#f8fafc' }}>
+                                        <span style={{ color: txt, fontSize: 12, fontWeight: 700 }}>{name}:</span>{' '}
+                                        <span style={{ color: sub, fontSize: 11 }}>{list.map(memberLabel).join(', ')}</span>
                                     </div>
                                 ))}
                             </div>

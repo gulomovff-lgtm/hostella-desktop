@@ -472,7 +472,7 @@ const ShiftsView = ({ shifts, users, allUsers, currentUser, onStartShift, onEndS
                         <select className="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200 flex-1 sm:flex-none"
                             value={filterCashierId} onChange={e => setFilterCashierId(e.target.value)}>
                             <option value="">{t('allStaff')}</option>
-                            {users.filter(u=>u.role==='cashier').map(u=><option key={u.id} value={u.id}>{u.name}</option>)}
+                            {users.filter(u=>u.role==='cashier' && !u.deleted).map(u=><option key={u.id} value={u.id}>{u.name}</option>)}
                         </select>
                     </div>
                 )}
@@ -509,7 +509,7 @@ const ShiftsView = ({ shifts, users, allUsers, currentUser, onStartShift, onEndS
                         )
                     )}
                     {isAdmin && <>
-                        <button onClick={() => { setEditingShift(null); setShiftForm({staffId:users.filter(u=>u.role==='cashier')[0]?.id||'',startTime:'',endTime:'',hostelId:'hostel1'}); setIsAddModalOpen(true); }}
+                        <button onClick={() => { setEditingShift(null); setShiftForm({staffId:users.filter(u=>u.role==='cashier' && !u.deleted)[0]?.id||'',startTime:'',endTime:'',hostelId:'hostel1'}); setIsAddModalOpen(true); }}
                             className="flex items-center gap-1.5 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-sm font-bold transition-colors">
                             <Plus size={15}/> {t('add')}
                         </button>
@@ -979,7 +979,7 @@ const ShiftsView = ({ shifts, users, allUsers, currentUser, onStartShift, onEndS
                                         <label className="block text-xs font-black text-slate-500 uppercase tracking-wide mb-1.5">{t('employee')}</label>
                                         <select className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 bg-white font-semibold"
                                             value={shiftForm.staffId} onChange={e=>setShiftForm(f=>({...f,staffId:e.target.value}))}>
-                                            {users.filter(u=>u.role==='cashier').map(u=><option key={u.id} value={u.id}>{u.name}</option>)}
+                                            {users.filter(u=>u.role==='cashier' && !u.deleted).map(u=><option key={u.id} value={u.id}>{u.name}</option>)}
                                         </select>
                                     </div>
                                     <div>

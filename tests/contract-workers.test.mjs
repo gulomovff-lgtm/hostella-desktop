@@ -109,6 +109,20 @@ test('долг рабочего — только в договоре: цена �
   assert.match(readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8'), /contractWorkersMidnight[\s\S]{0,200}schedule\("1 \* \* \* \*"\)/, 'каждый час');
 });
 
+test('отчёты договора: кто из рабочих сколько прожил, по специальностям и дням (24.11.2026)', async () => {
+  const { workerDates } = await import('../src/utils/contractWorkers.js');
+  const w = { checkInDate: IN, status: 'active', contractWorker: true, contractGroupId: 'c1' };
+  assert.deepEqual(workerDates(w, at('2026-11-22T10:00:00Z')), ['2026-11-20', '2026-11-21', '2026-11-22']);
+  assert.deepEqual(workerDates({ ...w, status: 'checked_out', days: 2 }), ['2026-11-20', '2026-11-21'], 'выселенный — по своим суткам');
+  const { readFileSync } = await import('node:fs');
+  const br = readFileSync(new URL('../src/components/Views/ManualStay/BrigadeReportModal.jsx', import.meta.url), 'utf8');
+  assert.match(br, /workerDates\(w\)\.forEach\(ds => \{/, 'бригадный: дни рабочих в итоги по специальностям и дням');
+  assert.match(br, /\{workers\.length > 0 && \(/, 'бригадный: раздел «Рабочие»');
+  const ov = readFileSync(new URL('../src/components/Views/ManualStay/OverallReportModal.jsx', import.meta.url), 'utf8');
+  assert.match(ov, /wpn \+= 1; wsum \+= rateOn\(g, d\);/, 'общий: чел-сут и сумма рабочих за месяц');
+  assert.match(ov, /out\.push\(\{ contract: g\.name, member: w\.fullName \|\| '—', specialty: w\.specialty/, 'общий: рабочие в «кто сколько прожил»');
+});
+
 test('договор: сутки рабочих в «Начислено», без двойного счёта по ФИО', () => {
   const group = { id: 'c1', contractRate: 50000, memberKeys: ['ALIYEV VALI'] };
   const guests = [

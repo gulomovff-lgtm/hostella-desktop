@@ -70,6 +70,7 @@ export const ACTION_META = {
     error:                { icon: '⚠️', label: 'alError',                color: 'rose',    group: 'alGrpSystem' },
     system_error:         { icon: '🚨', label: 'alSystemError',          color: 'rose',    group: 'alGrpSystem' },
     version_check:        { icon: '🔄', label: 'alVersionCheck',          color: 'blue',    group: 'alGrpSystem' },
+    user_delete:          { icon: '🗑️', label: 'alUserDelete',            color: 'rose',    group: 'alGrpSystem' },
 };
 
 export const COLOR_MAP = {

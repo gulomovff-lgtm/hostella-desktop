@@ -41,7 +41,7 @@ const SuperPaymentModal = ({ payment = null, users = [], guests = [], hostels = 
     // Кассиры филиала: сперва кассиры, затем остальные сотрудники.
     const staffList = useMemo(() => {
         const inHostel = (u) => !hostelId || u.hostelId === hostelId || u.hostelId === 'all' || (u.allowedHostels || []).includes(hostelId);
-        const list = users.filter(u => inHostel(u) || u.id === staffId || u.login === staffId);
+        const list = users.filter(u => (inHostel(u) && !u.deleted) || u.id === staffId || u.login === staffId);
         const rank = (u) => (u.role === 'cashier' ? 0 : u.role === 'admin' ? 1 : 2);
         return [...list].sort((a, b) => rank(a) - rank(b) || String(a.name || '').localeCompare(String(b.name || '')));
     }, [users, hostelId, staffId]);

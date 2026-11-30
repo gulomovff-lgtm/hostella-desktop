@@ -173,7 +173,7 @@ const StaffView = ({ users = [], onAdd, onDelete, onUpdate, currentUser, lang = 
     const [copied,      setCopied]      = useState('');
     const [permModal,   setPermModal]   = useState(null); // 'add' | 'edit'
 
-    const visible = useMemo(() => users.filter(u => u.login !== 'Super'), [users]);
+    const visible = useMemo(() => users.filter(u => u.login !== 'Super' && !u.deleted), [users]);
     const isSelf = (u) => currentUser && (u.id === currentUser.id || u.login === currentUser.login);
     const loginExists = (login, exceptId) => users.some(u => (u.login || '').toLowerCase() === (login || '').trim().toLowerCase() && u.id !== exceptId);
     const genPassword = () => {

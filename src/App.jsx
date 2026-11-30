@@ -377,7 +377,7 @@ function App() {
   // --- Data from Firebase (via custom hook) ---
   const {
     rooms, guests, expenses, clients, payments,
-    usersList, tasks, shifts, tgSettings, auditLog, promos, registrations,
+    usersList: usersListRaw, tasks, shifts, tgSettings, auditLog, promos, registrations,
     catalog, sales, stockMoves,
     recurringExpenses, hostelConfig, sessions, cadastres, cadastreRegs,
     manualStayGroups,
@@ -385,6 +385,14 @@ function App() {
     clientVersions,
     isOnline, permissionError, isDataReady, isAllDataReady, historyReady, requestHistory, releaseHistory,
   } = useAppData(firebaseUser, currentUser, { wantAudit: AUDIT_TABS.has(activeTab) });
+
+  // Удалённый сотрудник (владелец 30.11.2026): документ остаётся, чтобы смены,
+  // оплаты и отчёты показывали имя, — с пометкой «удалён». В выборе людей
+  // (вход, передача смены, задачи, зарплата…) его нет: activeUsersList.
+  const usersList = useMemo(() => usersListRaw.map(u => u.deleted
+    ? { ...u, name: `${u.name || u.deletedLogin || u.id} (${TRANSLATIONS[lang]?.userDeletedMark || "удалён"})` }
+    : u), [usersListRaw, lang]);
+  const activeUsersList = useMemo(() => usersList.filter(u => !u.deleted), [usersList]);
 
   // Полная история — только когда она нужна (utils/historyWindow): экран
   // отчётов, долгов, истории… или «за всё время» на панели. Раньше админ и
@@ -560,7 +568,7 @@ function App() {
       if (!currentUser || !myActiveShift) return [];
       const hostel = myActiveShift.hostelId || currentUser.hostelId;
       return usersList.filter(u =>
-          u.role === 'cashier' &&
+          u.role === 'cashier' && !u.deleted &&
           u.id !== currentUser.id &&
           (u.login ? u.login !== currentUser.login : true) &&
           (!hostel || u.hostelId === hostel || (u.allowedHostels || []).includes(hostel))
@@ -2229,7 +2237,7 @@ if (versionBlocked) return (
 
 if (!currentUser) return (
     <LoginScreen 
-        users={usersList} 
+        users={activeUsersList} 
         onLogin={handleLogin} 
         onSeed={seedUsers}
         lang={lang} 
@@ -3143,7 +3151,7 @@ return (
                 lang={lang}
                 currentUser={currentUser}
                 initialCategory={expenseModalCategory}
-                usersList={usersList}
+                usersList={activeUsersList}
                 selectedHostelFilter={selectedHostelFilter}
             />
         )}

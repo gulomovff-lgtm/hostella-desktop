@@ -895,7 +895,8 @@ exports.authenticateUser = functions.https.onCall(async (data, context) => {
     }
 
     const usersSnap = await db.collection(`${authBase()}/users`).get();
-    const userDoc = usersSnap.docs.find(d => String(d.data()?.login || '').toLowerCase() === login.toLowerCase());
+    // Удалённый сотрудник (deleted) остаётся в базе ради имён в отчётах — входа нет
+    const userDoc = usersSnap.docs.find(d => !d.data()?.deleted && String(d.data()?.login || '').toLowerCase() === login.toLowerCase());
 
     if (!userDoc) {
         await noteFailure(db, keys, states, now);
@@ -988,7 +989,7 @@ exports.setUserPassword = functions.https.onCall(async (data, context) => {
 
     // Кто просит — подтверждает себя своим же паролем (сессии на клиенте, доверять им нельзя)
     const usersSnap = await db.collection(`${authBase()}/users`).get();
-    const actorDoc = usersSnap.docs.find(d => String(d.data()?.login || '').toLowerCase() === actorLogin.toLowerCase());
+    const actorDoc = usersSnap.docs.find(d => !d.data()?.deleted && String(d.data()?.login || '').toLowerCase() === actorLogin.toLowerCase());
     if (!actorDoc) {
         await noteFailure(db, keys, states, now);
         throw new functions.https.HttpsError('permission-denied', 'Не удалось подтвердить права');

@@ -24,7 +24,7 @@ const TaskManager = ({ tasks, users, currentUser, onAddTask, onCompleteTask, onU
 
     const availableCashiers = useMemo(() => {
         const targetHostel = isAdmin ? selectedHostelFilter : currentUser.hostelId;
-        return users.filter(u => u.role === 'cashier' && (u.hostelId === targetHostel || u.hostelId === 'all'));
+        return users.filter(u => u.role === 'cashier' && !u.deleted && (u.hostelId === targetHostel || u.hostelId === 'all'));
     }, [users, selectedHostelFilter, currentUser, isAdmin]);
 
     const [showAdd, setShowAdd] = useState(false);

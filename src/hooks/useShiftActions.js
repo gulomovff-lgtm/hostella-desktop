@@ -482,7 +482,20 @@ export function useShiftActions({
       for (const s of openShifts) {
         await updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'shifts', s.id), { ...changeStamp(), endTime: now });
       }
-      await deleteDoc(doc(db, ...PUBLIC_DATA_PATH, 'users', id));
+      // Документ НЕ удаляем (владелец 30.11.2026): по нему смены, оплаты, расходы
+      // и журнал показывают имя. Удалённый — с пометкой, без входа: логин
+      // освобождается для нового сотрудника, сервер вход по deleted не пускает.
+      const u = (usersList || []).find(x => x.id === id) || {};
+      await updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'users', id), {
+        deleted: true,
+        deletedAt: now,
+        deletedBy: currentUser?.login || '',
+        deletedLogin: u.login || '',
+        login: `deleted_${id}`,
+        pass: deleteField(),
+        forceLogoutAfter: now,
+      });
+      logAction(currentUser, 'user_delete', { userId: id, name: u.name || '', login: u.login || '' });
       showNotification(t('shaStaffDeleted'), 'success');
     } catch (e) {
       showNotification(t('shaErrorPrefix') + e.message, 'error');
