@@ -81,6 +81,64 @@ const incomeMessage = (p, staffName = '') => {
   return lines.join('\n');
 };
 
+
+/* ── Касса смены (как src/utils/shiftReport.js → computeShiftReport) ──────────
+ * Наличные на руках = нал. оплат кассира с прошлого закрытия смены
+ * (+ принятые от напарника) − расходы из кассы (кроме skipCashbox).
+ * Формулы должны совпадать с окном закрытия смены — сторож в тестах. */
+const partOf = (p, k) => (p[k] !== undefined ? (parseInt(p[k]) || 0) : (p.method === k ? (parseInt(p.amount) || 0) : 0));
+const mine = (user, r) => !!user && (r.staffId === user.id || (user.login && r.staffId === user.login));
+
+/**
+ * Итоги смены. from — прошлое закрытие (lastShiftEnd), upTo — включительно
+ * (пусто — без верхней границы). opening — итоги принятой смены.
+ */
+const shiftTotals = (user, payments = [], expenses = [], { from = '', upTo = '', opening = null } = {}) => {
+  const inWin = (r) => mine(user, r) && String(r.date || '') > String(from || '') && (!upTo || String(r.date || '') <= String(upTo));
+  const o = opening && typeof opening === 'object' ? opening
+    : { cash: parseInt(opening) || 0 };
+  const n = (v) => parseInt(v) || 0;
+  const t = { cash: n(o.cash), card: n(o.card), qr: n(o.qr), transfer: n(o.transfer), refunds: n(o.refunds), expenses: n(o.expenses), cashboxExpenses: n(o.expenses), count: 0 };
+  for (const p of payments) {
+    if (!inWin(p)) continue;
+    t.cash += partOf(p, 'cash'); t.card += partOf(p, 'card'); t.qr += partOf(p, 'qr'); t.transfer += partOf(p, 'transfer');
+    t.count += 1;
+  }
+  for (const e of expenses) {
+    if (!inWin(e)) continue;
+    const a = n(e.amount);
+    t.expenses += a;
+    if (e.category === 'Возврат') t.refunds += a;
+    if (!e.skipCashbox) t.cashboxExpenses += a;
+  }
+  t.total = t.cash + t.card + t.qr + t.transfer;
+  t.cashInHand = t.cash - t.cashboxExpenses;
+  return t;
+};
+
+/** Строка в конце сообщения о приходе: сколько наличных в кассе было и стало. */
+const cashboxLine = (before, after) =>
+  `💼 В кассе (нал): было ${money(before)} → стало <b>${money(after)}</b>`;
+
+/** Отчёт о закрытии (или передаче) смены. */
+const shiftCloseMessage = ({ staffName = '', hostelId = '', from = '', to = '', handedTo = '' }, t) => {
+  const lines = [handedTo ? `<b>🔁 Смена передана</b>` : `<b>🔒 Смена закрыта</b>`];
+  const place = HOSTELS[hostelId] || hostelId || '';
+  lines.push(`👷 ${esc(staffName || '—')}${place ? ` · ${place}` : ''}`);
+  if (handedTo) lines.push(`➡️ Принял: ${esc(handedTo)}`);
+  lines.push(`🕘 ${from ? tashkentTime(from) : '—'} → ${tashkentTime(to)}`);
+  lines.push('---');
+  lines.push(`💵 Наличные: ${money(t.cash)}`);
+  lines.push(`💳 Терминал: ${money(t.card)}`);
+  lines.push(`📱 QR: ${money(t.qr)}`);
+  if (t.transfer > 0) lines.push(`🏦 Перевод: ${money(t.transfer)}`);
+  lines.push(`<b>✅ Итого приход: ${money(t.total)}</b>${t.count ? ` (${t.count} опл.)` : ''}`);
+  if (t.refunds > 0) lines.push(`🔄 Возвраты: −${money(t.refunds)}`);
+  lines.push(`🔴 Расходы из кассы: ${money(t.cashboxExpenses)}`);
+  lines.push(`<b>💰 ${handedTo ? 'Передано наличными' : 'Наличные на руках'}: ${money(t.cashInHand)}</b>`);
+  return lines.join('\n');
+};
+
 /** Филиал оплаты в списке? Пустой список — все филиалы; без филиала — нет. */
 const hostelAllowed = (p, hostels) => {
   const list = (Array.isArray(hostels) ? hostels : []).map(String).filter(Boolean);
@@ -88,4 +146,4 @@ const hostelAllowed = (p, hostels) => {
   return !!p && list.includes(String(p.hostelId || ''));
 };
 
-module.exports = { incomeMessage, hostelAllowed, titleOf, methodsOf, tashkentTime };
+module.exports = { incomeMessage, hostelAllowed, titleOf, methodsOf, tashkentTime, partOf, shiftTotals, cashboxLine, shiftCloseMessage };

@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { incomeMessage, hostelAllowed } = require('../functions/incomeReport.js');
+const { incomeMessage, hostelAllowed, shiftTotals, cashboxLine, shiftCloseMessage } = require('../functions/incomeReport.js');
+import { computeShiftReport } from '../src/utils/shiftReport.js';
 
 test('заселение с оплатой: заголовок, гость, комната, сумма по способам, сутки, кассир', () => {
   const msg = incomeMessage({
@@ -49,5 +50,45 @@ test('только выбранные филиалы (владелец: толь
   assert.equal(hostelAllowed({ hostelId: '' }, ['hostel2']), false, 'без филиала не шлём');
   assert.equal(hostelAllowed({ hostelId: 'hostel1' }, []), true, 'пусто — все');
   const src = require('node:fs').readFileSync(new URL('../functions/incomeBotFunctions.js', import.meta.url), 'utf8');
-  assert.ok(src.includes('hostelAllowed(p, settings.incomeBotHostels)'));
+  assert.ok(src.includes('hostelAllowed(p, bs.settings.incomeBotHostels)'));
+});
+
+test('касса смены на сервере = окно закрытия смены (computeShiftReport)', () => {
+  const user = { id: 'u1', login: 'nargiza', lastShiftEnd: '2026-12-02T04:00:00.000Z' };
+  const payments = [
+    { staffId: 'u1', date: '2026-12-02T05:00:00.000Z', amount: 150000, cash: 100000, card: 50000 },
+    { staffId: 'nargiza', date: '2026-12-02T06:00:00.000Z', amount: 80000, method: 'cash' },
+    { staffId: 'u1', date: '2026-12-02T07:00:00.000Z', amount: 90000, method: 'qr' },
+    { staffId: 'u1', date: '2026-12-02T08:00:00.000Z', amount: 40000, transfer: 40000, transferTo: 'ООО' },
+    { staffId: 'u2', date: '2026-12-02T06:30:00.000Z', amount: 999000, method: 'cash' },
+    { staffId: 'u1', date: '2026-12-01T06:30:00.000Z', amount: 777000, method: 'cash' },
+  ];
+  const expenses = [
+    { staffId: 'u1', date: '2026-12-02T09:00:00.000Z', amount: 30000, category: 'Хозтовары' },
+    { staffId: 'u1', date: '2026-12-02T09:30:00.000Z', amount: 20000, category: 'Возврат' },
+    { staffId: 'u1', date: '2026-12-02T09:40:00.000Z', amount: 50000, category: 'Яндекс', skipCashbox: true },
+  ];
+  const opening = { cash: 200000, card: 10000, qr: 0, transfer: 0, refunds: 0, expenses: 15000 };
+  const web = computeShiftReport(user, payments, expenses, opening);
+  const srv = shiftTotals(user, payments, expenses, { from: user.lastShiftEnd, opening });
+  assert.equal(srv.cashInHand, web.cashInHand);
+  assert.equal(srv.total, web.totalRevenue);
+  assert.equal(srv.cashboxExpenses, web.cashboxExpenses);
+  assert.equal(srv.refunds, web.totalRefunds);
+  assert.equal(srv.count, 4);
+  // до оплаты в 06:00 включительно: 200 000 + 100 000 + 80 000 − 15 000
+  assert.equal(shiftTotals(user, payments, expenses, { from: user.lastShiftEnd, upTo: '2026-12-02T06:00:00.000Z', opening }).cashInHand, 365000);
+});
+
+test('строка кассы и отчёт о закрытии смены', () => {
+  assert.match(cashboxLine(285000, 365000), /было 285 000 → стало <b>365 000<\/b>/);
+  const t = shiftTotals({ id: 'u1' }, [{ staffId: 'u1', date: '2026-12-02T05:00:00Z', amount: 100000, method: 'cash' }], [], { from: '2026-12-02T00:00:00Z' });
+  const msg = shiftCloseMessage({ staffName: 'Nargiza', hostelId: 'hostel2', from: '2026-12-02T04:00:00Z', to: '2026-12-03T04:00:00Z' }, t);
+  assert.match(msg, /Смена закрыта/);
+  assert.match(msg, /Nargiza · Хостел №2/);
+  assert.match(msg, /Итого приход: 100 000<\/b> \(1 опл\.\)/);
+  assert.match(msg, /Наличные на руках: 100 000/);
+  assert.match(shiftCloseMessage({ handedTo: 'Dilafruz', to: '2026-12-03T04:00:00Z' }, t), /Смена передана[\s\S]*Принял: Dilafruz[\s\S]*Передано наличными/);
+  const src = require('node:fs').readFileSync(new URL('../functions/incomeBotFunctions.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('exports.incomeBotShiftClose'));
 });
