@@ -1,0 +1,84 @@
+/**
+ * Отчёт о приходе для отдельного бота (владелец 03.12.2026): одному человеку —
+ * каждое поступление денег: заселил и оплатил, продлил, погасил долг, залог по
+ * брони, услуги, пополнение баланса… Источник — новая запись в payments: туда
+ * пишет любая оплата в программе (и отложенная без сети), поэтому ничего не
+ * теряется, даже если касса старой версии.
+ *
+ * Здесь только текст сообщения (чистая функция, тесты — tests/income-bot.test.mjs).
+ */
+
+const money = (n) => (Number(n) || 0).toLocaleString('ru-RU').replace(/ /g, ' ');
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const HOSTELS = { hostel1: 'Хостел №1', hostel2: 'Хостел №2' };
+
+/** Не приход: перевод наличных в терминал — деньги внутри кассы. */
+const NOT_INCOME_TYPES = new Set(['cash_to_terminal']);
+
+/** Что это за поступление — заголовок с значком. */
+const titleOf = (p) => {
+  const purpose = String(p.purpose || '');
+  const type = String(p.type || '');
+  const cat = String(p.category || '');
+  if (type === 'balance_topup') return '👛 Пополнение баланса';
+  if (purpose === 'checkin') return '🏨 Заселение и оплата';
+  if (purpose === 'booking') return '📌 Залог по брони';
+  if (purpose === 'extend') return '📅 Продление';
+  if (purpose === 'debt') return '💰 Погашение долга';
+  if (purpose === 'service' || cat === 'service') return '🛍 Услуги / товары';
+  if (cat === 'registration' || cat === 'Регистрация') return '📝 Регистрация e-mehmon';
+  if (p.rental || /аренд/i.test(String(p.comment || ''))) return '🏠 Аренда комнаты';
+  return '💵 Оплата';
+};
+
+/** Разбивка по способам: «нал 100 000 · карта 50 000». */
+const methodsOf = (p) => {
+  const parts = [];
+  const add = (v, label) => { if ((Number(v) || 0) > 0) parts.push(`${label} ${money(v)}`); };
+  add(p.cash, 'нал'); add(p.card, 'карта'); add(p.qr, 'QR'); add(p.transfer, 'перевод'); add(p.balance, 'с баланса');
+  if (!parts.length) {
+    const m = { cash: 'наличные', card: 'карта', qr: 'QR', transfer: 'перевод', balance: 'с баланса', split: '' }[p.method];
+    if (m) parts.push(m);
+  }
+  return parts.join(' · ');
+};
+
+const tashkentTime = (iso) => {
+  const t = new Date(iso || Date.now()).getTime();
+  if (!Number.isFinite(t)) return '';
+  const d = new Date(t + 5 * 3600 * 1000);
+  const p2 = (n) => String(n).padStart(2, '0');
+  return `${p2(d.getUTCDate())}.${p2(d.getUTCMonth() + 1)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
+};
+
+/**
+ * Текст сообщения или null, если это не приход.
+ *   p — запись payments; staffName — имя кассира (если нашли).
+ */
+const incomeMessage = (p, staffName = '') => {
+  if (!p || NOT_INCOME_TYPES.has(String(p.type || ''))) return null;
+  if (p.type === 'expense' || p.type === 'refund') return null;
+  const amount = Number(p.amount) || 0;
+  if (amount <= 0) return null;
+  const lines = [`<b>${titleOf(p)}</b>`];
+  if (p.guestName) lines.push(`👤 ${esc(p.guestName)}`);
+  const place = [HOSTELS[p.hostelId] || p.hostelId || '', p.roomNumber && p.roomNumber !== '-' ? `комн. ${esc(p.roomNumber)}` : '']
+    .filter(Boolean).join(' · ');
+  if (place) lines.push(`🛏 ${place}`);
+  const ways = methodsOf(p);
+  lines.push(`💰 <b>${money(amount)} сум</b>${ways ? ` (${ways})` : ''}`);
+  const days = Number(p.days) || Number(p.extendDays) || 0;
+  if (days > 0 || p.untilDate) {
+    const until = p.untilDate ? new Date(p.untilDate) : null;
+    const untilTxt = until && Number.isFinite(until.getTime()) ? tashkentTime(until.toISOString()).slice(0, 5) : '';
+    lines.push(`📆 ${days > 0 ? `${p.extendDays && !p.days ? '+' : ''}${days} сут.` : ''}${days > 0 && untilTxt ? ', ' : ''}${untilTxt ? `до ${untilTxt}` : ''}`);
+  }
+  const comment = String(p.comment || '').trim();
+  if (comment && comment !== p.guestName) lines.push(`📝 ${esc(comment.slice(0, 200))}`);
+  const who = staffName || p.admin || '';
+  lines.push(`👷 ${esc(who || '—')} · ${tashkentTime(p.date)}`);
+  return lines.join('\n');
+};
+
+module.exports = { incomeMessage, titleOf, methodsOf, tashkentTime };

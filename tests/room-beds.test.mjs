@@ -36,3 +36,40 @@ test('места: просрочка < 28 ч занимает место, дол
     assert.equal(bedStats(buildBedsData({ id: 'r', capacity: 4, rental: { active: true } }, [], NOW)).rented, 4);
     assert.equal(bedStats(buildBedsData({ id: 'r', capacity: 4, rental: { active: true } }, [], NOW)).free, 0);
 });
+
+test('несколько гостей на доп. месте «extra» — у каждого своя карточка (03.12.2026)', () => {
+    const room = { id: 'r', capacity: 2 };
+    const beds = buildBedsData(room, [
+        { id: 'a', bedId: '1', status: 'active', checkInDate: at(27, 14), checkOutDate: at(30) },
+        { id: 'x', bedId: 'extra', status: 'active', checkInDate: at(27, 14), checkOutDate: at(30) },
+        { id: 'y', bedId: 'extra', status: 'active', checkInDate: at(28, 10), checkOutDate: at(30) },
+    ], NOW);
+    const extras = beds.filter(b => b.isExtra);
+    assert.equal(extras.length, 2, 'оба на доп. месте видны');
+    assert.deepEqual(extras.map(b => b.guest.id).sort(), ['x', 'y']);
+    assert.equal(new Set(beds.map(b => b.id)).size, beds.length, 'ключи карточек разные');
+});
+
+test('выехал с кровати — живущий на доп. месте переходит на неё', async () => {
+    const { extraToFreedBed } = await import('../src/utils/roomBeds.js');
+    const room = { id: 'r', capacity: 2 };
+    const freed = { id: 'a', roomId: 'r', bedId: '1', status: 'active' };
+    const base = [
+        freed,
+        { id: 'b', roomId: 'r', bedId: '2', status: 'active', checkInDate: at(26, 14), checkOutDate: at(30) },
+        { id: 'y', roomId: 'r', bedId: 'extra', status: 'active', checkInDate: at(28, 10), checkOutDate: at(30) },
+        { id: 'x', roomId: 'r', bedId: '9', status: 'active', checkInDate: at(27, 14), checkOutDate: at(30), contractWorker: true },
+    ];
+    const pick = extraToFreedBed(room, freed, base, NOW);
+    assert.equal(pick.guest.id, 'x', 'раньше заехавший');
+    assert.equal(pick.bedId, '1');
+    // кровать уже занята другим живущим — никого не двигаем
+    assert.equal(extraToFreedBed(room, freed, [...base, { id: 'z', roomId: 'r', bedId: '1', status: 'active', checkInDate: at(28, 14) }], NOW), null);
+    // на кровать бронь раньше, чем он уедет — следующий кандидат
+    const withBooking = [...base, { id: 'k', roomId: 'r', bedId: '1', status: 'booking', checkInDate: at(29, 14), checkOutDate: at(31) }];
+    assert.equal(extraToFreedBed(room, freed, withBooking, NOW), null, 'оба уезжают 30-го — бронь с 29-го мешает обоим');
+    // выехал с доп. места — кровать не освобождалась
+    assert.equal(extraToFreedBed(room, { ...freed, bedId: 'extra' }, base, NOW), null);
+    // никого на доп. месте
+    assert.equal(extraToFreedBed(room, freed, base.slice(0, 2), NOW), null);
+});

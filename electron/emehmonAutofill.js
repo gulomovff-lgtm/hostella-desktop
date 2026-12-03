@@ -491,7 +491,8 @@ const HIDDEN_HELPERS = `
     for (var i=0;i<nodes.length;i++){
       if (!vis(nodes[i])) continue;
       var tx=String(nodes[i].textContent||'').replace(/\\s+/g,' ').trim();
-      if (tx && !/saqland|muvaffaqiyat/i.test(tx)) return tx.slice(0,240);
+      // «Mehmon topildi» (нашёл в госбазе) — не отказ, его обходит passFoundPopup
+      if (tx && !/saqland|muvaffaqiyat/i.test(tx) && !(/topildi/i.test(tx) && !/topilmadi/i.test(tx))) return tx.slice(0,240);
     }
     return '';
   }
@@ -507,8 +508,14 @@ const HIDDEN_HELPERS = `
   async function passFoundPopup(){
     var p = foundPopup();
     if (!p) return;
-    var ok = p.querySelector('.swal2-confirm, .btn-primary, .btn-success, button');
-    if (ok && vis(ok)) { try { ok.click(); } catch(e){} }
+    // Именно «OK»: querySelector со списком селекторов отдаёт ПЕРВЫЙ по порядку
+    // в документе — это был крестик «×», окно закрывалось без перехода, и гость
+    // навсегда получал ошибку «Mehmon topildi» (рабочие 1-го филиала, 03.12.2026).
+    var btns = Array.prototype.slice.call(p.querySelectorAll('button, a.btn')).filter(vis);
+    var ok = btns.filter(function(b){ return /^\\s*(ok|ок|ha|xa|davom)/i.test(textOf(b)); })[0]
+      || p.querySelector('.swal2-confirm') || p.querySelector('.jconfirm-buttons .btn-primary, .jconfirm-buttons .btn-blue, .jconfirm-buttons button')
+      || btns.filter(function(b){ return !/^[×x✕]$/i.test(textOf(b)) && !/close|cancel/i.test(b.className||''); })[0];
+    if (ok) { try { ok.click(); } catch(e){} }
     await waitFor(function(){ return activeTab()==='general-info-tab' || vis(byId('datePassport')) || vis(byId('sex')); }, 20, 500);
   }
   // Что портал подсветил в форме, если «Сохранить» не дал успеха и окна нет:
@@ -648,9 +655,11 @@ function buildPassportCheckScript(guest) {
     fcb.click();
 
     // 3) вердикт: «не найден» либо переход на general-info
-    if (!(await waitFor(function(){ return notFound() || popupText() || activeTab()==='general-info-tab' || vis(byId('datePassport')) || vis(byId('sex')); }, 40, 500))) return { status:'check_timeout' };
+    if (!(await waitFor(function(){ return notFound() || foundPopup() || popupText() || activeTab()==='general-info-tab' || vis(byId('datePassport')) || vis(byId('sex')); }, 40, 500))) return { status:'check_timeout' };
     if (notFound()) return { status:'not_found', notFoundText: notFoundText() };
     await passFoundPopup();
+    // Окно «Mehmon topildi» не ушло — повторим позже (след и пауза), а не «отказ портала»
+    if (foundPopup() && activeTab()!=='general-info-tab') return { status:'found_stuck' };
     var pe0 = popupText();
     if (pe0 && activeTab()!=='general-info-tab') return { status:'portal_error', stage:'check', message: pe0 };
     await sleep(700);   // даём порталу дозаполнить general-info
@@ -1051,9 +1060,11 @@ function buildAutoArrivalScript(guest) {
     fcb.click();
 
     // 3) ждём: general-info активна ИЛИ «не найден» ИЛИ иной отказ портала
-    if (!(await waitFor(function(){ return notFound() || popupText() || activeTab()==='general-info-tab' || vis(byId('datePassport')) || vis(byId('sex')); }, 40, 500))) return { status:'check_timeout' };
+    if (!(await waitFor(function(){ return notFound() || foundPopup() || popupText() || activeTab()==='general-info-tab' || vis(byId('datePassport')) || vis(byId('sex')); }, 40, 500))) return { status:'check_timeout' };
     if (notFound()) return { status:'not_found', notFoundText: notFoundText() };
     await passFoundPopup();
+    // Окно «Mehmon topildi» не ушло — повторим позже (след и пауза), а не «отказ портала»
+    if (foundPopup() && activeTab()!=='general-info-tab') return { status:'found_stuck' };
     var pe1 = popupText();
     if (pe1 && activeTab()!=='general-info-tab') return { status:'portal_error', stage:'check', message: pe1 };
     await sleep(600);

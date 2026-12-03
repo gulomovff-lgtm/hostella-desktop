@@ -4,6 +4,7 @@ import { db, PUBLIC_DATA_PATH } from '../firebase';
 import { logAction, logSystemError } from '../utils/auditLog';
 import TRANSLATIONS from '../constants/translations';
 import { changeStamp } from '../utils/collectionStore';
+import { extraToFreedBed } from '../utils/roomBeds';
 import { isContractWorker } from '../utils/contractWorkers';
 
 /**
@@ -189,8 +190,19 @@ useEffect(() => {
         }
       }
 
-      evicted.push({ id: guest.id, name: guest.fullName || guest.name || guest.id });
+      evicted.push({ id: guest.id, name: guest.fullName || guest.name || guest.id, guest });
       count++;
+    }
+
+    // Кровать освободилась — живущий на доп. месте этой комнаты переходит на неё
+    // (владелец 03.12.2026), в той же записи.
+    const gone = new Set(evicted.map(e => e.id));
+    for (const e of evicted) {
+      const room = rooms.find(r => r.id === e.guest.roomId);
+      const pick = extraToFreedBed(room, e.guest, guests.filter(g => !gone.has(g.id)), now);
+      if (!pick) continue;
+      gone.add(pick.guest.id);
+      batch.update(doc(db, ...PUBLIC_DATA_PATH, 'guests', pick.guest.id), { ...changeStamp(), bedId: pick.bedId });
     }
 
     if (count > 0) {

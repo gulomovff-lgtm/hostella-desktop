@@ -50,7 +50,9 @@ export const buildBedsData = (room, guests, now = new Date()) => {
     const byBed = {};
     guests.forEach(g => {
         const rawBedId = g?.bedId == null ? '' : String(g.bedId);
-        const k = rawBedId || `extra-${g.id}`;
+        // Доп. место «extra» у всех одно и то же — у каждого гостя своя карточка,
+        // иначе видна одна, а остальные «пропадают» (в кассе и отчётах они есть).
+        const k = (!rawBedId || rawBedId.toLowerCase() === 'extra') ? `extra-${g.id}` : rawBedId;
         if (!byBed[k]) byBed[k] = [];
         byBed[k].push(g);
     });
@@ -153,3 +155,34 @@ export const bedStats = (beds = []) => beds.reduce((a, b) => {
     if (b.isTimeout) a.timeout++;
     return a;
 }, { occ: 0, free: 0, freeLimited: 0, booking: 0, rented: 0, timeout: 0 });
+
+/**
+ * Гость выехал с обычной кровати, а в комнате кто-то живёт на доп. месте —
+ * на деле он переходит на освободившуюся кровать (владелец 03.12.2026: «рабочий
+ * прыгает на свободное место»). Кого переводить: активного, уже заехавшего
+ * гостя с доп. места этой комнаты, заехавшего раньше всех. Не переводим, если
+ * на кровати есть другой живущий или бронь, которая начнётся раньше, чем он
+ * уедет. Возвращает { guest, bedId } или null.
+ *   freed — выехавший гость (его roomId, bedId); guests — все записи.
+ */
+export const extraToFreedBed = (room, freed, guests = [], now = new Date()) => {
+    if (!room || !freed || room.rental?.active) return null;
+    const cap = parseInt(room.capacity) || 0;
+    const bedId = String(freed.bedId ?? '');
+    if (!isRegularBedId(bedId, cap)) return null;
+    const inRoom = (guests || []).filter(g => g && g.id !== freed.id && g.roomId === room.id);
+    const takenNow = inRoom.some(g => g.status === 'active' && String(g.bedId) === bedId);
+    if (takenNow) return null;
+    const endOfToday = new Date(now); endOfToday.setHours(23, 59, 59, 999);
+    const extras = inRoom
+        .filter(g => g.status === 'active' && !isRegularBedId(g.bedId, cap) &&
+            new Date(g.checkInDate) <= endOfToday)
+        .sort((a, b) => new Date(a.checkInDate) - new Date(b.checkInDate));
+    for (const g of extras) {
+        const until = parseDate(g.checkOutDate) || endOfToday;
+        const clash = inRoom.some(b => b.status === 'booking' && String(b.bedId) === bedId &&
+            parseDate(b.checkInDate) && parseDate(b.checkInDate) < until);
+        if (!clash) return { guest: g, bedId };
+    }
+    return null;
+};

@@ -1463,5 +1463,8 @@ exports.telegramWebhook = functions.runWith({ secrets: ['TELEGRAM_BOT_TOKEN', 'T
 // Реферальная программа (денежные бонусы за сутки приглашённого) — ./referralFunctions.js
 Object.assign(exports, require("./referralFunctions"));
 
+// Отчёт о приходе отдельным ботом одному человеку — ./incomeBotFunctions.js
+Object.assign(exports, require("./incomeBotFunctions"));
+
 // Хранилище сайта кадастра по филиалам (пароль ЭЦП, карты) — ./kadastrVault.js
 Object.assign(exports, require("./kadastrVault"));

@@ -235,3 +235,12 @@ test('«не подтверждено» несёт подсвеченные по
   assert.ok(src.includes('function formIssues'));
   new Function('return ' + src);
 });
+
+test('«Mehmon topildi»: нажимается именно «OK», а не крестик; окно не ушло — повтор, не отказ (03.12.2026)', () => {
+  const src = m.buildAutoArrivalScript(FOREIGN);
+  assert.ok(!src.includes("p.querySelector('.swal2-confirm, .btn-primary, .btn-success, button')"), 'первый в документе — крестик');
+  assert.ok(src.includes('(ok|ок|ha|xa|davom)'));
+  assert.ok(src.includes("return { status:'found_stuck' }"));
+  assert.ok(src.includes('foundPopup() || popupText()'), 'окно «найден» дожидаемся, не принимая за отказ');
+  new Function(src); // скрипт собирается
+});

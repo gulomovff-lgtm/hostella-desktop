@@ -27,6 +27,10 @@ import { watchEmehmonIgnore, isEmehmonHidden } from '../utils/emehmonIgnore';
 const LOCAL_COUNTRY = 'Узбекистан';
 const isLocal = (g) => g?.country === LOCAL_COUNTRY;
 // Рабочий по договору платит договором — для регистрации он «оплачен»
+// «Mehmon topildi» — портал НАШЁЛ гостя; до 0.15.80 скрипт закрывал это окно
+// крестиком и писал «отказ портала», после чего автомат гостя больше не брал
+// (рабочие 1-го филиала, 03.12.2026). Такую ошибку добор не считает блокирующей.
+export const foundStuckError = (msg) => /topildi/i.test(String(msg || '')) && !/topilmadi/i.test(String(msg || ''));
 const paidOf = (g) => (isContractWorker(g) ? 1 : (typeof g.amountPaid === 'number' ? g.amountPaid : ((g.paidCash || 0) + (g.paidCard || 0) + (g.paidQR || 0))));
 /** Липкий текст ошибки госбазы: тот же, что снимает handleGuestUpdate при правке паспорта. */
 export const REG_ERROR_TEXT = 'Ошибка в паспортных данных — нужно исправить';
@@ -746,10 +750,13 @@ const runEmehmonCatchup = useCallback(async (hostelId, listOk, pSet, nSet) => {
   // Кроме перевода кнопкой «В кадастр»: он кончился — регистрируем обратно.
   const inCad = (g) => cadastreBlocksAuto(g, cadastreRegs);
   const inList = (g) => pSet.has(norm(g.passport)) || nSet.has(norm(g.fullName));
-  const recent = (g) => g.checkInDate && (Date.now() - new Date(g.checkInDate).getTime()) < 2 * 24 * HOURS;
+  // Без списка — заезды за 5 суток (было 2): в 1-м филиале /listok не грузится
+  // сутками (таймаут), и заселённые 02.12 рабочие выпали бы из очереди навсегда.
+  // Дубль листка портал сам не даст («уже есть активная») — это ловит already_active.
+  const recent = (g) => g.checkInDate && (Date.now() - new Date(g.checkInDate).getTime()) < 5 * 24 * HOURS;
   const candidates = (guests || []).filter(g =>
     g.status === 'active' && isReal(g) && g.country &&
-    !g.emehmonReg && !g.emehmonSkip && !g.emehmonRegError &&
+    !g.emehmonReg && !g.emehmonSkip && (!g.emehmonRegError || foundStuckError(g.emehmonRegError)) &&
     sameHostel(g) && paidOf(g) > 0 && !inCad(g) &&
     (listOk ? !inList(g) : (recent(g) && !g.emehmonRegAt)) &&
     shouldRetryNoRoom(g) && shouldRetryAttempt(g, Date.now(), { listOk }) &&

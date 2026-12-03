@@ -40,6 +40,7 @@ import { clientStamp } from '../utils/clientsStore';
 import { changeStamp, bumpRev } from '../utils/collectionStore';
 import { isOldGuest, historyCutoffIso } from '../utils/historyWindow';
 import { isContractWorker, workerCheckoutPatch } from '../utils/contractWorkers';
+import { extraToFreedBed } from '../utils/roomBeds';
 
 export function useGuestActions(ctx) {
   const {
@@ -440,6 +441,22 @@ export function useGuestActions(ctx) {
     }
   };
 
+  // Выехал с кровати — живущий на доп. месте этой комнаты переходит на неё
+  // (владелец 03.12.2026). Комната та же, e-mehmon не трогаем.
+  // skip — кого не трогать: уже переведённые в этом же проходе и тоже выселяемые
+  const moveExtraToFreedBed = async (freed, skip = null) => {
+    try {
+      const room = rooms.find(r => r.id === freed?.roomId);
+      const pick = extraToFreedBed(room, freed, skip ? guests.filter(x => !skip.has(x.id)) : guests);
+      if (!pick) return;
+      const g = pick.guest;
+      if (skip) skip.add(g.id);
+      await updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'guests', g.id), { ...changeStamp(), bedId: pick.bedId });
+      logAction(currentUser, 'move', { guestId: g.id, guestName: g.fullName || '', fromRoom: g.roomNumber || '', fromBed: g.bedId || '', toRoom: g.roomNumber || '', toBed: pick.bedId, auto: 'extra_to_bed' });
+      showNotification(t('gaExtraToBed').replace('{name}', g.fullName || '').replace('{bed}', pick.bedId), 'info');
+    } catch (e) { console.warn('[extra→bed]', e?.message); }
+  };
+
   const handleCheckOut = async (guest, final) => {
     // Рабочего по договору выселяют только во вкладке договора «Рабочие»
     if (isContractWorker(guest)) { showNotification(t('cwCheckoutInContract'), 'error'); return; }
@@ -496,6 +513,7 @@ export function useGuestActions(ctx) {
 
       const r = rooms.find(i => i.id === guest.roomId);
       if (r) await updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'rooms', r.id), { occupied: increment(-1) });
+      await moveExtraToFreedBed(guest);
 
       const hostelLabel = guest.hostelId === 'hostel1' ? t('gaHostel1') : t('gaHostel2');
       const checkoutMsg = `🚪 <b>${t('gaTgCheckoutTitle')}</b>\n👤 ${escapeTg(guest.fullName)}\n🛏 ${hostelLabel} · ${t('gaRoomShort')} ${guest.roomNumber || '—'}\n📅 ${t('gaCheckedInDate')}: ${new Date(guest.checkInDate).toLocaleDateString('ru')}\n💰 ${t('gaTotal')}: ${(final.totalPrice || 0).toLocaleString()} ${t('gaSum')}\n👷 ${t('gaCashier')}: ${escapeTg(currentUser.name || currentUser.login)}`;
@@ -561,6 +579,7 @@ export function useGuestActions(ctx) {
     const items = (list || []).filter(g => isContractWorker(g) && g.status === 'active');
     if (!items.length) return 0;
     let n = 0;
+    const skipExtra = new Set(items.map(x => x.id));
     for (const guest of items) {
       try {
         const now = new Date();
@@ -576,6 +595,8 @@ export function useGuestActions(ctx) {
         await upsertClient({ ...guest, checkOutDate: patch.checkOutDate }, { incrementVisits: false });
         const r = rooms.find(i => i.id === guest.roomId);
         if (r) await updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'rooms', r.id), { occupied: increment(-1) });
+        // по одному: следующий выселяемый мог уже освободить ту же кровать
+        if (!items.some(x => x.id !== guest.id && x.roomId === guest.roomId && String(x.bedId) === String(guest.bedId))) await moveExtraToFreedBed(guest, skipExtra);
         try {
           const toRemove = livesAgain ? [] : (cadastreRegs || []).filter(x => x.status === 'active' && cadastreMatches(x, guest));
           for (const x of toRemove) {
