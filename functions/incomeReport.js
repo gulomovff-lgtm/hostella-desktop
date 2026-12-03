@@ -116,9 +116,21 @@ const shiftTotals = (user, payments = [], expenses = [], { from = '', upTo = '',
   return t;
 };
 
-/** Строка в конце сообщения о приходе: сколько наличных в кассе было и стало. */
-const cashboxLine = (before, after) =>
-  `💼 В кассе (нал): было ${money(before)} → стало <b>${money(after)}</b>`;
+/**
+ * Блок в конце сообщения о приходе (владелец 03.12.2026, вариант 4):
+ * касса смены до и после этой оплаты; стрелка — только у изменившегося.
+ *   before/after — shiftTotals без этой оплаты и с ней.
+ */
+const cashboxBlock = (before, after) => {
+  const ch = (a, b) => (a === b ? money(b) : `${money(a)} → <b>${money(b)}</b>`);
+  const lines = ['<b>💼 Касса смены</b>'];
+  lines.push(`💵 Наличные на руках: ${ch(before.cashInHand, after.cashInHand)}`);
+  lines.push(`💳 Терминал: ${ch(before.card, after.card)}`);
+  lines.push(`📱 QR: ${ch(before.qr, after.qr)}`);
+  if (before.transfer || after.transfer) lines.push(`🏦 Перевод: ${ch(before.transfer, after.transfer)}`);
+  lines.push(`✅ Итого приход: ${ch(before.total, after.total)}`);
+  return lines.join('\n');
+};
 
 /** Отчёт о закрытии (или передаче) смены. */
 const shiftCloseMessage = ({ staffName = '', hostelId = '', from = '', to = '', handedTo = '' }, t) => {
@@ -146,4 +158,4 @@ const hostelAllowed = (p, hostels) => {
   return !!p && list.includes(String(p.hostelId || ''));
 };
 
-module.exports = { incomeMessage, hostelAllowed, titleOf, methodsOf, tashkentTime, partOf, shiftTotals, cashboxLine, shiftCloseMessage };
+module.exports = { incomeMessage, hostelAllowed, titleOf, methodsOf, tashkentTime, partOf, shiftTotals, cashboxBlock, shiftCloseMessage };

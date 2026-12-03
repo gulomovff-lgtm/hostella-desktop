@@ -1,8 +1,8 @@
 /**
  * Бот прихода (владелец 03.12.2026) — отдельный бот, текст — ./incomeReport.js.
  *
- *  incomeBotNotify      — каждая новая оплата (payments); в конце — сколько
- *                         наличных было в кассе смены кассира и сколько стало;
+ *  incomeBotNotify      — каждая новая оплата (payments); в конце — блок «Касса смены»:
+ *                         наличные, терминал, QR, итого до и после оплаты;
  *  incomeBotShiftClose  — отчёт о закрытии (или передаче) смены кассира:
  *                         срабатывает, когда у кассира меняется lastShiftEnd
  *                         (его пишут только закрытие и передача смены).
@@ -18,7 +18,7 @@
  * оплаты и расходы кассира после его прошлого закрытия смены + принятое от напарника.
  */
 const functions = require('firebase-functions/v1');
-const { incomeMessage, hostelAllowed, shiftTotals, partOf, cashboxLine, shiftCloseMessage } = require('./incomeReport');
+const { incomeMessage, hostelAllowed, shiftTotals, cashboxBlock, shiftCloseMessage } = require('./incomeReport');
 
 const BASE = 'artifacts/hostella-multi-v4/public/data';
 const fdb = () => require('firebase-admin/firestore').getFirestore('hostella');
@@ -100,17 +100,17 @@ exports.incomeBotNotify = functions
     let text = incomeMessage(p, user?.name || '');
     if (!text) return null;
 
-    // Касса смены: было → стало (только у кассира на открытой смене)
+    // Касса смены до и после оплаты (вариант 4 владельца) (только у кассира на открытой смене)
     try {
       const shift = user ? await openShiftOf(db, user) : null;
       if (shift && p.date) {
         const from = windowStart(user, shift, new Date(Date.now() - 2 * DAY).toISOString());
         const rows = await rowsSince(db, from);
         if (!rows.payments.some(r => r.id === snap.id)) rows.payments.push({ id: snap.id, ...p });
-        const after = shiftTotals(user, rows.payments, rows.expenses, { from, upTo: p.date, opening: shift.opening || shift.openingCash || null });
-        const mineP = p.staffId === user.id || p.staffId === user.login;
-        const before = after.cashInHand - (mineP ? partOf(p, 'cash') : 0);
-        text += '\n' + cashboxLine(before, after.cashInHand);
+        const opts = { from, upTo: p.date, opening: shift.opening || shift.openingCash || null };
+        const after = shiftTotals(user, rows.payments, rows.expenses, opts);
+        const before = shiftTotals(user, rows.payments.filter(r => r.id !== snap.id), rows.expenses, opts);
+        text += '\n\n' + cashboxBlock(before, after);
       }
     } catch (e) { console.error('[incomeBot] касса:', e.message); }
 

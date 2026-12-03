@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { incomeMessage, hostelAllowed, shiftTotals, cashboxLine, shiftCloseMessage } = require('../functions/incomeReport.js');
+const { incomeMessage, hostelAllowed, shiftTotals, cashboxBlock, shiftCloseMessage } = require('../functions/incomeReport.js');
 import { computeShiftReport } from '../src/utils/shiftReport.js';
 
 test('заселение с оплатой: заголовок, гость, комната, сумма по способам, сутки, кассир', () => {
@@ -81,7 +81,14 @@ test('касса смены на сервере = окно закрытия см
 });
 
 test('строка кассы и отчёт о закрытии смены', () => {
-  assert.match(cashboxLine(285000, 365000), /было 285 000 → стало <b>365 000<\/b>/);
+  const b0 = { cashInHand: 160000, card: 0, qr: 0, transfer: 0, total: 160000 };
+  const b1 = { cashInHand: 160000, card: 80000, qr: 0, transfer: 0, total: 240000 };
+  const blk = cashboxBlock(b0, b1);
+  assert.match(blk, /Касса смены/);
+  assert.match(blk, /Наличные на руках: 160 000\n/, 'не изменилось — без стрелки');
+  assert.match(blk, /Терминал: 0 → <b>80 000<\/b>/);
+  assert.match(blk, /Итого приход: 160 000 → <b>240 000<\/b>/);
+  assert.ok(!/Перевод/.test(blk), 'перевода не было — строки нет');
   const t = shiftTotals({ id: 'u1' }, [{ staffId: 'u1', date: '2026-12-02T05:00:00Z', amount: 100000, method: 'cash' }], [], { from: '2026-12-02T00:00:00Z' });
   const msg = shiftCloseMessage({ staffName: 'Nargiza', hostelId: 'hostel2', from: '2026-12-02T04:00:00Z', to: '2026-12-03T04:00:00Z' }, t);
   assert.match(msg, /Смена закрыта/);
