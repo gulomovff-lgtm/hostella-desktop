@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { incomeMessage } = require('../functions/incomeReport.js');
+const { incomeMessage, hostelAllowed } = require('../functions/incomeReport.js');
 
 test('заселение с оплатой: заголовок, гость, комната, сумма по способам, сутки, кассир', () => {
   const msg = incomeMessage({
@@ -41,4 +41,13 @@ test('функция подключена и токен — секрет, а н�
   assert.ok(src.includes("secrets: ['INCOME_BOT_TOKEN']"));
   assert.ok(src.includes('.onCreate('));
   assert.ok(fs.readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8').includes('require("./incomeBotFunctions")'));
+});
+
+test('только выбранные филиалы (владелец: только Ниёзбек йули 39 — hostel2)', () => {
+  assert.equal(hostelAllowed({ hostelId: 'hostel2' }, ['hostel2']), true);
+  assert.equal(hostelAllowed({ hostelId: 'hostel1' }, ['hostel2']), false);
+  assert.equal(hostelAllowed({ hostelId: '' }, ['hostel2']), false, 'без филиала не шлём');
+  assert.equal(hostelAllowed({ hostelId: 'hostel1' }, []), true, 'пусто — все');
+  const src = require('node:fs').readFileSync(new URL('../functions/incomeBotFunctions.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('hostelAllowed(p, settings.incomeBotHostels)'));
 });

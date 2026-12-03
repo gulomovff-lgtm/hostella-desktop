@@ -5,10 +5,12 @@
  *  • токен бота — секрет INCOME_BOT_TOKEN (Secret Manager), в базе его нет;
  *  • кому — settings/telegram.incomeBotChatIds (список Telegram id);
  *    settings/telegram.incomeBotActive === false — выключить, не трогая список;
+ *  • какие филиалы — settings/telegram.incomeBotHostels (владелец 03.12.2026:
+ *    только hostel2, Ниёзбек йули 39); пусто — все. Оплата без филиала не идёт.
  *  • человек должен один раз нажать «Start» у бота, иначе Telegram не даст писать.
  */
 const functions = require('firebase-functions/v1');
-const { incomeMessage } = require('./incomeReport');
+const { incomeMessage, hostelAllowed } = require('./incomeReport');
 
 const BASE = 'artifacts/hostella-multi-v4/public/data';
 const fdb = () => require('firebase-admin/firestore').getFirestore('hostella');
@@ -43,6 +45,7 @@ exports.incomeBotNotify = functions
     const chatIds = (Array.isArray(settings.incomeBotChatIds) ? settings.incomeBotChatIds : [])
       .map(x => String(x || '').trim()).filter(Boolean);
     if (!chatIds.length) return null;
+    if (!hostelAllowed(p, settings.incomeBotHostels)) return null;
     const text = incomeMessage(p, await staffNameOf(db, p));
     if (!text) return null;
     for (const chatId of chatIds) {

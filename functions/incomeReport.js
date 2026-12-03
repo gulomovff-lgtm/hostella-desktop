@@ -81,4 +81,11 @@ const incomeMessage = (p, staffName = '') => {
   return lines.join('\n');
 };
 
-module.exports = { incomeMessage, titleOf, methodsOf, tashkentTime };
+/** Филиал оплаты в списке? Пустой список — все филиалы; без филиала — нет. */
+const hostelAllowed = (p, hostels) => {
+  const list = (Array.isArray(hostels) ? hostels : []).map(String).filter(Boolean);
+  if (!list.length) return true;
+  return !!p && list.includes(String(p.hostelId || ''));
+};
+
+module.exports = { incomeMessage, hostelAllowed, titleOf, methodsOf, tashkentTime };
