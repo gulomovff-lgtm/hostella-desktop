@@ -431,7 +431,7 @@ const GroupReceiptModal = ({ open, onClose, defaultHostelId = 'hostel1', activeG
                             ))}
                         </div>
                         <div className="flex gap-2 px-5 py-4 border-t border-slate-100 shrink-0">
-                            <button onClick={() => { setPickerOpen(false); setPicked(new Set()); setPickerSearch(''); }} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-500 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
+                            <button onClick={() => { setPickerOpen(false); setPicked(new Set()); setPickerSearch(''); }} className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-500 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
                             <button onClick={addPicked} disabled={picked.size === 0}
                                 className="flex-1 py-2.5 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-40" style={{ background: BRAND }}>
                                 <Plus size={16}/> {t('grAddSelected').replace('{n}', picked.size)}

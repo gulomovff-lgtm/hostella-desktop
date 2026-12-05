@@ -560,7 +560,7 @@ const TemplateEditorModal = ({ onClose, notify, lang = 'ru' }) => {
                             return <>{parts[0]}<b>{tab === 'receipt' ? t('tplDocReceipt') : t('tplDocRegcard')}</b>{parts[1]}</>;
                         })()}</p>
                         <div className="flex gap-2 justify-end">
-                            <button onClick={() => setConfirmReset(false)} className="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">{t('cancel')}</button>
+                            <button onClick={() => setConfirmReset(false)} className="btn-cancel px-4 py-2 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">{t('cancel')}</button>
                             <button onClick={doReset} className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-amber-500 hover:bg-amber-600">{t('tplReset')}</button>
                         </div>
                     </div>

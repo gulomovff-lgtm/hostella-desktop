@@ -294,7 +294,7 @@ const RecipientModal = ({ recipient, onSave, onClose, t = (k) => k }) => {
 
                 {err && <div className="px-4 py-2 text-sm text-red-500 font-semibold bg-red-50 border-t border-red-100">{err}</div>}
                 <div className="p-4 border-t border-slate-100 flex items-center gap-2">
-                    <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-colors">
+                    <button onClick={onClose} className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-colors">
                         {t('cancel')}
                     </button>
                     <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition-colors">
@@ -398,7 +398,7 @@ const TemplateEditor = ({ typeKey, template, onSave, onClose, t = (k) => k }) =>
                             <RefreshCw size={13}/> {t('tgDefault')}
                         </button>
                         <div className="flex-1"/>
-                        <button onClick={onClose} className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-colors">
+                        <button onClick={onClose} className="btn-cancel px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-colors">
                             {t('cancel')}
                         </button>
                         <button onClick={() => onSave(body)}
@@ -458,7 +458,7 @@ const CustomTypeModal = ({ onSave, onClose, t = (k) => k }) => {
                     </div>
                     {err && <div className="text-sm text-red-500 font-semibold">{err}</div>}
                     <div className="flex gap-2 pt-1">
-                        <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-colors">{t('cancel')}</button>
+                        <button onClick={onClose} className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-colors">{t('cancel')}</button>
                         <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition-colors">{t('tgCreate')}</button>
                     </div>
                 </div>

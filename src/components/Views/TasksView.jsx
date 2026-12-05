@@ -313,7 +313,7 @@ const TaskManager = ({ tasks, users, currentUser, onAddTask, onCompleteTask, onU
                     <TaskFormFields data={newTask} setData={setNewTask}/>
                     <div className="flex gap-3 mt-5">
                         <Button onClick={handleSubmit} icon={Plus} className="flex-1 justify-center">{t('save')}</Button>
-                        <Button variant="secondary" onClick={() => setShowAdd(false)}>{t('cancel')}</Button>
+                        <Button className="btn-cancel" variant="secondary" onClick={() => setShowAdd(false)}>{t('cancel')}</Button>
                     </div>
                 </ModalShell>
             )}
@@ -324,7 +324,7 @@ const TaskManager = ({ tasks, users, currentUser, onAddTask, onCompleteTask, onU
                     <TaskFormFields data={editingTask} setData={setEditingTask}/>
                     <div className="flex gap-3 mt-5">
                         <Button onClick={handleUpdate} className="flex-1 justify-center">{t('save')}</Button>
-                        <Button variant="secondary" onClick={() => setEditingTask(null)}>{t('cancel')}</Button>
+                        <Button className="btn-cancel" variant="secondary" onClick={() => setEditingTask(null)}>{t('cancel')}</Button>
                     </div>
                 </ModalShell>
             )}

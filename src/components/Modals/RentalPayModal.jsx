@@ -83,7 +83,7 @@ const RentalPayModal = ({ room, onClose, onSubmit, lang = 'ru' }) => {
                 </div>
 
                 <div className="flex gap-3 px-5 py-4 border-t border-slate-100">
-                    <button onClick={onClose} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 text-sm font-bold transition-colors">{t('cancel')}</button>
+                    <button onClick={onClose} className="btn-cancel px-4 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 text-sm font-bold transition-colors">{t('cancel')}</button>
                     <button onClick={submit} disabled={total <= 0 || busy}
                         className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-white text-sm font-black transition-all active:scale-98 disabled:opacity-40"
                         style={{ background: total > 0 && !busy ? 'linear-gradient(135deg,#0f9688,#0d7a6e)' : '#94a3b8' }}>

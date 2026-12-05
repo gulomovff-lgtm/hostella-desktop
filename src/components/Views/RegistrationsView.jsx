@@ -123,7 +123,7 @@ const ExtendModal = ({ reg, onClose, onSubmit, lang }) => {
                     )}
                 </div>
                 <div className="flex gap-2 pt-1">
-                    <button onClick={onClose} className="flex-1 py-3 rounded-xl border border-slate-200 text-base font-bold text-slate-600 hover:bg-slate-50">
+                    <button onClick={onClose} className="btn-cancel flex-1 py-3 rounded-xl border border-slate-200 text-base font-bold text-slate-600 hover:bg-slate-50">
                         {t('cancel')}
                     </button>
                     <button

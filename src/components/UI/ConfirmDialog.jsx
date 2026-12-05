@@ -66,7 +66,7 @@ const ConfirmDialog = ({
                     <div className="flex gap-3 mt-6">
                         <button
                             onClick={onCancel}
-                            className="flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-colors"
+                            className="btn-cancel flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-colors"
                         >
                             {cancelText || t('cancel')}
                         </button>

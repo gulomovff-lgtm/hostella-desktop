@@ -98,7 +98,7 @@ const ChangePasswordModal = ({ currentUser, users, onClose, onChangePassword, la
                         <Button onClick={handleSubmit} className="flex-1" disabled={!oldPassword || !newPassword || !confirmPassword}>
                             {t('save')}
                         </Button>
-                        <Button variant="secondary" onClick={onClose} className="flex-1">
+                        <Button variant="secondary" onClick={onClose} className="btn-cancel flex-1">
                             {t('cancel')}
                         </Button>
                     </div>

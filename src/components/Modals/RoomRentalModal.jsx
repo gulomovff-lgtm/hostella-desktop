@@ -643,7 +643,7 @@ const RoomRentalModal = ({
                     {isEdit ? (
                         <>
                             <button onClick={onClose}
-                                className="px-4 py-2.5 text-slate-500 hover:text-slate-300 font-bold rounded-xl transition-colors text-sm">{t('cancel')}</button>
+                                className="btn-cancel px-4 py-2.5 text-slate-500 hover:text-slate-300 font-bold rounded-xl transition-colors text-sm">{t('cancel')}</button>
                             {tab !== 'history' && (
                                 <button onClick={() => handleSubmit('debt')} disabled={!canSubmit || submitting}
                                     className="flex-1 flex items-center justify-center gap-2 py-3 text-white rounded-xl font-black text-sm transition-all active:scale-98 disabled:opacity-40"

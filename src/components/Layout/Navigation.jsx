@@ -180,10 +180,10 @@ const Navigation = ({
             const r = checkinBtnRef.current.getBoundingClientRect();
             if (position === 'bottom') setCheckinPos({ bottom: window.innerHeight - r.top + 6, left: r.left });
             else if (position === 'top') setCheckinPos({ top: r.bottom + 6, left: r.left });
-            // сбоку от всего меню, низом по кнопке — не закрывает соседние «Расход» и «Смена»
+            // над кнопкой (владелец 05.12.2026), в пределах бокового меню
             else {
                 const side = checkinBtnRef.current.closest('.lg-side')?.getBoundingClientRect() || r;
-                setCheckinPos({ bottom: window.innerHeight - r.bottom, left: position === 'right' ? side.left - 220 - 10 : side.right + 10 });
+                setCheckinPos({ bottom: window.innerHeight - r.top + 8, left: Math.max(side.left + 8, Math.min(r.left, side.right - 220 - 8)) });
             }
         }
         setCheckinOpen(o => !o);
@@ -366,24 +366,25 @@ const Navigation = ({
             )}
 
             {/* ── Кнопки действий кассира — новый вид (владелец 05.12.2026: «полностью переделай под новый вид»):
-                 стеклянные плитки, «Заселить» — главная зелёная, «Расход» и «Смена» спокойные, без оранжевого и красного.
+                 три плитки одного размера: «Заселить» — зелёная заливка, «Расход» и «Смена» — мягкая красная
+                 и жёлтая обводка (немного цвета, без яркого светофора).
                  Стили — .nav-acts / .nav-act в liquid-glass.css. ── */}
             {canPerformActions && (
                 <div className={`nav-acts ${isHoriz ? 'is-horiz' : isWide ? 'is-wide' : 'is-compact'}`}>
                     {canCheckin && (
                         <button ref={checkinBtnRef} onClick={handleCheckinToggle} aria-expanded={checkinOpen}
                             className={`nav-act is-primary ${checkinOpen ? 'is-open' : ''}`} title={t('checkin')}>
-                            <UserPlus size={17} strokeWidth={2.2}/>
+                            <UserPlus size={17} strokeWidth={2.1}/>
                             {(isHoriz || isWide) && <span>{t('checkin')}</span>}
                         </button>
                     )}
-                    <button onClick={onOpenExpense} className="nav-act" title={t('expense')}>
-                        <Wallet size={16} strokeWidth={2}/>
+                    <button onClick={onOpenExpense} className="nav-act is-expense" title={t('expense')}>
+                        <Wallet size={17} strokeWidth={2.1}/>
                         {(isHoriz || isWide) && <span>{t('expense')}</span>}
                     </button>
                     {canCheckin && (
-                        <button onClick={onOpenShift} className="nav-act" title={t('shift')}>
-                            <Power size={16} strokeWidth={2}/>
+                        <button onClick={onOpenShift} className="nav-act is-shift" title={t('shift')}>
+                            <Power size={17} strokeWidth={2.1}/>
                             {(isHoriz || isWide) && <span>{t('shift')}</span>}
                         </button>
                     )}

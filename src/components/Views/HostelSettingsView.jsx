@@ -1081,7 +1081,7 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
                                 <button onClick={confirmSwitchDiscard} disabled={saving}
                                     className="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 disabled:opacity-60">{t('hsDiscard')}</button>
                                 <button onClick={() => setPendingTab(null)} disabled={saving}
-                                    className="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 disabled:opacity-60">{t('cancel')}</button>
+                                    className="btn-cancel flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 disabled:opacity-60">{t('cancel')}</button>
                             </div>
                         </div>
                     </div>
@@ -1117,7 +1117,7 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
                         </div>
                         <input className={inputClass + ' mb-3'} value={restoreText} onChange={e => setRestoreText(e.target.value)} placeholder={t('hsRestoreWord')}/>
                         <div className="flex gap-2 justify-end">
-                            <button onClick={() => setRestoreData(null)} disabled={restoring} className="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 disabled:opacity-60">{t('cancel')}</button>
+                            <button onClick={() => setRestoreData(null)} disabled={restoring} className="btn-cancel px-4 py-2 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 disabled:opacity-60">{t('cancel')}</button>
                             <button onClick={handleRestoreConfirm} disabled={restoring || restoreText.trim() !== t('hsRestoreWord')}
                                 className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 disabled:opacity-40">
                                 {restoring ? t('hsRestoring') : t('hsRestoreBtn')}

@@ -333,7 +333,7 @@ const ShiftClosingModal = ({
                 </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => setConfirming(false)} disabled={submitting} style={{ ...ghostBtn, flex: 1, background: isDark ? '#1e3a3e' : '#fff', opacity: submitting ? 0.5 : 1, cursor: submitting ? 'default' : 'pointer' }}>{t('cancel')}</button>
+                <button className="btn-cancel" onClick={() => setConfirming(false)} disabled={submitting} style={{ ...ghostBtn, flex: 1, background: isDark ? '#1e3a3e' : '#fff', opacity: submitting ? 0.5 : 1, cursor: submitting ? 'default' : 'pointer' }}>{t('cancel')}</button>
                 <button onClick={handleEndShiftWithNotify} disabled={submitting}
                     style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#3a8c92,#2f7a80)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(220,38,38,0.3)' }}>
                     <LogOut size={14}/> {submitting ? t('scmClosing') : t('scmYesClose')}
@@ -364,7 +364,7 @@ const ShiftClosingModal = ({
                 )}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={onClose} style={{ ...ghostBtn, flex: 1 }}>{t('cancel')}</button>
+                <button className="btn-cancel" onClick={onClose} style={{ ...ghostBtn, flex: 1 }}>{t('cancel')}</button>
                 <button onClick={() => setConfirming(true)}
                     style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#0f9688,#0d7a6e)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(15,150,136,0.35)' }}>
                     <LogOut size={14}/> {t('shiftClose')}

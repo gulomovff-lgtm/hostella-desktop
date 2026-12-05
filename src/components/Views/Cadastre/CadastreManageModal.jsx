@@ -61,7 +61,7 @@ const CadastreManageModal = ({ cadastre, onClose, onSubmit, selectedHostelFilter
           </div>
         </div>
         <div className="flex gap-2 pt-1">
-          <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">{t('cancel')}</button>
+          <button onClick={onClose} className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">{t('cancel')}</button>
           <button onClick={submit} disabled={!address.trim()}
             className="flex-1 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-bold hover:bg-teal-700 disabled:opacity-40">
             {cadastre ? t('save') : t('add')}

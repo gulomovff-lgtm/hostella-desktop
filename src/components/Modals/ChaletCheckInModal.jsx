@@ -330,7 +330,7 @@ const ChaletCheckInModal = ({ room: initialRoom, rooms = [], guests = [], bookin
                             {rejectAsk ? (deposit > 0 ? t('chlRejectPaid').replace('{s}', money(deposit)) : t('chlRejectSure')) : t('chlRejectBtn')}
                         </button>
                     )}
-                    <button type="button" onClick={onClose} className="chl-btn chl-btn-ghost">{t('chlCancel')}</button>
+                    <button type="button" onClick={onClose} className="btn-cancel chl-btn chl-btn-ghost">{t('chlCancel')}</button>
                     {booking && onConfirm && bState !== 'confirmed' && (
                         <button type="button" disabled={busy} onClick={() => submit('confirm')} title={t('chlConfirmHint')}
                             className="chl-btn chl-btn-pine">{t('chlConfirmBtn')}</button>

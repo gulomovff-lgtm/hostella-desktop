@@ -1199,7 +1199,7 @@ const GuestDetailsModalInner = ({ guest, room, currentUser, clients = [], guests
                                     </button>
                                     <div className="grid grid-cols-2 gap-2">
                                         <button onClick={()=>setCurrentView('moveDate')} className="py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 flex items-center justify-center gap-1"><Calendar size={14}/> {t('postpone')}</button>
-                                        <button onClick={handleDelete} className="py-2.5 rounded-xl border border-rose-200 text-rose-600 font-bold text-sm hover:bg-rose-50 flex items-center justify-center gap-1"><Trash2 size={14}/> {t('cancel')}</button>
+                                        <button onClick={handleDelete} className="btn-cancel py-2.5 rounded-xl border border-rose-200 text-rose-600 font-bold text-sm hover:bg-rose-50 flex items-center justify-center gap-1"><Trash2 size={14}/> {t('cancel')}</button>
                                     </div>
                                 </div>
                             ) : (!isCheckedOut && isWorker) ? (
@@ -1505,7 +1505,7 @@ const GuestDetailsModalInner = ({ guest, room, currentUser, clients = [], guests
                                     )}
                                     <div className="flex gap-2">
                                         <button type="button" onClick={() => setCadMove(null)} disabled={cadMove.busy}
-                                            className="flex-1 py-3 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">{t('cancel')}</button>
+                                            className="btn-cancel flex-1 py-3 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">{t('cancel')}</button>
                                         <button type="button" onClick={submitCadMove} disabled={!cadMoveOk || cadMove.busy}
                                             className="flex-1 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-black disabled:opacity-50 flex items-center justify-center gap-1.5">
                                             <Home size={15} /> {cadMove.busy ? '…' : t('cadMoveSubmit')}
@@ -1654,7 +1654,7 @@ const GuestDetailsModalInner = ({ guest, room, currentUser, clients = [], guests
                                                 <label className="text-[11px] font-bold text-slate-500 uppercase">{t('desiredPrice')}</label>
                                                 <input type="number" className="w-full p-2.5 text-center border border-slate-200 rounded-xl outline-none font-bold focus:border-orange-400" placeholder={t('priceShort')} value={reqPrice} onChange={e=>setReqPrice(e.target.value)} onWheel={disableWheel}/>
                                                 <div className="flex gap-2">
-                                                    <button onClick={() => setShowPriceReq(false)} className="flex-1 py-2 rounded-xl border border-slate-200 text-slate-500 text-xs font-bold hover:bg-slate-50">{t('cancel')}</button>
+                                                    <button onClick={() => setShowPriceReq(false)} className="btn-cancel flex-1 py-2 rounded-xl border border-slate-200 text-slate-500 text-xs font-bold hover:bg-slate-50">{t('cancel')}</button>
                                                     <button onClick={() => { onPriceRequest(guest, parseInt(reqPrice)||0); setShowPriceReq(false); }}
                                                         disabled={!((parseInt(reqPrice)||0) > 0)}
                                                         className="flex-1 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white text-xs font-bold">{t('sendToAdmin')}</button>
@@ -2235,7 +2235,7 @@ const GuestDetailsModalInner = ({ guest, room, currentUser, clients = [], guests
                         <div className="flex gap-2">
                             <button
                                 onClick={() => setKppResetModal(false)}
-                                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50"
+                                className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50"
                             >{t('cancel')}</button>
                             <button
                                 onClick={() => {

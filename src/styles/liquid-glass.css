@@ -630,14 +630,68 @@ html[data-theme="dark"] .tg-ico { color: #9fd3d0; }
 .nav-act span { font-size: 10.5px; font-weight: 800; letter-spacing: .01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-act:hover { background: var(--lg-hover); box-shadow: inset 0 0 0 1px var(--lg-outline); }
 .nav-act:active { transform: scale(.97); }
-.nav-act.is-primary { flex-grow: 1.35; color: #fff; background: linear-gradient(180deg, #3f8a90, #2a6a70 55%, #235a5f); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 14px -8px rgba(26,60,64,.6); }
+.nav-act.is-primary { color: #fff; background: linear-gradient(180deg, #3f8a90, #2a6a70 55%, #235a5f); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 14px -8px rgba(26,60,64,.6); }
 .nav-act.is-primary svg { color: #fff; }
 .nav-act.is-primary:hover { background: linear-gradient(180deg, #46949a, #2f7378 55%, #276064); }
 .nav-act.is-primary.is-open { box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), 0 6px 14px -8px rgba(26,60,64,.6); }
 .nav-acts.is-compact .nav-act { padding: 10px 0; }
+/* Расход и Смена — мягкая цветная обводка (владелец 05.12.2026: «чуть-чуть цвета, не такой сильный светофор») */
+.nav-act.is-expense { color: #b4483f; box-shadow: inset 0 0 0 1.5px rgba(204,70,70,.38); }
+.nav-act.is-expense svg { color: #c2524a; }
+.nav-act.is-expense:hover { background: rgba(204,70,70,.06); box-shadow: inset 0 0 0 1.5px rgba(204,70,70,.55); }
+.nav-act.is-shift { color: #9a6a12; box-shadow: inset 0 0 0 1.5px rgba(214,160,40,.45); }
+.nav-act.is-shift svg { color: #b07a14; }
+.nav-act.is-shift:hover { background: rgba(214,160,40,.07); box-shadow: inset 0 0 0 1.5px rgba(214,160,40,.65); }
+html[data-theme="dark"] .nav-act.is-expense, html[data-theme="dark"] .nav-act.is-expense svg { color: #f0a29b; }
+html[data-theme="dark"] .nav-act.is-shift, html[data-theme="dark"] .nav-act.is-shift svg { color: #f1c86a; }
 .nav-acts.is-horiz .nav-act { flex: 0 0 auto; width: 76px; height: 42px; padding: 3px 6px; }
 .nav-pop { width: 220px; padding: 6px; border-radius: 16px; }
 .nav-pop-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 11px; border: none; background: transparent; cursor: pointer; text-align: left;
   font-size: 13px; font-weight: 700; color: var(--lg-ink); }
 .nav-pop-item:hover { background: var(--lg-hover); }
 .nav-pop-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0; color: var(--lg-sel-icon); background: rgba(47,122,128,.08); box-shadow: inset 0 0 0 1px var(--lg-outline); }
+
+/* ── Кровати в «Номерах»: свой цвет на статус (владелец 05.12.2026: «рабочие, должники,
+   просроченные одного цвета — кассир должен различать сразу»). Мимо общей палитры. ── */
+.bed-card { --bc: #e8f3ef; --bb: #9fcfc3; --bh: #d2e9e2; --bn: #1f5a54; background: var(--bc) !important; border-color: var(--bb) !important; }
+.bed-card .bed-head { background: var(--bh); }
+.bed-card .bed-name { color: var(--bn); }
+.bed-ok      { --bc: #e8f3ef; --bb: #9fcfc3; --bh: #d2e9e2; --bn: #1f5a54; }
+.bed-debt    { --bc: #fcebe8; --bb: #eba9a0; --bh: #f7d3cd; --bn: #8f2d26; }
+.bed-overdue { --bc: #f0ebfa; --bb: #c3b2e8; --bh: #e2d8f5; --bn: #4a3590; }
+.bed-worker  { --bc: #e9edf2; --bb: #b9c4d0; --bh: #d8dfe7; --bn: #334155; }
+.bed-booking { --bc: #fdf4dd; --bb: #e6c46e; --bh: #f8e5b4; --bn: #7a5408; }
+.bed-limited { --bc: #e6f1f9; --bb: #a3c9e3; --bh: #d0e5f3; --bn: #1d4f72; }
+.bed-bonus   { --bc: #fdeedf; --bb: #eeb985; --bh: #f9dbbd; --bn: #8a4410; }
+html[data-theme="dark"] .bed-ok      { --bc: #1f3a37; --bb: #3d6e66; --bh: #26463f; --bn: #bfe5dc; }
+html[data-theme="dark"] .bed-debt    { --bc: #3a2427; --bb: #7a3e3d; --bh: #472b2d; --bn: #f4b6ae; }
+html[data-theme="dark"] .bed-overdue { --bc: #2c2742; --bb: #5b4c8c; --bh: #352e50; --bn: #d3c6f5; }
+html[data-theme="dark"] .bed-worker  { --bc: #263038; --bb: #4a5866; --bh: #2e3a44; --bn: #cbd5e1; }
+html[data-theme="dark"] .bed-booking { --bc: #3a3220; --bb: #7d6630; --bh: #463c25; --bn: #f1d48a; }
+html[data-theme="dark"] .bed-limited { --bc: #1f3342; --bb: #3d6684; --bh: #263d4f; --bn: #b9dbf2; }
+html[data-theme="dark"] .bed-bonus   { --bc: #3b2c20; --bb: #82552f; --bh: #483426; --bn: #f5c597; }
+
+/* ── «Отмена» — стекло с жёлтым оттенком, «Добавить» — с зелёным (владелец 05.12.2026:
+   «отмена не оранжевая, стеклянная жёлтым оттенком, зелёным для добавить»). !important —
+   перебивает инлайновые стили окон (ExpenseModal, ShiftClosingModal). ── */
+html.lg .btn-cancel { background: linear-gradient(180deg, rgba(255,248,222,.92), rgba(252,240,200,.72)) !important;
+  border: 1px solid rgba(214,172,64,.42) !important; color: #7d5b0c !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 1px 2px rgba(120,90,20,.06) !important; }
+html.lg .btn-cancel:hover:not(:disabled) { background: linear-gradient(180deg, rgba(255,244,205,.98), rgba(250,232,178,.85)) !important; border-color: rgba(214,172,64,.6) !important; }
+html.lg[data-theme="dark"] .btn-cancel { background: linear-gradient(180deg, rgba(214,172,64,.16), rgba(214,172,64,.09)) !important;
+  border-color: rgba(214,172,64,.34) !important; color: #f1d48a !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.06) !important; }
+html.lg[data-theme="dark"] .btn-cancel:hover:not(:disabled) { background: rgba(214,172,64,.22) !important; }
+html.lg .btn-add:not(:disabled) { background: linear-gradient(180deg, rgba(226,243,238,.95), rgba(204,232,224,.8)) !important;
+  border: 1px solid rgba(47,122,128,.42) !important; color: #1f5a54 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 4px 12px -6px rgba(47,122,128,.35) !important; }
+html.lg .btn-add:hover:not(:disabled) { background: linear-gradient(180deg, rgba(214,238,231,.98), rgba(190,226,216,.9)) !important; border-color: rgba(47,122,128,.6) !important; }
+html.lg[data-theme="dark"] .btn-add:not(:disabled) { background: linear-gradient(180deg, rgba(47,122,128,.36), rgba(47,122,128,.22)) !important;
+  border-color: rgba(120,200,190,.35) !important; color: #c8ece4 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.08) !important; }
+
+/* Доход на дашборде — мягкий зелёный оттенок и обводка (владелец 05.12.2026). */
+html.lg .dash-income { background: linear-gradient(160deg, rgba(208,236,226,.97), rgba(232,245,240,.9)) !important;
+  border-color: rgba(47,122,128,.5) !important; box-shadow: inset 0 0 0 1px rgba(47,122,128,.18), 0 6px 16px -10px rgba(47,122,128,.35) !important; }
+html.lg .dash-income .dash-val { color: #1f6b5e !important; }
+html.lg[data-theme="dark"] .dash-income { background: linear-gradient(160deg, rgba(47,122,128,.28), rgba(47,122,128,.14)) !important;
+  border-color: rgba(120,200,190,.32) !important; box-shadow: none !important; }
+html.lg[data-theme="dark"] .dash-income .dash-val { color: #9fe0cf !important; }

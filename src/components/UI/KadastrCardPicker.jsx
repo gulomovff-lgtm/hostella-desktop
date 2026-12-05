@@ -298,7 +298,7 @@ export function KadastrSetupModal({ t, onClose, hostelId: initialHostel = 'hoste
                                 <button type="button" disabled={!cardFilled || !kadastrCardOk(card) || busy} onClick={addCard}
                                     className="flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-black disabled:opacity-40">{t('cadCardAdd')}</button>
                                 <button type="button" onClick={() => { setAdding(false); setCard({ ...emptyKadastrCard(), mode: 'other' }); }}
-                                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-500">{t('cancel')}</button>
+                                    className="btn-cancel px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-500">{t('cancel')}</button>
                             </div>
                         </div>
                     ) : (

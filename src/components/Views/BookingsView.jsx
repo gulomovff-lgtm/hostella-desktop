@@ -165,7 +165,7 @@ const BookingCard = ({ booking, onAccept, onReject, lang = 'ru' }) => {
                         </button>
                         <button
                             onClick={() => setConfirming(false)}
-                            className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold transition-all"
+                            className="btn-cancel flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold transition-all"
                         >
                             {t('cancel')}
                         </button>

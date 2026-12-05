@@ -557,13 +557,13 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
 
                         {/* Footer */}
                         <div style={{ padding: '12px 20px 16px', borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.07)' : '#f1f5f9'}`, display: 'flex', gap: 8, flexShrink: 0, background: cardBg }}>
-                            <button type="button" onClick={onClose}
+                            <button className="btn-cancel" type="button" onClick={onClose}
                                 style={{ flex: 1, padding: '12px', background: fieldBg, border: `1px solid ${fieldBrd}`, borderRadius: 13, color: txtMuted, fontWeight: 600, fontSize: 13, cursor: 'pointer', outline: 'none', transition: 'background .15s' }}
                                 onMouseEnter={e => e.currentTarget.style.background= isDark ? '#2d4e52' : '#f1f5f9'}
                                 onMouseLeave={e => e.currentTarget.style.background= fieldBg}>
                                 {t('cancel')}
                             </button>
-                            <button type="submit" disabled={!canSubmit}
+                            <button type="submit" disabled={!canSubmit} className="btn-add"
                                 style={{ flex: 2, padding: '12px', background: !canSubmit ? (isDark ? '#1e3a3e' : '#e2e8f0') : 'linear-gradient(135deg,#0f9688,#0d7a6e)',
                                     border: 'none', borderRadius: 13, color: !canSubmit ? '#94a3b8' : '#fff', fontWeight: 800, fontSize: 14,
                                     cursor: !canSubmit ? 'not-allowed' : 'pointer', outline: 'none',

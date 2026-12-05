@@ -389,7 +389,7 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                     </button>
                     <div className="flex items-center gap-3">{grandTotal > 0 && (
                             <span className="text-sm font-bold text-slate-600 hidden md:block">{t('total')}: {grandTotal.toLocaleString()} {t('sum')}</span>
-                        )}<button onClick={onClose} className="px-4 py-2.5 text-slate-600 font-bold rounded-xl hover:bg-slate-100 transition-colors text-sm">
+                        )}<button onClick={onClose} className="btn-cancel px-4 py-2.5 text-slate-600 font-bold rounded-xl hover:bg-slate-100 transition-colors text-sm">
                             {t('cancel')}
                         </button>
                         <button onClick={handleSubmit} disabled={!canSubmit}

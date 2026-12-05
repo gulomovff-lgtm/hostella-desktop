@@ -441,7 +441,7 @@ const ClientDuplicatesView = ({ clients = [], onMerge, currentUser = {}, lang = 
                     <button
                       onClick={() => setConfirmFor(null)}
                       disabled={!!mergingId}
-                      className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-sm hover:bg-slate-50 disabled:opacity-40"
+                      className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-sm hover:bg-slate-50 disabled:opacity-40"
                     >{t('cancel')}</button>
                     <button
                       onClick={() => doMerge(group, confirmMain)}

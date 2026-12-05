@@ -391,7 +391,7 @@ const GuestRegistrationModal = ({ onClose, onSubmit, lang, currentUser, notify }
                 <div className="p-5 border-t border-slate-100 flex gap-3 shrink-0">
                     <button
                         onClick={onClose}
-                        className="flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors"
+                        className="btn-cancel flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors"
                     >
                         {t('cancel')}
                     </button>

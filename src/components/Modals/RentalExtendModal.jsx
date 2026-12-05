@@ -508,7 +508,7 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
                 <div className="shrink-0 px-4 py-3 flex items-center gap-2"
                     style={{ background: '#0f172a', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                     <button onClick={onClose}
-                        className="px-4 py-2.5 text-slate-500 hover:text-slate-300 font-bold rounded-xl transition-colors text-sm">
+                        className="btn-cancel px-4 py-2.5 text-slate-500 hover:text-slate-300 font-bold rounded-xl transition-colors text-sm">
                         {t('cancel')}
                     </button>
 

@@ -182,24 +182,17 @@ const BedCell = React.memo(({ bed, room, onRoomBedClick, onKppConfirm, nowMs, la
     // Рабочий по договору (utils/contractWorkers.js): серый, своих денег нет,
     // сутки идут в договор, продлевается сам в 00:00
     const worker = status === 'occupied' && isContractWorker(guest);
-    let cardBg, cardBorder, headerBg, nameCls;
-    if (worker) {
-        cardBg = 'bg-slate-100'; cardBorder = 'border-slate-300'; headerBg = 'bg-slate-200'; nameCls = 'text-slate-700';
-    } else if (isTimeout) {
-        cardBg = 'bg-purple-50'; cardBorder = 'border-purple-200'; headerBg = 'bg-purple-100'; nameCls = 'text-purple-900';
-    } else if (isBonus) {
-        cardBg = 'bg-orange-50'; cardBorder = 'border-orange-300'; headerBg = 'bg-orange-100'; nameCls = 'text-orange-900';
-    } else if (guest?.isBonusStay) {
-        cardBg = 'bg-orange-50'; cardBorder = 'border-orange-300'; headerBg = 'bg-orange-100'; nameCls = 'text-orange-900';
-    } else if (status === 'free_limited') {
-        cardBg = 'bg-sky-50'; cardBorder = 'border-sky-200'; headerBg = 'bg-sky-100'; nameCls = 'text-sky-800';
-    } else if (status === 'booking') {
-        cardBg = 'bg-amber-50'; cardBorder = 'border-amber-200'; headerBg = 'bg-amber-100'; nameCls = 'text-amber-800';
-    } else if (debt > 0) {
-        cardBg = 'bg-rose-50'; cardBorder = 'border-rose-200'; headerBg = 'bg-rose-100'; nameCls = 'text-rose-900';
-    } else {
-        cardBg = 'bg-teal-50'; cardBorder = 'border-teal-200'; headerBg = 'bg-teal-100'; nameCls = 'text-teal-900';
-    }
+    // Свой цвет на каждый статус — кассир различает сразу (владелец 05.12.2026: «все одного цвета»).
+    // Классы .bed-* в liquid-glass.css, мимо общей палитры (она сводит teal/purple/sky в один зелёный).
+    let tone;
+    if (worker) tone = 'worker';
+    else if (isTimeout) tone = 'overdue';
+    else if (isBonus || guest?.isBonusStay) tone = 'bonus';
+    else if (status === 'free_limited') tone = 'limited';
+    else if (status === 'booking') tone = 'booking';
+    else if (debt > 0) tone = 'debt';
+    else tone = 'ok';
+    const cardBg = `bed-card bed-${tone}`, cardBorder = '', headerBg = 'bed-head', nameCls = 'bed-name';
 
     return (
         <div

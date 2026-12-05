@@ -150,7 +150,7 @@ const PaymentModal = ({ group, groups, currentUser, onClose, lang = 'ru' }) => {
                 )}
 
                 <div className="flex gap-2 pt-1">
-                    <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors">
+                    <button onClick={onClose} className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors">
                         {t('cancel')}
                     </button>
                     <button onClick={handlePay} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-teal-600 text-white font-bold text-sm hover:bg-teal-700 disabled:opacity-60 transition-colors">

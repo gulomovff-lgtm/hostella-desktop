@@ -243,7 +243,7 @@ const PromoCodesView = ({ promos = [], onSave, onDelete, lang = 'ru' }) => {
 
                             <div className="grid grid-cols-2 gap-3 pt-1">
                                 <button onClick={() => setShowModal(false)}
-                                    className="py-2.5 border border-slate-200 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-50 transition-colors">
+                                    className="btn-cancel py-2.5 border border-slate-200 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-50 transition-colors">
                                     {t('cancel')}
                                 </button>
                                 <button onClick={handleSubmit}

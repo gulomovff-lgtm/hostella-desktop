@@ -104,7 +104,7 @@ const ClientImportModal = ({ onClose, onImport, lang }) => {
                 )}
                 <div className="flex gap-2">
                     <Button onClick={confirmImport} disabled={fileData.length === 0} className="flex-1">{t('save')} ({fileData.length})</Button>
-                    <Button variant="secondary" onClick={onClose} className="flex-1">{t('cancel')}</Button>
+                    <Button variant="secondary" onClick={onClose} className="btn-cancel flex-1">{t('cancel')}</Button>
                 </div>
             </div>
         </div>
@@ -163,7 +163,7 @@ const BalanceAdjustModal = ({ client, onClose, onAdjust, lang }) => {
                     autoFocus
                 />
                 <div className="flex gap-2">
-                    <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
+                    <button onClick={onClose} className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
                     <button
                         onClick={handleSubmit}
                         disabled={!amount || parseInt(amount) <= 0}
@@ -405,7 +405,7 @@ const ClientsView = ({ clients, onUpdateClient, onAddClient, onImportClients, on
                             <p className="text-sm text-slate-500 mt-1">{t('clSelectedGuests')}: <strong>{selectedIds.size}</strong>. {t('clIrreversible')}</p>
                         </div>
                         <div className="flex gap-3">
-                            <button onClick={() => setConfirmBulkDeleteOpen(false)} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
+                            <button onClick={() => setConfirmBulkDeleteOpen(false)} className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
                             <button onClick={() => { onBulkDelete(Array.from(selectedIds)); setSelectedIds(new Set()); setConfirmBulkDeleteOpen(false); }} className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">{t('delete')}</button>
                         </div>
                     </div>
@@ -423,7 +423,7 @@ const ClientsView = ({ clients, onUpdateClient, onAddClient, onImportClients, on
                             <p className="text-sm text-slate-500 mt-1">{t('clNormalizeDesc')}</p>
                         </div>
                         <div className="flex gap-3">
-                            <button onClick={() => setConfirmNormalizeOpen(false)} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
+                            <button onClick={() => setConfirmNormalizeOpen(false)} className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
                             <button onClick={() => { onNormalizeCountries(); setConfirmNormalizeOpen(false); }} className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">{t('clNormalizeBtn')}</button>
                         </div>
                     </div>
@@ -441,7 +441,7 @@ const ClientsView = ({ clients, onUpdateClient, onAddClient, onImportClients, on
                             <p className="text-sm text-slate-500 mt-1">{t('clSyncDesc')}</p>
                         </div>
                         <div className="flex gap-3">
-                            <button onClick={() => setConfirmSyncOpen(false)} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
+                            <button onClick={() => setConfirmSyncOpen(false)} className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
                             <button onClick={() => { onSyncFromGuests(); setConfirmSyncOpen(false); }} className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">{t('syncBtn')}</button>
                         </div>
                     </div>

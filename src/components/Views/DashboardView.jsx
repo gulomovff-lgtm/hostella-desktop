@@ -363,7 +363,7 @@ const DashboardView = ({ rooms, guests, payments, expenses, lang, currentHostelI
         return (
             <div role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} title={onClick ? t('ddClickHint') : undefined}
                 onClick={onClick} onKeyDown={onClick ? (e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }) : undefined}
-                className={`dash-card relative overflow-hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${onClick ? 'cursor-pointer hover:ring-2 hover:ring-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-300' : ''}`}>
+                className={`dash-card ${color === 'income' ? 'dash-income' : ''} relative overflow-hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${onClick ? 'cursor-pointer hover:ring-2 hover:ring-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-300' : ''}`}>
                 <div className={`absolute -right-5 -top-5 w-20 h-20 rounded-full ${cfg.bg}`} />
                 <div className="relative">
                     <div className="flex items-start justify-between mb-3">
@@ -387,7 +387,7 @@ const DashboardView = ({ rooms, guests, payments, expenses, lang, currentHostelI
             ? { bg: 'bg-rose-50', br: 'border-rose-100', icon: 'bg-rose-100', text: 'text-rose-600' }
             : { bg: 'bg-emerald-50', br: 'border-emerald-100', icon: 'bg-emerald-100', text: 'text-emerald-600' };
         return (
-            <div className={`flex items-center gap-3 rounded-2xl border ${cfg.br} ${cfg.bg} px-4 py-3 transition-transform hover:scale-[1.015]`}>
+            <div className={`${color === 'income' ? 'dash-income ' : ''}flex items-center gap-3 rounded-2xl border ${cfg.br} ${cfg.bg} px-4 py-3 transition-transform hover:scale-[1.015]`}>
                 <div className={`w-11 h-11 rounded-xl ${cfg.icon} flex items-center justify-center shrink-0 shadow-sm`}>
                     <Icon size={18} className={cfg.text} />
                 </div>
@@ -437,7 +437,7 @@ const DashboardView = ({ rooms, guests, payments, expenses, lang, currentHostelI
     const kpis = [
         { detail: 'guests', label: t('guestsNow'), value: data.activeGuests.length, suffix: '', icon: Users, color: 'indigo', sub: `+${data.arrivalsToday.length} ${t('todayShort')}` },
         { detail: 'occupancy', label: t('occupancy'), value: data.isOverCapacity ? `${data.occupancyRaw}` : data.occupancyPct, suffix: '%', icon: BedDouble, color: data.isOverCapacity ? 'rose' : data.occupancyPct >= 80 ? 'emerald' : data.occupancyPct >= 50 ? 'amber' : 'rose', sub: `${data.occupiedBeds}/${data.totalBeds}${data.isOverCapacity ? ' ⚠' : ''}` },
-        { detail: 'incomeToday', label: t('incomeToday'), value: data.incomeToday.toLocaleString(), suffix: '', icon: TrendingUp, color: 'emerald', sub: 'UZS' },
+        { detail: 'incomeToday', label: t('incomeToday'), value: data.incomeToday.toLocaleString(), suffix: '', icon: TrendingUp, color: 'income', sub: 'UZS' },
         { detail: 'debts', label: t('debts'), value: data.totalDebt.toLocaleString(), suffix: '', icon: Wallet, color: 'debt', sub: data.totalRentalDebt > 0 ? `${data.debtors.length} (${t('rentLower')} ${data.totalRentalDebt.toLocaleString()})` : `${data.debtors.length} ${t('debtorsShort')}` },
         { detail: 'overdue', label: t('overdueCount'), value: expired.length, suffix: '', icon: AlertCircle, color: expired.length > 0 ? 'amber' : 'slate', sub: t('notEvicted') },
         { detail: 'free', label: t('freeBedsLabel'), value: data.freeBeds, suffix: '', icon: Plus, color: 'purple', sub: `${t('ofLabel')} ${data.totalBeds}${data.bookedToday ? ` · ${t('ddBookedToday').replace('{n}', data.bookedToday)}` : ''}${data.rentedBeds ? ` · ${t('rentLower')} ${data.rentedBeds}` : ''}` },
@@ -479,7 +479,7 @@ const DashboardView = ({ rooms, guests, payments, expenses, lang, currentHostelI
                             <ChevronRight size={12} className="text-amber-400" />
                         </button>
                     )}
-                    <button onClick={() => setDetail('incomeMonth')} title={t('ddClickHint')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-100 hover:ring-2 hover:ring-emerald-200 transition-all">
+                    <button onClick={() => setDetail('incomeMonth')} title={t('ddClickHint')} className="dash-income flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-100 hover:ring-2 hover:ring-emerald-200 transition-all">
                         <TrendingUp size={14} className="text-emerald-600" />
                         <span className="text-xs font-bold text-emerald-700">{t('incomeForMonth').replace('{m}', monthLabel)}: {data.incomeThisMonth.toLocaleString()}</span>
                         <ChevronRight size={12} className="text-emerald-400" />
@@ -1049,7 +1049,7 @@ const DashboardView = ({ rooms, guests, payments, expenses, lang, currentHostelI
                 <div className="space-y-4">
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                         <TabStat label={t('totalRooms')} value={data.relRooms.length} icon={BedDouble} color="indigo" />
-                        <TabStat label={t('totalIncome')} value={data.roomIncome.reduce((s,r)=>s+r.income,0).toLocaleString()} icon={TrendingUp} color="emerald" sub="UZS" />
+                        <TabStat label={t('totalIncome')} value={data.roomIncome.reduce((s,r)=>s+r.income,0).toLocaleString()} icon={TrendingUp} color="income" sub="UZS" />
                         <TabStat label={t('bestRoom')} value={data.roomIncome[0] ? `№${data.roomIncome[0].number}` : '—'} icon={BarChart3} color="amber" sub={data.roomIncome[0] ? data.roomIncome[0].income.toLocaleString() : ''} />
                     </div>
 

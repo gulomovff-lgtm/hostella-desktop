@@ -85,7 +85,7 @@ const ClientEditModal = ({ client, onClose, onSave, lang }) => {
 
                 {/* Footer */}
                 <div className="flex gap-2 px-5 py-4 border-t border-slate-100 bg-white shrink-0">
-                    <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-500 font-bold text-sm hover:bg-slate-50 transition-colors">{t('cancel')}</button>
+                    <button onClick={onClose} className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-500 font-bold text-sm hover:bg-slate-50 transition-colors">{t('cancel')}</button>
                     <button onClick={() => onSave(form)} className="flex-1 py-2.5 rounded-xl text-white font-bold text-sm transition-opacity hover:opacity-90" style={{ background: BRAND }}>{t('save')}</button>
                 </div>
             </div>

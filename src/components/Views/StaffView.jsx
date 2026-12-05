@@ -478,7 +478,7 @@ const StaffView = ({ users = [], onAdd, onDelete, onUpdate, currentUser, lang = 
                                                 <Check size={15} /> {t('save')}
                                             </button>
                                             <button onClick={cancelEdit}
-                                                className="px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-50 transition-colors">
+                                                className="btn-cancel px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-50 transition-colors">
                                                 {t('cancel')}
                                             </button>
                                         </div>
@@ -632,7 +632,7 @@ const StaffView = ({ users = [], onAdd, onDelete, onUpdate, currentUser, lang = 
                         <p className="text-sm text-slate-500 mb-5">{t('staffDeleteWarn')}</p>
                         <div className="flex gap-3">
                             <button onClick={() => setConfirmDel(null)}
-                                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                                className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
                                 {t('cancel')}
                             </button>
                             <button onClick={() => { onDelete(confirmDel.id); setConfirmDel(null); }}
