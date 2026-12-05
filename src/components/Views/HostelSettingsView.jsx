@@ -48,7 +48,7 @@ const Toggle = ({ on, onClick }) => (
 const HOSTEL_META = {
     hostel1: { display: 'Хостел №1', color: 'indigo' },
     hostel2: { display: 'Хостел №2', color: 'teal' },
-    hostel3: { display: 'Шале SHALEUZ', color: 'amber' },
+    hostel3: { display: 'Шале', color: 'amber' },
 };
 
 const HostelBlock = ({ hostelId, s, uploadingLogo, fileRef, onLogoClick, onChange, t }) => {
@@ -216,8 +216,8 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
     const HOSTEL_DEFAULTS = {
         hostel1: { name: 'Хостел №1', address: '', phone: '', logoUrl: '', checkInHour: 14, checkOutHour: 12, autoCheckoutEnabled: true, autoSync: { enabled: false, frequency: 'daily' } },
         hostel2: { name: 'Хостел №2', address: '', phone: '', logoUrl: '', checkInHour: 14, checkOutHour: 12, autoCheckoutEnabled: true, autoSync: { enabled: false, frequency: 'daily' } },
-        // Шале SHALEUZ: заезд 15:00, выезд 12:00; автовыселение выключено — выезд дома с осмотром
-        hostel3: { name: 'Шале SHALEUZ', address: '', phone: '', logoUrl: '', checkInHour: 15, checkOutHour: 12, autoCheckoutEnabled: false, autoSync: { enabled: false, frequency: 'daily' } },
+        // Шале: заезд 15:00, выезд 12:00; автовыселение выключено — выезд дома с осмотром
+        hostel3: { name: 'Шале', address: '', phone: '', logoUrl: '', checkInHour: 15, checkOutHour: 12, autoCheckoutEnabled: false, autoSync: { enabled: false, frequency: 'daily' } },
     };
     const [settings, setSettings] = useState(HOSTEL_DEFAULTS);
     const [saving, setSaving] = useState(false);

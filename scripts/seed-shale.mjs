@@ -1,4 +1,4 @@
-// Шале SHALEUZ (hostel3): заводит 4 дома и настройки филиала.
+// Шале (hostel3): заводит 4 дома и настройки филиала.
 //
 //   node scripts/seed-shale.mjs            — только показать, что будет записано
 //   node scripts/seed-shale.mjs --apply    — записать (только по решению владельца)
@@ -17,6 +17,8 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const chalet = require('../functions/chalet.js');
 const APPLY = process.argv.includes('--apply');
+// --name=Шале — название филиала (перекрывает сохранённое)
+const NAME = (process.argv.find(a => a.startsWith('--name=')) || '').slice(7);
 
 const auth = require(path.join(execSync('npm root -g').toString().trim(), 'firebase-tools', 'lib', 'auth.js'));
 const token = (await auth.getAccessToken(auth.getGlobalDefaultAccount().tokens.refresh_token, [])).access_token;
@@ -60,7 +62,25 @@ const hostel3 = {
 };
 
 console.log(APPLY ? 'ЗАПИСЬ' : 'ПРОСМОТР (ничего не пишем; --apply — записать)');
-for (const r of rooms) console.log(`rooms/${r.id}:`, r.data.number, `· ${r.data.price} / вых. ${r.data.weekendPrice} · до ${r.data.maxGuests} гостей`);
+// Уже заведённое не трогаем: дом, который есть, пропускаем; настройки шале дополняем недостающим
+const exists = async (p) => (await fetch(`${DOCS}/${p}`, { headers: H })).status === 200;
+for (const r of rooms) {
+  r.skip = await exists(`rooms/${r.id}`);
+  console.log(`rooms/${r.id}:`, r.data.number, `· ${r.data.price} / вых. ${r.data.weekendPrice} · до ${r.data.maxGuests} гостей`, r.skip ? '— уже есть, не трогаем' : '— новый');
+}
+const hc = await (await fetch(`${DOCS}/settings/hostelConfig`, { headers: H })).json();
+const dec = (v) => v == null ? v : 'mapValue' in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)]))
+  : 'arrayValue' in v ? (v.arrayValue.values || []).map(dec) : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue
+  : 'booleanValue' in v ? v.booleanValue : 'nullValue' in v ? null : (v.stringValue ?? v.timestampValue);
+const own = hc.fields?.hostel3 ? dec(hc.fields.hostel3) : null;
+if (own) {
+  console.log('settings/hostelConfig.hostel3 уже есть — дополняем недостающее, своё не меняем');
+  Object.assign(hostel3, own, {
+    chalets: { ...hostel3.chalets, ...(own.chalets || {}) },
+    extras: { ...hostel3.extras, ...(own.extras || {}) },
+    name: NAME || own.name || hostel3.name,
+  });
+}
 console.log('settings/hostelConfig.hostel3:', JSON.stringify({ ...hostel3, chalets: '…', extras: Object.keys(hostel3.extras) }));
 
 const tg = await (await fetch(`${DOCS}/settings/telegram`, { headers: H })).json();
@@ -68,7 +88,7 @@ const hasShale = !!tg.fields?.shale;
 console.log('settings/telegram.shale:', hasShale ? 'уже есть — не трогаем' : 'будет { chatIds: [], active: true }');
 
 if (APPLY) {
-  for (const r of rooms) await patch(`rooms/${r.id}`, r.data);
+  for (const r of rooms) if (!r.skip) await patch(`rooms/${r.id}`, r.data);
   await patch('settings/hostelConfig', { hostel3 }, ['hostel3']);
   if (!hasShale) await patch('settings/telegram', { shale: { chatIds: [], active: true } }, ['shale']);
   console.log('Готово.');

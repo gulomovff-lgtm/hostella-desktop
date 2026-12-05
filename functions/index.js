@@ -249,7 +249,7 @@ exports.sendTelegramMessage = functions.runWith({ secrets: ['TELEGRAM_BOT_TOKEN'
         throw new functions.https.HttpsError('resource-exhausted', 'Слишком много уведомлений подряд');
     }
 
-    // Шале SHALEUZ (hostel3) — все его события только в бот шале (владелец 05.12.2026),
+    // Шале (hostel3) — все его события только в бот шале (владелец 05.12.2026),
     // боты хостелов их не получают. Получатели — settings/telegram.shale.chatIds.
     if (data.hostelId === 'hostel3' && !(Array.isArray(data.chatIds) && data.chatIds.length)) {
         const { getFirestore } = require('firebase-admin/firestore');
@@ -1155,7 +1155,7 @@ exports.getFreeBeds = functions
         });
 
         // 3. Агрегируем по хостелам
-        const HOSTEL_NAMES = { hostel1: 'Хостел №1', hostel2: 'Хостел №2', hostel3: 'Шале SHALEUZ' };
+        const HOSTEL_NAMES = { hostel1: 'Хостел №1', hostel2: 'Хостел №2', hostel3: 'Шале' };
         const hostelStats = {};
         const roomList = [];
 
@@ -1351,7 +1351,7 @@ exports.sendPriceRequest = functions.runWith({ secrets: ['TELEGRAM_BOT_TOKEN'] }
   if (!requestId || !Array.isArray(chatIds) || chatIds.length === 0) {
     throw new functions.https.HttpsError('invalid-argument', 'requestId и chatIds обязательны');
   }
-  const hostelName = { hostel1: 'Хостел №1', hostel2: 'Хостел №2', hostel3: 'Шале SHALEUZ' }[hostelId] || 'Хостел №1';
+  const hostelName = { hostel1: 'Хостел №1', hostel2: 'Хостел №2', hostel3: 'Шале' }[hostelId] || 'Хостел №1';
   const lines = [
     '🔻 <b>Запрос на понижение цены</b>',
     `👤 Гость: <b>${escTgHtml(guestName || '—')}</b>`,
@@ -1485,7 +1485,7 @@ Object.assign(exports, require("./incomeBotFunctions"));
 // Хранилище сайта кадастра по филиалам (пароль ЭЦП, карты) — ./kadastrVault.js
 Object.assign(exports, require("./kadastrVault"));
 
-// Шале SHALEUZ (hostel3): занятость домов и бронь для сайта шале — ./chaletFunctions.js
+// Шале (hostel3): занятость домов и бронь для сайта шале — ./chaletFunctions.js
 Object.assign(exports, require("./chaletFunctions")({ rateLimit, trustedClientIp, alertOwnerError }));
 // Распознавание паспорта по фото через API ChatGPT (секрет OPENAI_API_KEY ставит владелец)
 Object.assign(exports, require("./passportOcr")({ rateLimit }));

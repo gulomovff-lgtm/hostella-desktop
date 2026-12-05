@@ -11,7 +11,7 @@
 const money = (n) => (Number(n) || 0).toLocaleString('ru-RU').replace(/ /g, ' ');
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const HOSTELS = { hostel1: 'Хостел №1', hostel2: 'Хостел №2', hostel3: 'Шале SHALEUZ' };
+const HOSTELS = { hostel1: 'Хостел №1', hostel2: 'Хостел №2', hostel3: 'Шале' };
 
 /** Не приход: перевод наличных в терминал — деньги внутри кассы. */
 const NOT_INCOME_TYPES = new Set(['cash_to_terminal']);

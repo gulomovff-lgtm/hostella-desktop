@@ -1,5 +1,5 @@
 /**
- * Шале SHALEUZ — третий филиал hostel3 (владелец 05.12.2026).
+ * Шале — третий филиал hostel3 (владелец 05.12.2026).
  * Чистые функции: настройки по умолчанию, ночи, цена брони, занятость.
  * Расчёт суммы ОДИН В ОДИН с сайтом шале (quote() в C:/Users/user/Shale/site):
  *   • ночь с пятницы и субботы (день недели даты ночи 5/6) — по weekendPrice,
@@ -16,7 +16,7 @@ const weekendOf = (price) => round10k(price * 1.25);
 
 /** Настройки шале по умолчанию (заглушки сайта 05.12.2026) — пока нет settings/hostelConfig.hostel3. */
 const DEFAULTS = {
-  name: 'Шале SHALEUZ',
+  name: 'Шале',
   active: true,
   checkInHour: 15,
   checkOutHour: 12,

@@ -180,7 +180,7 @@ const HOSTEL_LEGAL = {
     },
     // Шале: реквизиты ИП и адрес владелец ещё не дал — только название
     hostel3: {
-        entity: 'Шале SHALEUZ',
+        entity: 'Шале',
         person: { ru: '', uz: '', en: '' },
         addr: { ru: '', uz: '', en: '' },
     },

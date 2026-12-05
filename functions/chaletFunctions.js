@@ -1,5 +1,5 @@
 /**
- * Шале SHALEUZ (hostel3) — публичные точки для сайта и бот шале. Логика — ./chalet.js.
+ * Шале (hostel3) — публичные точки для сайта и бот шале. Логика — ./chalet.js.
  *
  *  GET  getChaletAvailability?from=YYYY-MM-DD&to=YYYY-MM-DD
  *       → { ok, chalets:[{id,name,capacity,price,weekendPrice,minNightsWeekend}],
@@ -364,7 +364,7 @@ async function handleUpdate(db, u, rateLimit) {
   const text = String(msg.text || '').toUpperCase();
   const m = CODE_RE.exec(text);
   if (!m) {
-    await tg('sendMessage', { chat_id: chatId, text: 'Здравствуйте! Это бот шале SHALEUZ. Пришлите код брони (вида SH-XXXXXX) — покажу её статус.' });
+    await tg('sendMessage', { chat_id: chatId, text: 'Здравствуйте! Это бот шале. Пришлите код брони (вида SH-XXXXXX) — покажу её статус.' });
     return;
   }
   const lim = await rateLimit('shbot_' + chatId, 30, 10 * 60 * 1000);

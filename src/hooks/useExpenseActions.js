@@ -244,7 +244,7 @@ export function useExpenseActions({
 
     const reportDate = new Date().toISOString().split('T')[0];
     const hostelKey = currentUser?.role === 'super' ? 'all' : (currentUser?.role === 'admin' ? selectedHostelFilter : currentUser?.hostelId);
-    // «Хостел №1» → «Хостел1», «Шале SHALEUZ» → «ШалеSHALEUZ»
+    // «Хостел №1» → «Хостел1», «Шале» → «Шале»
     const hostelSlug = HOSTEL_INFO[hostelKey] ? HOSTEL_INFO[hostelKey].name.replace(/[\s№]/g, '') : 'Все';
 
     // ─── Данные по расходам ───────────────────────────────────────────────

@@ -28,7 +28,7 @@ const LEGAL = {
     // Шале: реквизиты владелец ещё не дал — печатаем только название
     hostel3: {
         noLegal: true,
-        entity: 'Шале SHALEUZ',
+        entity: 'Шале',
         regAddr: '',
         idLabel: 'ИНН', idNum: '',
         account: '',
