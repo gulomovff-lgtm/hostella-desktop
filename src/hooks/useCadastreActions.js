@@ -8,8 +8,9 @@ import { logAction } from '../utils/auditLog';
 import { sendTelegramMessage, escapeTg } from '../utils/telegram';
 import { notifyExpense } from '../utils/expenseNotify';
 import TRANSLATIONS from '../constants/translations';
+import { HOSTEL_IDS, HOSTEL_INFO } from '../constants/hostels';
 
-const HOSTEL_LABEL = { hostel1: 'Хостел №1', hostel2: 'Хостел №2' };
+const HOSTEL_LABEL = Object.fromEntries(HOSTEL_IDS.map(id => [id, HOSTEL_INFO[id].name]));
 
 export function useCadastreActions({
   currentUser, selectedHostelFilter, lang,

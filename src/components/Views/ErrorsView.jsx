@@ -11,6 +11,7 @@ import { collection, query, where, onSnapshot, doc, updateDoc } from 'firebase/f
 import { AlertOctagon, CheckCircle2, ChevronDown, ChevronRight, RotateCcw } from 'lucide-react';
 import { db, PUBLIC_DATA_PATH } from '../../firebase';
 import { ERROR_KINDS, dayKey } from '../../utils/errorLog';
+import { HOSTEL_IDS, HOSTEL_INFO, hostelName } from '../../constants/hostels';
 
 const PERIODS = [
   { id: 1, label: 'Сегодня' },
@@ -19,8 +20,7 @@ const PERIODS = [
 ];
 const HOSTELS = [
   { id: '', label: 'Все филиалы' },
-  { id: 'hostel1', label: 'Хостел №1' },
-  { id: 'hostel2', label: 'Хостел №2' },
+  ...HOSTEL_IDS.map(id => ({ id, label: HOSTEL_INFO[id].name })),
 ];
 const SEVERITY = {
   critical: { label: 'важная', cls: 'bg-rose-50 text-rose-600', bar: 'bg-rose-400' },
@@ -144,7 +144,7 @@ export default function ErrorsView({ currentUser, showNotification }) {
                   <div className="mt-1 text-xs text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5">
                     <span className="font-mono">{r.context}</span>
                     <span className="tabular-nums">последняя {fmtTime(r.lastAt)}{r.firstAt && r.firstAt !== r.lastAt ? ` · первая ${fmtTime(r.firstAt)}` : ''}</span>
-                    {r.hostelId && <span>{r.hostelId === 'hostel1' ? 'Хостел №1' : r.hostelId === 'hostel2' ? 'Хостел №2' : r.hostelId}</span>}
+                    {r.hostelId && <span>{hostelName(r.hostelId)}</span>}
                     {r.user && <span>{r.user}</span>}
                     {(r.version || r.platform) && <span>{r.version ? 'v' + r.version : ''} {r.platform || ''}</span>}
                   </div>

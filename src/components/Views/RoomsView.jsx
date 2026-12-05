@@ -10,6 +10,10 @@ import { computeContractFinancials } from '../../utils/contractFinancials';
 import { isContractWorker, workerDays } from '../../utils/contractWorkers';
 import { getKppDayNumber, getRegistrationWindow } from '../../utils/helpers';
 import { buildBedsData } from '../../utils/roomBeds';
+import { isChaletHostel } from '../../constants/hostels.js';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db, PUBLIC_DATA_PATH } from '../../firebase';
+import { breakfastsOn, tashkentDay, holdExpired as chaletHoldExpired } from '../../utils/chalet';
 import { stableView } from '../UI/stableView';
 import BreakfastModal from '../Modals/BreakfastModal';
 import NoVacancyToggle from '../UI/NoVacancyToggle';
@@ -393,6 +397,88 @@ const Sparkline = ({ guests, capacity, lang = 'ru' }) => {
 // ─────────────────────────────────────────────────────────────────────────────
 //  СТРОКА КОМНАТЫ
 // ─────────────────────────────────────────────────────────────────────────────
+
+// ── Шале (hostel3): дом целиком, а не койки (владелец 05.12.2026) ──────────────
+// Свободен / занят (сколько человек, кто, до какого числа, долг) и ближайшие брони.
+// Шале: дом убран — снять отметку «нужна уборка» (ставится при выезде, useGuestActions)
+const markChaletClean = (room, who) => updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'rooms', room.id), {
+    cleanStatus: 'clean', cleanedAt: new Date().toISOString(), cleanedBy: who || '',
+});
+
+const ChaletRow = React.memo(({ room, allGuests = [], onBedClick, lang = 'ru', currentUser }) => {
+    const t = (k) => TRANSLATIONS[lang]?.[k] || TRANSLATIONS.ru[k] || k;
+    const living = allGuests.filter(g => g.roomId === room.id && g.status === 'active');
+    const main = living.find(g => !g.chaletCompanion) || living[0] || null;
+    const people = main ? living.filter(g => g.id === main.id || (main.chaletGroupId && g.chaletGroupId === main.chaletGroupId)) : [];
+    // Брони, которые держат дом: подтверждённые и ждущие оплаты (снятые по сроку не показываем)
+    const bookings = allGuests.filter(g => g.roomId === room.id && g.status === 'booking' && !g.chaletCompanion && !chaletHoldExpired(g))
+        .sort((a, b) => String(a.checkInDate).localeCompare(String(b.checkInDate))).slice(0, 3);
+    const d = (iso) => iso ? new Date(iso).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) : '—';
+    const debt = main ? Math.max(0, (Number(main.totalPrice) || 0) + (Number(main.servicesTotal) || 0) - (Number(main.amountPaid) || 0)) : 0;
+    const dirty = room.cleanStatus === 'dirty';
+    const [cleaning, setCleaning] = useState(false);
+    const ex = Array.isArray(main?.extras) ? main.extras : [];
+    const badges = [
+        ex.includes('bf') && `☕ ${parseInt(main.chaletBreakfast) || people.length} ${t('chlPersons')}`,
+        ex.includes('late') && `🕕 ${t('chlLate')}`,
+        ex.includes('tub') && `♨️ ${t('chlTub')}`,
+        ex.includes('tr') && `🚐 ${t('chlTransfer')}`,
+    ].filter(Boolean);
+    const clean = async () => {
+        setCleaning(true);
+        try { await markChaletClean(room, currentUser?.login); } finally { setCleaning(false); }
+    };
+    return (
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex">
+            <div className={`w-1 shrink-0 ${main ? 'bg-teal-400' : 'bg-slate-200'}`}/>
+            <div className="flex-1 p-4 flex flex-col md:flex-row md:items-center gap-3">
+                <div className="md:w-48 shrink-0">
+                    <div className="text-lg font-black text-slate-800">🏡 {room.number}</div>
+                    <span className={`text-[10.5px] font-black px-2 py-0.5 rounded-full ${main ? 'bg-teal-50 text-teal-700' : 'bg-emerald-50 text-emerald-600'}`}>
+                        {main ? t('chlBusyNow').replace('{n}', people.length) : t('chlFree')}
+                    </span>
+                    {dirty && <span className="ml-1 text-[10.5px] font-black px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">🧹 {t('chlDirty')}</span>}
+                </div>
+                <div className="flex-1 min-w-0 text-sm">
+                    {main ? (
+                        <button type="button" onClick={() => onBedClick(room, main.bedId || '1', main, false)} className="text-left w-full">
+                            <div className="font-bold text-slate-800 truncate">{people.map(p => p.fullName).join(', ')}</div>
+                            <div className="text-xs text-slate-500 tabular-nums">
+                                {d(main.checkInDate)} → {d(main.checkOutDate)} · {(Number(main.totalPrice) || 0).toLocaleString('ru-RU')} {t('chlSum')}
+                                {debt > 0 && <span className="ml-2 font-black text-rose-600">{t('chlDebt').replace('{d}', debt.toLocaleString('ru-RU'))}</span>}
+                            </div>
+                            {badges.length > 0 && (
+                                <div className="mt-1 flex flex-wrap gap-1.5">
+                                    {badges.map(b => <span key={b} className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{b}</span>)}
+                                </div>
+                            )}
+                        </button>
+                    ) : <div className="text-slate-400">{t('chlFreeHint')}</div>}
+                    {bookings.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {bookings.map(b => (
+                                <button key={b.id} type="button" onClick={() => onBedClick(room, '1', b, false)}
+                                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums ${b.holdUntil && !b.confirmedAt ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-indigo-50 text-indigo-600'}`}>
+                                    {b.holdUntil && !b.confirmedAt ? '⏳' : '📌'} {d(b.checkInDate)}–{d(b.checkOutDate)} · {b.fullName}
+                                    {b.holdUntil && !b.confirmedAt && <> · {t('chlHoldShort').replace('{t}', new Date(b.holdUntil).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tashkent' }))}</>}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+                {dirty && (
+                    <button type="button" disabled={cleaning} onClick={clean}
+                        className="shrink-0 border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold rounded-lg px-3 py-1.5 disabled:opacity-50">🧹 {t('chlCleanBtn')}</button>
+                )}
+                {!main && (
+                    <button type="button" onClick={() => onBedClick(room, '1', null, false)}
+                        className="shrink-0 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-lg px-3 py-1.5">{t('chlCheckinBtn')}</button>
+                )}
+            </div>
+        </div>
+    );
+});
+
 const RoomRow = React.memo(({ room, guests, isAdmin, onEditRoom, onCloneRoom, onDeleteRoom, onBedClick, onAddExtraGuest, onKppConfirm, onEndRental, onEditRental, onExtendRental, onPayRental, filter, guestSearch, lang = 'ru', cadastreRegs = [], contractGroups = [], payments = [], allGuests = [] }) => {
     const nowMs = useNow();
     const t = (k) => TRANSLATIONS[lang]?.[k] || k;
@@ -842,6 +928,13 @@ const RoomsView = ({
         const now = new Date();
         return [...new Set(filteredRooms.map(r => r.hostelId).filter(Boolean))].filter(h => planConfig(h, now, getConfig()));
     }, [filteredRooms]);
+    // Шале: завтраки на сегодняшнее утро по домам (допуслуга «Завтрак в дом»)
+    const chaletBf = useMemo(() => {
+        const ids = new Set(filteredRooms.filter(r => r.kind === 'chalet' || isChaletHostel(r.hostelId)).map(r => r.id));
+        if (!ids.size) return null;
+        const list = breakfastsOn(allGuests, tashkentDay(new Date().toISOString())).filter(b => ids.has(b.roomId));
+        return { list, total: list.reduce((s, b) => s + b.persons, 0) };
+    }, [filteredRooms, allGuests]);
     const bfCount = useMemo(() => {
         const now = new Date();
         return {
@@ -1013,7 +1106,17 @@ const RoomsView = ({
             </div>
             {/* ══ СПИСОК КОМНАТ ══════════════════════════════════════════════ */}
             <div className="flex-1 overflow-y-auto px-4 md:px-6 py-5 space-y-4 pb-24 scrollbar-hide">
-                {filteredRooms.map(room => (
+                {chaletBf && (
+                    <div className="bg-white rounded-2xl border border-amber-200 px-4 py-3 text-sm flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span className="font-black text-amber-800">☕ {t('chlBfToday')}{chaletBf.total ? `: ${chaletBf.total} ${t('chlPersons')}` : ''}</span>
+                        {chaletBf.list.length
+                            ? chaletBf.list.map(b => <span key={b.roomId} className="text-slate-600 tabular-nums">🏡 {b.roomNumber} — <b>{b.persons}</b></span>)
+                            : <span className="text-slate-400">{t('chlBfNone')}</span>}
+                    </div>
+                )}
+                {filteredRooms.map(room => (room.kind === 'chalet' || isChaletHostel(room.hostelId)) ? (
+                    <ChaletRow key={room.id} room={room} allGuests={allGuests} onBedClick={onBedClick} lang={lang} currentUser={currentUser} />
+                ) : (
                     <RoomRow
                         key={room.id}
                         room={room}

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { isStaleSince, STALE_TASK_DAYS } from '../../utils/helpers';
 import TRANSLATIONS from '../../constants/translations';
+import { hostelName as hostelNameOf } from '../../constants/hostels';
 import { stableView } from '../UI/stableView';
 import { validCadastreFor } from '../../utils/registrationStatus';
 import { ignoreEmehmonRow, unignoreEmehmonRow, isEmehmonHidden } from '../../utils/emehmonIgnore';
@@ -237,7 +238,7 @@ const TaxTotals = ({ guests = [], lang, onNeedHistory }) => {
     }, [guests, period]);
 
     const fmt = n => Number(n || 0).toLocaleString('ru-RU');
-    const hostelName = h => h === 'hostel1' ? t('expHostel1') : h === 'hostel2' ? t('expHostel2') : h;
+    const hostelName = h => hostelNameOf(h, lang);
 
     return (
         <div className="mt-4 bg-white border-2 border-slate-200 rounded-2xl overflow-hidden shadow-sm">
@@ -732,7 +733,7 @@ const RegistrationsView = ({
                                         E-mehmon
                                         {isAdmin && emehmonHostelId && (
                                             <span className="ml-2 text-sm font-bold text-slate-400">
-                                                · {emehmonHostelId === 'hostel1' ? t('expHostel1') : emehmonHostelId === 'hostel2' ? t('expHostel2') : emehmonHostelId}
+                                                · {hostelNameOf(emehmonHostelId, lang)}
                                             </span>
                                         )}
                                     </h1>

@@ -89,6 +89,7 @@ const MORE_GROUPS_CASHIER = (t) => [
 
 // ─── Component ────────────────────────────────────────────────────────────────
 const MobileNavigation = ({
+    hiddenItems = [],
     currentUser, activeTab, setActiveTab,
     pendingTasksCount, pendingBookingsCount, lang, setLang,
     appTheme, setAppTheme,
@@ -129,6 +130,7 @@ const MobileNavigation = ({
     }, [checkinOpen]);
 
     const filterItem = (item) => {
+        if (hiddenItems.includes(item.id)) return false;
         if (item.superOnly) return isSuper;
         if (item.adminOnly) {
             if (isAdmin) return !item.permKey || currentUser.permissions?.[item.permKey] !== false;

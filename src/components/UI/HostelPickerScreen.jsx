@@ -2,10 +2,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { LogOut } from 'lucide-react';
 import { THEMES, getAutoThemeId } from '../LoginScreen/LoginScreen';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_INFO, hostelName } from '../../constants/hostels';
 
 const HOSTEL_OPTIONS = [
     { id: 'hostel1', num: 1, emoji: '🏨', accent: '#7c3aed', glow: 'rgba(124,58,237,0.45)' },
     { id: 'hostel2', num: 2, emoji: '🏩', accent: '#0284c7', glow: 'rgba(2,132,199,0.45)' },
+    { id: 'hostel3', num: null, emoji: '🏡', accent: HOSTEL_INFO.hostel3.color, glow: 'rgba(180,83,9,0.45)' },
 ];
 
 const HostelPickerScreen = ({ user, onPick, onLogout, lang = 'ru', themeId = 'auto' }) => {
@@ -221,7 +223,7 @@ const HostelPickerScreen = ({ user, onPick, onLogout, lang = 'ru', themeId = 'au
                                             {h.emoji}
                                         </div>
                                         <div>
-                                            <p className="font-black text-lg" style={{color: theme.greetColor}}>{t('hpHostelN').replace('{n}', h.num)}</p>
+                                            <p className="font-black text-lg" style={{color: theme.greetColor}}>{h.num ? t('hpHostelN').replace('{n}', h.num) : hostelName(h.id, lang)}</p>
                                             <p className="text-xs mt-0.5" style={{color: theme.subColor}}>{t('hpStart')} →</p>
                                         </div>
                                     </button>

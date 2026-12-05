@@ -178,6 +178,12 @@ const HOSTEL_LEGAL = {
         person: { ru: 'Юлдашев А. И.', uz: 'Yuldashev A. I.', en: 'Yuldashev A. I.' },
         addr: { ru: 'г. Ташкент, 6-проезд Ниёзбек Йули, дом 41', uz: 'Toshkent shahri, Niyozbek Yo‘li 6-tor ko‘chasi, 41-uy', en: 'Tashkent, Niyozbek Yuli 6th drive, House 41' },
     },
+    // Шале: реквизиты ИП и адрес владелец ещё не дал — только название
+    hostel3: {
+        entity: 'Шале SHALEUZ',
+        person: { ru: '', uz: '', en: '' },
+        addr: { ru: '', uz: '', en: '' },
+    },
 };
 const CONTRACT_SUB = {
     ru: (p) => `с ЯТТ ${p}`,
@@ -189,7 +195,8 @@ const printContract = (guest, hostel, lang = 'ru') => {
     const t = CONTRACT_I18N[lang] || CONTRACT_I18N.ru;
     const legal = HOSTEL_LEGAL[guest.hostelId] || HOSTEL_LEGAL.hostel1;
     const addr = legal.addr[lang] || legal.addr.ru;
-    const sub = (CONTRACT_SUB[lang] || CONTRACT_SUB.ru)(legal.person[lang] || legal.person.ru);
+    const person = legal.person[lang] || legal.person.ru;
+    const sub = person ? (CONTRACT_SUB[lang] || CONTRACT_SUB.ru)(person) : '';
     const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const fd = (d) => d ? new Date(d).toLocaleDateString('ru-RU') : '';
     const logo1 = `${import.meta.env.BASE_URL}Logo.png`;
@@ -259,7 +266,7 @@ const printContract = (guest, hostel, lang = 'ru') => {
         <div class="warn">⚠️ ${t.warn}</div>
         <h3>${t.s6h}</h3>
         <div class="sign"><span>${t.sigN}: <span class="ln"></span></span><span>${t.sigS}: <span class="ln"></span></span><span>${t.sigD}: <span class="ln" style="min-width:90px"></span></span></div>
-        <div class="foot">${legal.entity} · ${addr}</div>
+        <div class="foot">${legal.entity}${addr ? ` · ${addr}` : ''}</div>
       </div>
     </body></html>`;
     w.document.write(html);

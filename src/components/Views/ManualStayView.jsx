@@ -10,6 +10,7 @@ import { logAction } from '../../utils/auditLog';
 import { changeStamp } from '../../utils/collectionStore';
 
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_INFO, hostelName } from '../../constants/hostels';
 import { COLLECTION, INP, LBL, OVERLAY_STYLE, fmt, getStayNights, pluralGroups, computeEntry } from './ManualStay/shared';
 import PaymentModal from './ManualStay/PaymentModal';
 import GroupCard from './ManualStay/GroupCard';
@@ -627,7 +628,7 @@ const ManualStayView = ({ guests = [], groups = [], onNeedHistory, rooms = [], c
                 const label = selectedGroupIds.size
                     ? t('msSelectedColon').replace('{n}', selectedGroupIds.size)
                     : (groupFilter === 'closed' ? t('msHistoryClosed') : groupFilter === 'all' ? t('msAllContracts') : t('msActiveContracts'));
-                const hLabel = effectiveHostel === 'hostel1' ? t('expHostel1') : effectiveHostel === 'hostel2' ? t('expHostel2') : t('expAllHostels');
+                const hLabel = HOSTEL_INFO[effectiveHostel] ? hostelName(effectiveHostel, lang) : t('expAllHostels');
                 return <OverallReportModal groups={sel} payments={payments} scopeLabel={label} hostelLabel={hLabel} lang={lang} onClose={() => setReportOpen(false)} />;
             })()}
             {editEntryModal && (() => {

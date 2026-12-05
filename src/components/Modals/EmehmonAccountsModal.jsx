@@ -2,31 +2,26 @@ import React, { useState, useEffect } from 'react';
 import { X, KeyRound, Check, ShieldCheck } from 'lucide-react';
 import { getEmehmonStatus, getEmehmonLogins, saveEmehmonAccounts } from '../../utils/emehmon';
 import TRANSLATIONS from '../../constants/translations';
+import { REGISTRATION_HOSTEL_IDS } from '../../constants/hostels';
 
-const HOSTELS = [
-  { id: 'hostel1', n: 1 },
-  { id: 'hostel2', n: 2 },
-];
+// Только филиалы с регистрацией (Шале без e-mehmon)
+const HOSTELS = REGISTRATION_HOSTEL_IDS.map(id => ({ id, n: id.replace('hostel', '') }));
 
 // Локальное (на машине) шифрованное хранение доступов e-mehmon.
 // Пароли не уходят в Firebase и не хранятся в коде.
 const EmehmonAccountsModal = ({ onClose, notify, lang = 'ru' }) => {
   const t = k => TRANSLATIONS[lang]?.[k] || k;
-  const [form, setForm] = useState({
-    hostel1: { login: '', password: '' },
-    hostel2: { login: '', password: '' },
-  });
-  const [status, setStatus] = useState({ hostel1: false, hostel2: false });
+  const [form, setForm] = useState(() => Object.fromEntries(HOSTELS.map(h => [h.id, { login: '', password: '' }])));
+  const [status, setStatus] = useState(() => Object.fromEntries(HOSTELS.map(h => [h.id, false])));
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     getEmehmonStatus().then(setStatus).catch(() => {});
     // Подставляем сохранённые логины: чтобы сменить только пароль, логин
     // повторно вводить не нужно (раньше при пустом логине ничего не сохранялось).
-    getEmehmonLogins().then(l => setForm(f => ({
-      hostel1: { ...f.hostel1, login: l.hostel1 || '' },
-      hostel2: { ...f.hostel2, login: l.hostel2 || '' },
-    }))).catch(() => {});
+    getEmehmonLogins().then(l => setForm(f => Object.fromEntries(
+      HOSTELS.map(h => [h.id, { ...f[h.id], login: l[h.id] || '' }])
+    ))).catch(() => {});
   }, []);
 
   const upd = (hid, key, val) => setForm(f => ({ ...f, [hid]: { ...f[hid], [key]: val } }));

@@ -18,9 +18,11 @@ import { getConfig } from '../../utils/appConfig';
 import DatePicker from '../UI/DatePicker';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db, PUBLIC_DATA_PATH } from '../../firebase';
+import { recognizePassportPhoto } from '../../utils/passportAi';
 import { chargeOf } from '../../utils/shop';
 import { stableView } from '../UI/stableView';
 import { nextTashkentMidnightIso, rateOn, tashkentYmd } from '../../utils/contractWorkers';
+import { noRegistration } from '../../constants/hostels.js';
 
 // --- Helpers ---
 /**
@@ -387,8 +389,30 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
         const b64 = await compressPhoto(file);
         setFormData(p => ({ ...p, passportPhoto: b64 }));
         e.target.value = '';
-        // Пробуем OCR (Tesseract.js)
         setOcrLoading(true);
+        // Сначала ChatGPT (recognizePassport): читает и визуальный текст, и MRZ.
+        // Нет ключа / сбой — как раньше, Tesseract по MRZ на устройстве.
+        try {
+            const r = await recognizePassportPhoto(file);
+            if (r.fullName || r.passport) {
+                setFormData(p => ({
+                    ...p,
+                    passportPhoto: b64,
+                    fullName:  r.fullName  || p.fullName,
+                    passport:  r.passport  || p.passport,
+                    birthDate: r.birthDate || p.birthDate,
+                    country:   r.country   || p.country,
+                }));
+                const today = new Date().toISOString().slice(0, 10);
+                if (r.expiryDate && r.expiryDate < today) notify(`Паспорт просрочен (до ${r.expiryDate.split('-').reverse().join('.')})`, 'error');
+                else notify(t('dataFromPhoto'), 'success');
+                setOcrLoading(false);
+                return;
+            }
+        } catch (err) {
+            console.warn('AI OCR:', err?.code || err?.message);
+        }
+        // Пробуем OCR (Tesseract.js)
         let worker = null;
         try {
             const { createWorker } = await import('tesseract.js');
@@ -592,7 +616,10 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
         // спросится при фактическом заселении (см. handleSubmit). В трёхшаговой
         // анкете кнопка «Бронь» стояла до проверки документов, одноэкранный
         // бланк требовал их со всех — и бронь стало невозможно оформить.
-        if (status !== 'booking') {
+        // Шале (hostel3) — без регистрации: паспорт по желанию, нужен телефон
+        if (noRegistration(_roomHostel)) {
+            if (!String(formData.phone || '').replace(/\D/g, '')) errs.phone = t('fieldRequired');
+        } else if (status !== 'booking') {
             if (!formData.passport.trim()) errs.passport = t('fieldRequired');
             if (!formData.birthDate) errs.birthDate = t('fieldRequired');
             // Дата КПП НЕ обязательна: её берёт из госбазы авто-регистрация, а
@@ -935,7 +962,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
         }
         // Бронь с сайта/бота приходит без паспорта. При ФАКТИЧЕСКОМ заселении (гость
         // пришёл) паспортные данные обязательны — просим дополнить.
-        if (status === 'active' && isFromBooking) {
+        if (status === 'active' && isFromBooking && !noRegistration(_roomHostel)) {
             const pass = (formData.passport || '').replace(/\s/g, '');
             if (pass.length < 5 || !formData.birthDate) {
                 // Раньше здесь стоял возврат на второй шаг. Шагов нет —
@@ -1457,7 +1484,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
 
                             <div className="ci-r">
                                 <span className="ci-r-k"><Phone size={15}/>{t('phone')}</span>
-                                <span className="ci-r-v">
+                                <span className={`ci-r-v${errors.phone ? ' ci-err' : ''}`}>
                                     <input className="ci-f" value={formData.phone}
                                         onChange={e => handleChange('phone', e.target.value)} placeholder="+998..."/>
                                 </span>

@@ -9,6 +9,7 @@ import {
     Calendar, CalendarDays, Banknote, Wand2, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_IDS, hostelName } from '../../constants/hostels';
 import { getConfig } from '../../utils/appConfig';
 import { stableView } from '../UI/stableView';
 import ExpenseSortModal from '../Modals/ExpenseSortModal';
@@ -683,7 +684,7 @@ function ExpensesView({
                                         </div>
                                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                                             <span className="text-xs text-slate-400">📅 {t('expDayOfMonthShort').replace('{d}', tmpl.dayOfMonth)}</span>
-                                            {tmpl.hostelId !== 'all' && <span className="text-xs text-slate-400">· {tmpl.hostelId === 'hostel1' ? t('expHostel1') : tmpl.hostelId === 'hostel2' ? t('expHostel2') : tmpl.hostelId}</span>}
+                                            {tmpl.hostelId !== 'all' && <span className="text-xs text-slate-400">· {hostelName(tmpl.hostelId, lang)}</span>}
                                             {tmpl.comment && <span className="text-xs text-slate-400 truncate">· {tmpl.comment}</span>}
                                             {isSalaryTemplate && advancedThisMonth > 0 && <span className="text-xs text-indigo-500">· {t('expToPay')}: {fmt(Math.max(0, Number(tmpl.amount) - advancedThisMonth))}</span>}
                                         </div>
@@ -739,8 +740,7 @@ function ExpensesView({
                                                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-wide block mb-1">{t('expHostel')}</label>
                                                 <select value={editForm.hostelId} onChange={e => setEditForm(f => ({ ...f, hostelId: e.target.value }))} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-200">
                                                     <option value="all">{t('expAllHostels')}</option>
-                                                    <option value="hostel1">{t('expHostel1')}</option>
-                                                    <option value="hostel2">{t('expHostel2')}</option>
+                                                    {HOSTEL_IDS.map(id => <option key={id} value={id}>{hostelName(id, lang)}</option>)}
                                                 </select>
                                             </div>
                                             <div className="col-span-2">
@@ -782,8 +782,7 @@ function ExpensesView({
                                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-wide block mb-1">{t('expHostel')}</label>
                                     <select value={form.hostelId} onChange={e => setForm(f => ({ ...f, hostelId: e.target.value }))} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-200">
                                         <option value="all">{t('expAllHostels')}</option>
-                                        <option value="hostel1">{t('expHostel1')}</option>
-                                        <option value="hostel2">{t('expHostel2')}</option>
+                                        {HOSTEL_IDS.map(id => <option key={id} value={id}>{hostelName(id, lang)}</option>)}
                                     </select>
                                 </div>
                                 <div className="col-span-2">

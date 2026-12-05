@@ -22,6 +22,7 @@ import { autoRegisterAllowed, cadastreBlocksAuto, cadastreTransferDue, cadastreA
 import { emehmonFailure, emehmonSuccess } from '../utils/emehmonErrors';
 import { changeStamp } from '../utils/collectionStore';
 import { isContractWorker } from '../utils/contractWorkers';
+import { noRegistration } from '../constants/hostels.js';
 import { watchEmehmonIgnore, isEmehmonHidden } from '../utils/emehmonIgnore';
 
 const LOCAL_COUNTRY = 'Узбекистан';
@@ -668,6 +669,7 @@ const checkForeign = useCallback(async (guest, { silent = false, quiet = false, 
 // КПП; регистрировать — после оплаты и не раньше предпоследнего дня окна.
 const handleForeignArrival = useCallback(async (guest) => {
   if (!guest?.id) return;
+  if (noRegistration(guest.hostelId)) return;   // шале — без регистрации
   // Уже есть регистрация (e-mehmon или кадастр) — в портал не идём
   if (!autoRegisterAllowed(guest, cadRegsRef.current)) return;
   if (!window.electronAPI?.emehmonPassportCheck) { setEmehmonArrivalPrompt(guest); return; }
@@ -836,6 +838,7 @@ const runEmehmonSync = useCallback(async (manual = false, hostelOverride = null)
     return;
   }
   const hostelId = hostelOverride || emehmonHostelId;
+  if (noRegistration(hostelId)) return;   // шале — e-mehmon нет
   // Занятость считаем по филиалу: сверка одного хостела не блокирует второй
   if (emehmonSyncBusy.current.has(hostelId)) return;
   emehmonSyncBusy.current.add(hostelId);
@@ -1113,6 +1116,7 @@ const runEmehmonRecalc = useCallback(async (manual = false, hostelOverride = nul
     return;
   }
   const hostelId = hostelOverride || emehmonHostelId;
+  if (noRegistration(hostelId)) return;
   if (emehmonRecalcBusy.current.has(hostelId)) return;
   emehmonRecalcBusy.current.add(hostelId);
   try {
@@ -1182,6 +1186,7 @@ useEffect(() => {
 // заселении/оплате и по кнопке. Итог разбирает общий finishAutoArrival.
 const handleEmehmonAutoArrival = useCallback(async (guest, opts = {}) => {
   if (!guest || !window.electronAPI?.emehmonArrivalAuto) return;
+  if (noRegistration(guest.hostelId)) return;
   // Автомат (заселение, оплата) не регистрирует уже зарегистрированного,
   // оформленного по кадастру и «направленного в миграционную службу».
   // Проверка здесь, а не у каждого вызова. Кнопка в карточке — manual.

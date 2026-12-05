@@ -5,14 +5,12 @@ import { db, PUBLIC_DATA_PATH } from '../../firebase';
 import TRANSLATIONS from '../../constants/translations';
 import { effShiftRange, shiftDays, isShared, fmtDays } from '../../utils/shiftMath';
 import { stableView } from '../UI/stableView';
+import { HOSTEL_IDS, HOSTEL_INFO } from '../../constants/hostels';
 
 // --- Constants ---
 const DAILY_SALARY = 266666; // дефолт; реальная ставка берётся из settings/salaryConfig
 
-const HOSTELS = {
-    hostel1: { name: 'Хостел №1', address: 'Ташкент, улица Ниёзбек Йули, 43', currency: 'UZS' },
-    hostel2: { name: 'Хостел №2', address: 'Ташкент, 6-й пр. Ниёзбек Йули, 39', currency: 'UZS' }
-};
+const HOSTELS = Object.fromEntries(HOSTEL_IDS.map(id => [id, { name: HOSTEL_INFO[id].name, address: HOSTEL_INFO[id].address, currency: 'UZS' }]));
 
 // --- Utilities ---
 const getLocalDatetimeString = (dateObj) => {

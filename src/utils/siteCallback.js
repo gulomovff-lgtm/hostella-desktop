@@ -18,7 +18,8 @@ import { getConfig } from './appConfig';
 export async function notifySiteBooking(booking, action) {
   try {
     const code = booking?.bookingCode;
-    if (!code) return { status: 'skipped' };
+    // Брони шале (SH-…) — свой сайт и бот, на сайт хостелов не шлём
+    if (!code || String(code).startsWith('SH-')) return { status: 'skipped' };
     const cfg = getConfig();
     const url = cfg.siteCallbackUrl || 'https://hostella.uz/crm-callback.php';
     const key = cfg.siteCallbackKey || 'hst-cb-a81f37c2d94e';

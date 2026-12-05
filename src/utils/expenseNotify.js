@@ -1,4 +1,5 @@
 import TRANSLATIONS from '../constants/translations';
+import { HOSTEL_INFO, hostelName } from '../constants/hostels';
 import { sendTelegramMessage, escapeTg } from './telegram';
 
 /**
@@ -18,7 +19,7 @@ export function notifyExpense({ currentUser, lang = 'ru', hostelId, category, am
   if (skipCashbox || sum <= 0) return null;
   const t = (k) => TRANSLATIONS[lang]?.[k] || TRANSLATIONS.ru?.[k] || k;
   const isRefund = category === 'Возврат';
-  const hostelLabel = hostelId === 'hostel1' ? t('expHostel1') : hostelId === 'hostel2' ? t('expHostel2') : hostelId || '—';
+  const hostelLabel = HOSTEL_INFO[hostelId] ? hostelName(hostelId, lang) : hostelId || '—';
   const text = (isRefund ? `💸 <b>${t('gaTgRefundTitle')}</b>` : `💳 <b>${t('expense')}</b>`)
     + `\n🏨 ${hostelLabel}`
     + (isRefund ? '' : `\n📂 ${escapeTg(category)}`)

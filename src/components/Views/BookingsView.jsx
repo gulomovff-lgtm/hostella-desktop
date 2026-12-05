@@ -9,11 +9,9 @@ import { db, PUBLIC_DATA_PATH } from '../../firebase';
 import { parseIcal } from '../../utils/ical';
 import TRANSLATIONS from '../../constants/translations';
 import { stableView } from '../UI/stableView';
+import { HOSTEL_IDS, HOSTEL_INFO } from '../../constants/hostels';
 
-const HOSTELS = {
-    hostel1: 'Хостел №1',
-    hostel2: 'Хостел №2',
-};
+const HOSTELS = Object.fromEntries(HOSTEL_IDS.map(id => [id, HOSTEL_INFO[id].name]));
 
 const FORMAT_DATE = (iso) => {
     if (!iso) return '—';

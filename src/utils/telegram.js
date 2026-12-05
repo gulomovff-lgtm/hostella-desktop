@@ -17,21 +17,29 @@ export const escapeTg = (s = '') =>
     String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
+ * Филиал уведомлений по умолчанию (ставит App: свой филиал кассира или выбранный
+ * в фильтре). Шале hostel3 сервер отправляет только в бот шале (владелец 05.12.2026).
+ */
+let defaultHostelId = null;
+export const setTelegramHostel = (id) => { defaultHostelId = id && id !== 'all' ? id : null; };
+
+/**
  * Send a Telegram notification.
  * @param {string} text  - Message text (HTML)
  * @param {string} [notificationType] - Type key from NOTIFICATION_TYPES (e.g. 'checkin')
  *        If omitted, sends to all active recipients.
  * @param {string[]} [chatIds] - Override: send to specific chat IDs only.
  */
-export const sendTelegramMessage = async (text, notificationType = null, chatIds = null, throwOnError = false) => {
+export const sendTelegramMessage = async (text, notificationType = null, chatIds = null, throwOnError = false, hostelId = null) => {
     if (!text) return;
+    const hid = hostelId || defaultHostelId;
 
     // Решает сама отправка, а не флаг isOnline программы: флаг мог застрять в
     // «нет сети» при живом интернете, и уведомления о расходах одной кассы
     // молча копились в очереди до перезапуска (жалоба 25.10.2026). Теперь
     // пробуем всегда; явно нет сети — сразу в очередь, без минутного ожидания.
     if (!chatIds && !throwOnError && typeof navigator !== 'undefined' && navigator.onLine === false) {
-        enqueueTelegram(text, notificationType);
+        enqueueTelegram(text, notificationType, hid);
         return null;
     }
 
@@ -40,6 +48,7 @@ export const sendTelegramMessage = async (text, notificationType = null, chatIds
         const payload = { text };
         if (notificationType) payload.notificationType = notificationType;
         if (chatIds) payload.chatIds = chatIds;
+        if (hid) payload.hostelId = hid;
 
         const result = await sendMessage(payload);
         return result.data;
@@ -49,7 +58,7 @@ export const sendTelegramMessage = async (text, notificationType = null, chatIds
         // очередь, уйдёт при восстановлении (useOfflineQueue). Раньше такое
         // уведомление о расходе или возврате просто писалось в консоль.
         if (!chatIds && isNetworkFailure(error)) {
-            enqueueTelegram(text, notificationType);
+            enqueueTelegram(text, notificationType, hid);
             return null;
         }
         // Ошибку не пробрасываем — фоновые уведомления не должны ломать UX

@@ -1,8 +1,9 @@
 import React from 'react';
 import { Globe, Phone, CalendarDays, BedDouble, X, ChevronRight, MessageCircle, PhoneCall } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_IDS, HOSTEL_INFO } from '../../constants/hostels';
 
-const HOSTELS = { hostel1: 'Хостел №1', hostel2: 'Хостел №2' };
+const HOSTELS = Object.fromEntries(HOSTEL_IDS.map(id => [id, HOSTEL_INFO[id].name]));
 
 const fmtDate = (iso) => {
     if (!iso) return '—';

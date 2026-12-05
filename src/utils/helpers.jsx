@@ -1,3 +1,4 @@
+import { HOSTEL_IDS, HOSTEL_INFO } from '../constants/hostels.js';
 import React from 'react';
 import { COUNTRY_MAP, COUNTRIES, COUNTRY_ISO3 } from '../constants/countries';
 import { getConfig } from './appConfig';
@@ -105,10 +106,10 @@ export const getTimeLeftLabel = (checkOutDate, nowMs) => {
   return { text: `${mins} мин`, color: 'text-rose-600', icon: 'clock' };
 };
 
-export const HOSTELS = {
-  hostel1: { name: 'Хостел №1', address: 'Ташкент, улица Ниёзбек Йули, 43', currency: 'UZS' },
-  hostel2: { name: 'Хостел №2', address: 'Ташкент, 6-й пр. Ниёзбек Йули, 39', currency: 'UZS' }
-};
+// Список филиалов — из реестра src/constants/hostels.js
+export const HOSTELS = Object.fromEntries(HOSTEL_IDS.map(id => [id, {
+  name: HOSTEL_INFO[id].name, address: HOSTEL_INFO[id].address, currency: 'UZS',
+}]));
 
 // --- HELPERS ---
 // Форматирование суммы с пробелами: "1800000" → "1 800 000"

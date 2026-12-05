@@ -19,6 +19,7 @@ import PricingSettingsPanel from './PricingSettingsPanel';
 import { normalizeSources, makeSourceId, BUILTIN_LABELS } from '../../utils/guestSource';
 import { BACKUP_COLLS, collectBackup, isCompleteBackup } from '../../utils/backupExport';
 import TRANSLATIONS from '../../constants/translations';
+import ChaletSettingsPanel from './ChaletSettingsPanel';
 
 const inputClass = "w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all text-sm font-medium text-slate-700";
 const labelClass = "block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wide";
@@ -47,13 +48,14 @@ const Toggle = ({ on, onClick }) => (
 const HOSTEL_META = {
     hostel1: { display: 'Хостел №1', color: 'indigo' },
     hostel2: { display: 'Хостел №2', color: 'teal' },
+    hostel3: { display: 'Шале SHALEUZ', color: 'amber' },
 };
 
 const HostelBlock = ({ hostelId, s, uploadingLogo, fileRef, onLogoClick, onChange, t }) => {
     const meta = HOSTEL_META[hostelId];
-    const displayName = t(hostelId === 'hostel1' ? 'hsHostel1' : 'hsHostel2') || meta.display;
-    const accent = hostelId === 'hostel1' ? '#6366f1' : '#0f9688';
-    const tint   = hostelId === 'hostel1' ? 'rgba(99,102,241,0.08)' : 'rgba(15,150,136,0.08)';
+    const displayName = hostelId === 'hostel3' ? meta.display : (t(hostelId === 'hostel1' ? 'hsHostel1' : 'hsHostel2') || meta.display);
+    const accent = hostelId === 'hostel1' ? '#6366f1' : hostelId === 'hostel3' ? '#b45309' : '#0f9688';
+    const tint   = hostelId === 'hostel1' ? 'rgba(99,102,241,0.08)' : hostelId === 'hostel3' ? 'rgba(180,83,9,0.08)' : 'rgba(15,150,136,0.08)';
     const secLabel = "text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5";
     const Divider = () => <div className="h-px bg-slate-100" />;
     return (
@@ -205,7 +207,7 @@ const CurrencyCard = ({ code, data, bg, text, t }) => {
 };
 
 // --- Main ---
-const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTemplateEditor, catalog = [], onApplyNewPrices }) => {
+const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTemplateEditor, catalog = [], onApplyNewPrices, chaletMode = false }) => {
     const t = (k) => TRANSLATIONS[lang]?.[k] || k;
     const { rates, loading: ratesLoading, updatedAt, error: ratesError, refresh: refreshRates } = useExchangeRate();
 
@@ -214,12 +216,14 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
     const HOSTEL_DEFAULTS = {
         hostel1: { name: 'Хостел №1', address: '', phone: '', logoUrl: '', checkInHour: 14, checkOutHour: 12, autoCheckoutEnabled: true, autoSync: { enabled: false, frequency: 'daily' } },
         hostel2: { name: 'Хостел №2', address: '', phone: '', logoUrl: '', checkInHour: 14, checkOutHour: 12, autoCheckoutEnabled: true, autoSync: { enabled: false, frequency: 'daily' } },
+        // Шале SHALEUZ: заезд 15:00, выезд 12:00; автовыселение выключено — выезд дома с осмотром
+        hostel3: { name: 'Шале SHALEUZ', address: '', phone: '', logoUrl: '', checkInHour: 15, checkOutHour: 12, autoCheckoutEnabled: false, autoSync: { enabled: false, frequency: 'daily' } },
     };
     const [settings, setSettings] = useState(HOSTEL_DEFAULTS);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
     const [loadingSettings, setLoadingSettings] = useState(true);
-    const [uploadingLogo, setUploadingLogo] = useState({ hostel1: false, hostel2: false });
+    const [uploadingLogo, setUploadingLogo] = useState({ hostel1: false, hostel2: false, hostel3: false });
     const [backupLoading, setBackupLoading] = useState(false);
     const [backupProgress, setBackupProgress] = useState(null);
     const [tab, setTab] = useState('hostels');
@@ -342,6 +346,7 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
     // Stable refs (defined at this level, never inside a nested component)
     const fileRef1 = useRef();
     const fileRef2 = useRef();
+    const fileRef3 = useRef();
 
     // Load settings from Firestore
     useEffect(() => {
@@ -349,12 +354,14 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
             let merged = {
                 hostel1: { ...HOSTEL_DEFAULTS.hostel1 },
                 hostel2: { ...HOSTEL_DEFAULTS.hostel2 },
+                hostel3: { ...HOSTEL_DEFAULTS.hostel3 },
             };
             if (snap.exists()) {
                 const data = snap.data();
                 merged = {
                     hostel1: { ...HOSTEL_DEFAULTS.hostel1, ...(data.hostel1 || {}), autoSync: { enabled: false, frequency: 'daily', ...(HOSTEL_DEFAULTS.hostel1.autoSync || {}), ...(data.hostel1?.autoSync || {}) } },
                     hostel2: { ...HOSTEL_DEFAULTS.hostel2, ...(data.hostel2 || {}), autoSync: { enabled: false, frequency: 'daily', ...(HOSTEL_DEFAULTS.hostel2.autoSync || {}), ...(data.hostel2?.autoSync || {}) } },
+                    hostel3: { ...HOSTEL_DEFAULTS.hostel3, ...(data.hostel3 || {}), autoSync: { enabled: false, frequency: 'daily', ...(data.hostel3?.autoSync || {}) } },
                 };
                 setSettings(merged);
             }
@@ -506,7 +513,8 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
                     { id: 'data',     label: '💾 ' + t('hsTabData') },
                     { id: 'rates',    label: '💱 ' + t('hsTabRates') },
                     { id: 'security', label: '🛡️ ' + t('hsTabSecurity') },
-                ].map(tb => (
+                // Шале (hostel3): только свои настройки — общие вкладки программы скрыты
+                ].filter(tb => !chaletMode || tb.id === 'hostels').map(tb => (
                     <button key={tb.id} onClick={() => requestTab(tb.id)}
                         className="shrink-0 px-4 py-2 rounded-xl text-sm font-bold transition-all active:scale-95"
                         style={tab === tb.id
@@ -519,6 +527,12 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
 
             {/* ── Hostel Cards ── */}
             {tab === 'hostels' && (
+            chaletMode ? (
+            <div className="grid grid-cols-1 gap-4">
+                <HostelBlock hostelId="hostel3" s={settings.hostel3} uploadingLogo={uploadingLogo.hostel3} fileRef={fileRef3} onLogoClick={handleLogoUpload} onChange={handleChange} t={t}/>
+                <ChaletSettingsPanel s={settings.hostel3} onChange={(f, v) => handleChange('hostel3', f, v)}/>
+            </div>
+            ) :
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <HostelBlock hostelId="hostel1" s={settings.hostel1} uploadingLogo={uploadingLogo.hostel1} fileRef={fileRef1} onLogoClick={handleLogoUpload} onChange={handleChange} t={t}/>
                 <HostelBlock hostelId="hostel2" s={settings.hostel2} uploadingLogo={uploadingLogo.hostel2} fileRef={fileRef2} onLogoClick={handleLogoUpload} onChange={handleChange} t={t}/>

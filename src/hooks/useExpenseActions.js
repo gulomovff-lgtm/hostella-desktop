@@ -10,6 +10,7 @@ import { notifyExpense } from '../utils/expenseNotify';
 import { logAction } from '../utils/auditLog';
 import TRANSLATIONS from '../constants/translations';
 import { HOSTELS } from '../utils/helpers';
+import { HOSTEL_INFO, hostelName } from '../constants/hostels';
 import { paymentSplit, buildPaymentFields, guestDeltas, editableReason, validatePaymentInput } from '../utils/paymentEdit';
 import { collection as fsCollection } from 'firebase/firestore';
 import { clientStamp } from '../utils/clientsStore';
@@ -140,7 +141,7 @@ export function useExpenseActions({
       });
       // Сводка в Telegram — одним сообщением вместо десятка
       if (currentUser.role !== 'admin' && currentUser.role !== 'super') {
-        const hostelLabel = hostelId === 'hostel1' ? t('expHostel1') : hostelId === 'hostel2' ? t('expHostel2') : hostelId || '—';
+        const hostelLabel = HOSTEL_INFO[hostelId] ? hostelName(hostelId, lang) : hostelId || '—';
         const lines = list.map(i => `• ${escapeTg(i.category)}: ${i.amount.toLocaleString()} ${t('sum')}${i.comment ? ' — ' + escapeTg(i.comment) : ''}`).join('\n');
         const tgMsg = `💳 <b>${t('exaExpensesTitle')} (${ids.length})</b>\n🏨 ${hostelLabel}\n📅 ${new Date(date).toLocaleDateString('ru')}\n${lines}\n\n<b>${t('exaTotal')}: ${total.toLocaleString()} ${t('sum')}</b>\n👤 ${t('cashier')}: ${escapeTg(currentUser.name || currentUser.login)}`;
         await sendTelegramMessage(tgMsg, 'expenseAdded');
@@ -243,7 +244,8 @@ export function useExpenseActions({
 
     const reportDate = new Date().toISOString().split('T')[0];
     const hostelKey = currentUser?.role === 'super' ? 'all' : (currentUser?.role === 'admin' ? selectedHostelFilter : currentUser?.hostelId);
-    const hostelSlug = hostelKey === 'hostel1' ? 'Хостел1' : hostelKey === 'hostel2' ? 'Хостел2' : 'Все';
+    // «Хостел №1» → «Хостел1», «Шале SHALEUZ» → «ШалеSHALEUZ»
+    const hostelSlug = HOSTEL_INFO[hostelKey] ? HOSTEL_INFO[hostelKey].name.replace(/[\s№]/g, '') : 'Все';
 
     // ─── Данные по расходам ───────────────────────────────────────────────
     const rows = filtered.map(e => {

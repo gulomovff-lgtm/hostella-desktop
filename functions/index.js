@@ -249,6 +249,18 @@ exports.sendTelegramMessage = functions.runWith({ secrets: ['TELEGRAM_BOT_TOKEN'
         throw new functions.https.HttpsError('resource-exhausted', 'Слишком много уведомлений подряд');
     }
 
+    // Шале SHALEUZ (hostel3) — все его события только в бот шале (владелец 05.12.2026),
+    // боты хостелов их не получают. Получатели — settings/telegram.shale.chatIds.
+    if (data.hostelId === 'hostel3' && !(Array.isArray(data.chatIds) && data.chatIds.length)) {
+        const { getFirestore } = require('firebase-admin/firestore');
+        const shDb = getFirestore('hostella');
+        const s = await shDb.doc('artifacts/hostella-multi-v4/public/data/settings/telegram').get();
+        const off = new Set((s.exists && s.data().shale?.disabledTypes) || []);
+        if (data.notificationType && off.has(data.notificationType)) return { success: true, sent: 0, total: 0, skipped: 'type_disabled' };
+        await require('./chaletFunctions').sendShale(shDb, sanitizeTgHtml(data.text));
+        return { success: true, routed: 'shale' };
+    }
+
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
     if (!botToken) {
         throw new functions.https.HttpsError('internal', 'Telegram bot not configured');
@@ -505,13 +517,15 @@ exports.getPublicAvailability = functions.https.onRequest(async (req, res) => {
             hostellaDb.collection(`${base}/promos`).get(),
             noVacancyLib.readNoVacancy(hostellaDb, base),
         ]);
-        const rooms = roomsSnap.docs.map(d => {
+        // Шале (hostel3) — у него свой сайт и getChaletAvailability; сайту хостелов его дома не отдаём
+        const rooms = roomsSnap.docs.filter(d => (d.data() || {}).hostelId !== 'hostel3').map(d => {
             const x = d.data() || {};
             return { id: d.id, hostelId: x.hostelId, capacity: parseInt(x.capacity ?? x.beds ?? x.totalBeds ?? x.numberOfBeds) || 0 };
         });
+        const roomIds = new Set(rooms.map(r => r.id));
         // ТОЛЬКО интервалы проживания — без имени/паспорта/телефона.
         const stays = guestsSnap.docs.map(d => d.data() || {})
-            .filter(g => g.status !== 'checked_out' && (g.checkInDate || g.checkInDateTime) && g.checkOutDate)
+            .filter(g => g.status !== 'checked_out' && (g.checkInDate || g.checkInDateTime) && g.checkOutDate && roomIds.has(g.roomId))
             .map(g => ({ roomId: g.roomId, checkInDate: g.checkInDate || g.checkInDateTime, checkOutDate: g.checkOutDate }));
         // Только активные промо и только нужные поля — не сливаем публично весь
         // список кодов, счётчики использования и просроченные/выключенные акции.
@@ -1113,6 +1127,8 @@ exports.getFreeBeds = functions
         const rooms = {};
         roomsSnap.forEach(doc => {
             const d = doc.data();
+            // Шале (hostel3) — дома, не койки: в свободные места хостелов не входит
+            if (d.hostelId === 'hostel3' && hostelFilter !== 'hostel3') return;
             rooms[doc.id] = {
                 id: doc.id,
                 hostelId: d.hostelId || 'hostel1',
@@ -1139,7 +1155,7 @@ exports.getFreeBeds = functions
         });
 
         // 3. Агрегируем по хостелам
-        const HOSTEL_NAMES = { hostel1: 'Хостел №1', hostel2: 'Хостел №2' };
+        const HOSTEL_NAMES = { hostel1: 'Хостел №1', hostel2: 'Хостел №2', hostel3: 'Шале SHALEUZ' };
         const hostelStats = {};
         const roomList = [];
 
@@ -1335,7 +1351,7 @@ exports.sendPriceRequest = functions.runWith({ secrets: ['TELEGRAM_BOT_TOKEN'] }
   if (!requestId || !Array.isArray(chatIds) || chatIds.length === 0) {
     throw new functions.https.HttpsError('invalid-argument', 'requestId и chatIds обязательны');
   }
-  const hostelName = hostelId === 'hostel2' ? 'Хостел №2' : 'Хостел №1';
+  const hostelName = { hostel1: 'Хостел №1', hostel2: 'Хостел №2', hostel3: 'Шале SHALEUZ' }[hostelId] || 'Хостел №1';
   const lines = [
     '🔻 <b>Запрос на понижение цены</b>',
     `👤 Гость: <b>${escTgHtml(guestName || '—')}</b>`,
@@ -1468,3 +1484,8 @@ Object.assign(exports, require("./incomeBotFunctions"));
 
 // Хранилище сайта кадастра по филиалам (пароль ЭЦП, карты) — ./kadastrVault.js
 Object.assign(exports, require("./kadastrVault"));
+
+// Шале SHALEUZ (hostel3): занятость домов и бронь для сайта шале — ./chaletFunctions.js
+Object.assign(exports, require("./chaletFunctions")({ rateLimit, trustedClientIp, alertOwnerError }));
+// Распознавание паспорта по фото через API ChatGPT (секрет OPENAI_API_KEY ставит владелец)
+Object.assign(exports, require("./passportOcr")({ rateLimit }));

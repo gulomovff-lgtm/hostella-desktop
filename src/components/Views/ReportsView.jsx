@@ -3,6 +3,7 @@ import { TrendingUp, TrendingDown, Wallet, Check, Printer, Download, Trash2, Coi
 import SuperPaymentModal from '../Modals/SuperPaymentModal';
 import { editableReason } from '../../utils/paymentEdit';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_IDS, HOSTEL_INFO, hostelName as hostelNameOf } from '../../constants/hostels';
 import Button from '../UI/Button';
 import DatePicker from '../UI/DatePicker';
 import DebtReportModal from './Reports/DebtReportModal';
@@ -200,10 +201,7 @@ const printReport = (t, data, totalIncome, totalExpense, totalRefund, filters, u
 // --- ReportsView ---
 const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeletePayment, onSuperSavePayment = null, onCashToTerminal, selectedHostelFilter, hostels, lang, rooms = [], contractGroups = [] }) => {
     const t = (k) => TRANSLATIONS[lang][k];
-    const HOSTEL_LIST = [
-        { id: 'hostel1', name: hostels?.hostel1?.name || t('expHostel1') },
-        { id: 'hostel2', name: hostels?.hostel2?.name || t('expHostel2') }
-    ];
+    const HOSTEL_LIST = HOSTEL_IDS.map(id => ({ id, name: hostels?.[id]?.name || hostelNameOf(id, lang) }));
     // Отчёт привязан к хостелу из верхнего переключателя (данные уже отфильтрованы по нему)
     const initialHostel = (selectedHostelFilter && selectedHostelFilter !== 'all')
         ? selectedHostelFilter
@@ -234,7 +232,7 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
     const [exporting, setExporting] = useState(false);
     const [debtReportOpen, setDebtReportOpen] = useState(false);
     const hostelName = (id) => hostels?.[id]?.name
-        || (id === 'hostel1' ? t('expHostel1') : id === 'hostel2' ? t('expHostel2') : id || '—');
+        || (HOSTEL_INFO[id] ? hostelNameOf(id, lang) : id || '—');
     const [activePreset, setActivePreset] = useState('today');
     const fInput = "w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all text-sm font-medium text-slate-700";
     const fLabel = "block text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-wide ml-1";

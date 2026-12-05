@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useMemo, useState } from 'react';
 import { Plus, X, Search, Edit2, Check, Users, CalendarDays, ChevronDown, ChevronRight, DollarSign, Trash2, FileText, Archive, ArchiveRestore, EyeOff, ArrowLeftRight, Receipt } from 'lucide-react';
 import TRANSLATIONS from '../../../constants/translations';
+import { HOSTEL_IDS, hostelName } from '../../../constants/hostels';
 import { INP, GHOST_BTN, fmt, pmcFmtISO } from './shared';
 import LocalNumInput from './LocalNumInput';
 import PeriodMiniCalendar from './PeriodMiniCalendar';
@@ -123,8 +124,7 @@ const GroupCard = ({ group, idx, lang, rooms, isAdmin, mergeMode, isSelected, gr
                             <select value={group.hostelId || ''} onChange={e => actions.updateGroup(group.id, { hostelId: e.target.value })}
                                 className={`h-8 max-w-[120px] text-xs font-semibold rounded-lg px-2 border focus:outline-none ${group.hostelId ? 'border-slate-200 bg-white text-slate-500' : 'border-amber-300 bg-amber-50 text-amber-700'}`}>
                                 <option value="">{t('msHostelOption')}</option>
-                                <option value="hostel1">{t('expHostel1')}</option>
-                                <option value="hostel2">{t('expHostel2')}</option>
+                                {HOSTEL_IDS.map(id => <option key={id} value={id}>{hostelName(id, lang)}</option>)}
                             </select>
                         )}
                         <button onClick={() => actions.deleteGroup(group.id)} title={t('mslDeleteGroup')}

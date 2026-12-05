@@ -4,6 +4,7 @@ import { X, Plus, Trash2, Printer, FileText, Users, Search, GripVertical, Coffee
 import { printGroupReceipt, RECEIPT_TITLES } from '../../utils/groupReceipt';
 import DatePicker from '../UI/DatePicker';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_INFO } from '../../constants/hostels';
 
 const BRAND = '#0f9688';
 const emptyRow = () => ({ fullName: '', passport: '', days: '' });
@@ -11,6 +12,7 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const HOSTELS = [
     { id: 'hostel1', label: 'Хостел №1 · Сабирова Ш. Б.' },
     { id: 'hostel2', label: 'Хостел №2 · Юлдашев А. И.' },
+    { id: 'hostel3', label: HOSTEL_INFO.hostel3.name },
 ];
 const SERVICE_PRESETS = {
     ru: ['Завтрак', 'Стирка', 'Уборка', 'Трансфер', 'Прачечная', 'Аренда'],

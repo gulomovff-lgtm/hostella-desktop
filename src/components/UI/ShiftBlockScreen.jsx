@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_IDS, HOSTEL_INFO } from '../../constants/hostels';
 
-const HOSTEL_NAMES = { hostel1: 'Хостел №1', hostel2: 'Хостел №2' };
+const HOSTEL_NAMES = Object.fromEntries(HOSTEL_IDS.map(id => [id, HOSTEL_INFO[id].name]));
 
 const ANIM_CSS = `
 @keyframes sbLockIn{0%{transform:translate(-50%,-50%) scale(0) rotate(-200deg);opacity:0}100%{transform:translate(-50%,-50%) scale(1) rotate(0deg);opacity:1}}

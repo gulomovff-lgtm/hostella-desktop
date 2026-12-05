@@ -5,6 +5,7 @@ import { fmtSum } from '../../utils/helpers';
 import { evalExpr, hasOperator } from '../../utils/expenseCalc';
 import { getConfig } from '../../utils/appConfig';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_IDS } from '../../constants/hostels';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { storage } from '../../firebase';
 
@@ -132,7 +133,7 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
     const allCats = useMemo(() => {
         let central = [];
         try { central = (getConfig().expenseCategories || []).filter(c => c && c.name); } catch { /* ignore */ }
-        const keys = hostelKey === 'all' ? ['all', 'hostel1', 'hostel2'] : ['all', hostelKey];
+        const keys = hostelKey === 'all' ? ['all', ...HOSTEL_IDS] : ['all', hostelKey];
         const custom = [], icons = {}, archived = [];
         keys.forEach(k => {
             readLsJson(`exp_custom_cats_${k}`, []).forEach(n => { if (n && !custom.includes(n)) custom.push(n); });

@@ -32,6 +32,9 @@ import { assessKpp } from '../utils/kppRules';
 import { unpaidServices, splitServiceShare } from '../utils/shop';
 import { referrerForCheckin } from '../utils/referral';
 import { getConfig } from '../utils/appConfig';
+import { hostelName, noRegistration, isChaletHostel } from '../constants/hostels.js';
+import { lockHouse, writeLock } from '../utils/chaletLock';
+import { nightsOf, tashkentDay as chaletDay, houseConflict } from '../utils/chalet';
 import { foreignRule, foreignNightFloor } from '../utils/pricing';
 import { planConfig, planPrice, buildPlanSwitch, newPriceCandidates, buildContinuation, continuationsDue, oldPriceRevertCandidates, repricedPrepaidCandidates, extendsToNewTariff, PLAN_ROOM } from '../utils/stayPlans';
 import { cadastreMatches, NEW_STAY_RESET_KEYS } from '../utils/registrationStatus';
@@ -386,9 +389,9 @@ export function useGuestActions(ctx) {
       });
 
       if (newGuest.status === 'active') {
-        const hostelLabel = targetHostelId === 'hostel1' ? t('gaHostel1') : t('gaHostel2');
+        const hostelLabel = hostelName(targetHostelId, lang);
         const checkinMsg = `🏨 <b>${t('gaTgCheckinTitle')}</b>\n👤 ${escapeTg(newGuest.fullName)}\n🛏 ${hostelLabel} · ${t('gaRoomShort')} ${newGuest.roomNumber || '—'}, ${t('gaPlace')} ${newGuest.bedId || '—'}\n📅 ${new Date(newGuest.checkInDate).toLocaleDateString('ru')} → ${new Date(newGuest.checkOutDate).toLocaleDateString('ru')} (${newGuest.days || 1} ${t('gaDaysShort')})\n💰 ${t('gaPaid')}: ${totalPaid.toLocaleString()} ${t('gaSum')}\n👷 ${t('gaCashier')}: ${escapeTg(currentUser.name || currentUser.login)}`;
-        sendTelegramMessage(checkinMsg, 'checkin');
+        sendTelegramMessage(checkinMsg, 'checkin', null, false, targetHostelId);
         pushUndo({
           type: 'checkin',
           label: `${newGuest.fullName} — комн. ${newGuest.roomNumber}, место ${newGuest.bedId}`,
@@ -399,7 +402,8 @@ export function useGuestActions(ctx) {
         // e-mehmon: граждан Узбекистана регистрируем ПОЛНОСТЬЮ авто, но только
         // ПОСЛЕ ОПЛАТЫ (новые деньги ИЛИ залог, внесённый по брони заранее).
         // Заселение в долг → регистрация запустится при первой оплате (handlePayment).
-        if (window.electronAPI?.openEmehmon && newGuest.country && !newGuest.emehmonReg) {
+        // Шале (hostel3) — без регистрации: e-mehmon/КПП не запускаем
+        if (window.electronAPI?.openEmehmon && newGuest.country && !newGuest.emehmonReg && !noRegistration(newGuest.hostelId)) {
           if (newGuest.country === 'Узбекистан') {
             // Рабочий по договору платит договором — регистрируем сразу
             if (((totalPaid + depTotal) > 0 || isContractWorker(newGuest)) && onEmehmonAutoArrival && window.electronAPI?.emehmonArrivalAuto) {
@@ -514,10 +518,26 @@ export function useGuestActions(ctx) {
       const r = rooms.find(i => i.id === guest.roomId);
       if (r) await updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'rooms', r.id), { occupied: increment(-1) });
       await moveExtraToFreedBed(guest);
+      // Шале: выселение главного выселяет весь дом (спутники той же группы)
+      if (guest.chaletGroupId && !guest.chaletCompanion) {
+        const comp = guests.filter(x => x.chaletGroupId === guest.chaletGroupId && x.id !== guest.id && x.status === 'active');
+        if (comp.length) {
+          const cb = writeBatch(db);
+          comp.forEach(x => cb.update(doc(db, ...PUBLIC_DATA_PATH, 'guests', x.id), { ...changeStamp(), status: 'checked_out', checkOutDate: finalCheckOutDate }));
+          if (r) cb.update(doc(db, ...PUBLIC_DATA_PATH, 'rooms', r.id), { occupied: increment(-comp.length) });
+          await commitNow(cb);
+        }
+      }
+      // Шале: после выезда дом ждёт уборки (снимает кнопка «Убрано» в «Номерах»)
+      if (r && (r.kind === 'chalet' || isChaletHostel(guest.hostelId)) && !guest.chaletCompanion) {
+        updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'rooms', r.id), {
+          cleanStatus: 'dirty', dirtyAt: new Date().toISOString(), dirtyBy: currentUser.login || '',
+        }).catch(() => {});
+      }
 
-      const hostelLabel = guest.hostelId === 'hostel1' ? t('gaHostel1') : t('gaHostel2');
+      const hostelLabel = hostelName(guest.hostelId, lang);
       const checkoutMsg = `🚪 <b>${t('gaTgCheckoutTitle')}</b>\n👤 ${escapeTg(guest.fullName)}\n🛏 ${hostelLabel} · ${t('gaRoomShort')} ${guest.roomNumber || '—'}\n📅 ${t('gaCheckedInDate')}: ${new Date(guest.checkInDate).toLocaleDateString('ru')}\n💰 ${t('gaTotal')}: ${(final.totalPrice || 0).toLocaleString()} ${t('gaSum')}\n👷 ${t('gaCashier')}: ${escapeTg(currentUser.name || currentUser.login)}`;
-      sendTelegramMessage(checkoutMsg, 'checkout');
+      sendTelegramMessage(checkoutMsg, 'checkout', null, false, guest.hostelId);
 
       if (balancePart > 0) {
         const clientRec = clients.find(c => c.passport && guest.passport &&
@@ -538,7 +558,7 @@ export function useGuestActions(ctx) {
           hostelId: currentUser.hostelId || guest.hostelId,
         });
         const refundMsg = `💸 <b>${t('gaTgRefundTitle')}</b>\n👤 ${escapeTg(guest.fullName)}\n💵 ${t('gaAmount')}: ${cashPart.toLocaleString()} ${t('gaSum')}\n👷 ${t('gaCashier')}: ${escapeTg(currentUser.name || currentUser.login)}`;
-        sendTelegramMessage(refundMsg, 'refund');
+        sendTelegramMessage(refundMsg, 'refund', null, false, guest.hostelId);
       }
 
       // Fix 10: логируем выселение в auditLog
@@ -609,7 +629,7 @@ export function useGuestActions(ctx) {
           guestName: guest.fullName, roomNumber: guest.roomNumber, totalPrice: 0,
           contractWorker: true, contractGroupId: guest.contractGroupId, days: patch.days,
         });
-        const hostelLabel = guest.hostelId === 'hostel1' ? t('gaHostel1') : t('gaHostel2');
+        const hostelLabel = hostelName(guest.hostelId, lang);
         sendTelegramMessage(`🚪 <b>${t('gaTgCheckoutTitle')}</b>\n👤 ${escapeTg(guest.fullName)}${guest.specialty ? ' · ' + escapeTg(guest.specialty) : ''}\n🛏 ${hostelLabel} · ${t('gaRoomShort')} ${guest.roomNumber || '—'}\n📄 ${t('cwContract')}: ${escapeTg(guest.contractGroupName || '')} · ${patch.days} ${t('gaDaysShort')}\n👷 ${t('gaCashier')}: ${escapeTg(currentUser.name || currentUser.login)}`, 'checkout');
         n++;
       } catch (e) {
@@ -686,17 +706,17 @@ export function useGuestActions(ctx) {
           guestId, paymentIds, cash, card, qr,
           overpay, balanceUsed, overpayClientId: clientRec?.id || null });
         if (g) {
-          const hostelLabel = g.hostelId === 'hostel1' ? t('gaHostel1') : t('gaHostel2');
+          const hostelLabel = hostelName(g.hostelId, lang);
           const payMsg = `💵 <b>${t('gaPaymentAccepted')}</b>\n👤 ${escapeTg(g.fullName)}\n🛏 ${hostelLabel} · ${t('gaRoomShort')} ${g.roomNumber || '—'}\n💰 ${total.toLocaleString()} ${t('gaSum')}\n👷 ${t('gaCashier')}: ${escapeTg(currentUser.name || currentUser.login)}`;
-          sendTelegramMessage(payMsg, 'paymentAdded');
+          sendTelegramMessage(payMsg, 'paymentAdded', null, false, g.hostelId);
         }
         // Авто-регистрация e-mehmon (граждане Узбекистана) — по факту первой оплаты
         // (заселение было в долг → регистрируем сейчас). emehmonSkip уважаем.
-        if (g && g.status === 'active' && g.country === 'Узбекистан' &&
+        if (g && g.status === 'active' && g.country === 'Узбекистан' && !noRegistration(g.hostelId) &&
             !g.emehmonReg && !g.emehmonSkip &&
             onEmehmonAutoArrival && window.electronAPI?.emehmonArrivalAuto) {
           onEmehmonAutoArrival(g);
-        } else if (g && g.status === 'active' && g.country && g.country !== 'Узбекистан' &&
+        } else if (g && g.status === 'active' && g.country && g.country !== 'Узбекистан' && !noRegistration(g.hostelId) &&
             !g.emehmonReg && !g.emehmonSkip &&
             onForeignArrival && window.electronAPI?.emehmonPassportCheck) {
           // Иностранец, заселённый в долг: оплата пришла — регистрация в срок.
@@ -784,10 +804,36 @@ export function useGuestActions(ctx) {
     });
   };
 
+  /** Шале: занять в замке дома ночи до newCheckOut. false — дом занят (тост уже показан). */
+  const reserveChaletNights = async (g, newCheckOut) => {
+    const all = nightsOf(chaletDay(g.checkInDate), chaletDay(newCheckOut));
+    const cur = new Set(nightsOf(chaletDay(g.checkInDate), chaletDay(g.checkOutDate)));
+    const extra = all.filter(d => !cur.has(d));
+    if (!extra.length) return true;
+    const skip = [g.id, g.chaletGroupId];
+    const local = houseConflict(guests, g.roomId, extra[0], extra.length, skip);
+    if (local) { showNotification(t('chlBusy').replace('{name}', local.fullName || '—'), 'error'); return false; }
+    try {
+      const busy = await runTransaction(db, async (tx) => {
+        const lock = await lockHouse(tx, g.roomId, extra, skip);
+        if (lock.conflict) return lock.conflict;
+        writeLock(tx, lock, { [g.id]: all });
+        return null;
+      });
+      if (busy) { showNotification(t('chlBusy').replace('{name}', busy.fullName || '—'), 'error'); return false; }
+      return true;
+    } catch (e) {
+      showNotification(t('gaExtendErrorPrefix') + (e?.message || e), 'error');
+      return false;
+    }
+  };
+
   const handleExtendGuest = async (guestId, extData) => {
     const xg = guests.find(x => x.id === guestId);
     // Рабочий по договору продлевается сам в 00:00
     if (isContractWorker(xg)) { showNotification(t('cwAutoExtend'), 'info'); return; }
+    // Шале: продлить можно только на свободные ночи (следующая бронь дома) — с замком дома
+    if (xg?.chaletGroupId && extData?.newCheckOut && !(await reserveChaletNights(xg, extData.newCheckOut))) return;
     if (xg?.continuedBy && xg.status === 'active') {
       try { if (await extendContinuationOf(xg, extData) !== false) return; }
       catch (e) { showNotification(t('gaExtendErrorPrefix') + (e?.message || e), 'error'); return; }
@@ -842,6 +888,11 @@ export function useGuestActions(ctx) {
           lastPaymentAt: nowIso,
         } : {}),
       });
+      // Шале: продление дома — спутники живут до той же даты (цена только у главного)
+      if (eg?.chaletGroupId && !eg.chaletCompanion) {
+        guests.filter(x => x.chaletGroupId === eg.chaletGroupId && x.id !== guestId && x.status === 'active')
+          .forEach(x => batch.update(doc(db, ...PUBLIC_DATA_PATH, 'guests', x.id), { ...changeStamp(), days: newDays, checkOutDate: newCheckOut }));
+      }
       commitInBackground(batch, 'gaExtendErrorPrefix');
       const g = eg;
       logAction(currentUser, 'extend', {
@@ -853,7 +904,7 @@ export function useGuestActions(ctx) {
       pushUndo({ type: 'extend', label: `+${extendDays} дн. — ${g?.fullName || guestId}`, guestId, prevDays, prevTotalPrice, prevCheckOut, prevBonusCheckOut, prevStatus, paymentIds, payCash, payCard, payQR });
       if (g) {
         const extMsg = `📅 <b>${t('gaTgExtendTitle')}</b>\n👤 ${escapeTg(g.fullName)}\n➕ +${extendDays} ${t('gaDaysShort')} → ${new Date(newCheckOut).toLocaleDateString('ru')}\n💵 ${t('gaSurcharged')}: ${payTotal.toLocaleString()} ${t('gaSum')}\n👷 ${t('gaCashier')}: ${escapeTg(currentUser.name || currentUser.login)}`;
-        sendTelegramMessage(extMsg, 'guestExtended');
+        sendTelegramMessage(extMsg, 'guestExtended', null, false, g.hostelId);
       }
       setGuestDetailsModal({ open: false, guest: null });
       showNotification(t('extendedByDays').replace('{days}', extendDays), 'success');
@@ -1391,12 +1442,12 @@ export function useGuestActions(ctx) {
         if (r) await updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'rooms', r.id), { occupied: increment(-1) });
       }
       if (guestData) {
-        const hostelLabel = guestData.hostelId === 'hostel1' ? t('gaHostel1') : t('gaHostel2');
+        const hostelLabel = hostelName(guestData.hostelId, lang);
         const notifType = guestData.status === 'booking' ? 'deleteBooking' : 'deleteGuest';
         const notifIcon = guestData.status === 'booking' ? '🗑️' : '🚫';
         const notifLabel = guestData.status === 'booking' ? t('gaTgDelBookingTitle') : t('gaTgDelGuestTitle');
         const delMsg = `${notifIcon} <b>${notifLabel}</b>\n👤 ${escapeTg(guestData.fullName || '—')}\n🛏 ${hostelLabel} · ${t('gaRoomShort')} ${guestData.roomNumber || '—'}\n📅 ${guestData.checkInDate ? new Date(guestData.checkInDate).toLocaleDateString('ru') : '—'} → ${guestData.checkOutDate ? new Date(guestData.checkOutDate).toLocaleDateString('ru') : '—'}\n👤 ${t('gaDeletedBy')}: ${escapeTg(currentUser?.name || currentUser?.login || '—')}`;
-        sendTelegramMessage(delMsg, notifType);
+        sendTelegramMessage(delMsg, notifType, null, false, guestData.hostelId);
       }
       setGuestDetailsModal({ open: false, guest: null });
       showNotification(t('gaDeleted'));
@@ -1630,6 +1681,16 @@ export function useGuestActions(ctx) {
 
   const handleRejectBooking = async (booking) => {
     try {
+      // Шале: бронь не стираем — «отменена» (её код в боте показывает «отменена», история остаётся)
+      if (isChaletHostel(booking.hostelId)) {
+        await updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'guests', booking.id), {
+          status: 'cancelled', cancelReason: 'rejected', cancelledAt: new Date().toISOString(),
+          cancelledBy: currentUser.login || '', ...changeStamp(),
+        });
+        showNotification(t('gaBookingRejected'));
+        logAction(currentUser, 'booking_reject', { guestId: booking.id, guestName: booking.fullName, roomNumber: booking.roomNumber, chalet: true });
+        return;
+      }
       await deleteDoc(doc(db, ...PUBLIC_DATA_PATH, 'guests', booking.id));
       showNotification(t('gaBookingRejected'));
       // Сайту: отмена (место освободится в подсчёте доступности, гость получит
@@ -1644,9 +1705,217 @@ export function useGuestActions(ctx) {
     }
   };
 
+  /**
+   * Шале (hostel3): заселение или бронь дома (владелец 05.12.2026).
+   * Счёт один на дом: цена и оплата — у главного (место 1), остальные люди —
+   * спутники с ценой 0 на местах 2..N, у всех общий chaletGroupId. Паспорт —
+   * у каждого (для учёта, кто жил). Бронь с сайта (bookingId) заменяется записями.
+   *   d = { room, people:[{fullName, passport, birthDate, country, phone?}], status,
+   *         checkInDate, checkOutDate, days, totalPrice, paidCash, paidCard, paidQR,
+   *         comment, bookingId, booking }
+   */
+  const handleChaletCheckIn = async (d) => {
+    try {
+      const room = d.room;
+      const people = (d.people || []).filter(p => String(p.fullName || '').trim());
+      if (!room || !people.length) return false;
+      const hostelId = room.hostelId || 'hostel3';
+      const safeStaffId = currentUser.id || currentUser.login || 'unknown';
+      const now = new Date().toISOString();
+      const status = d.status === 'booking' ? 'booking' : 'active';
+      const booking = d.booking || null;
+      // Записи копятся и уходят одной транзакцией вместе с замком дома (защита от двойной брони)
+      const ops = [];
+      const batch = { set: (r, v) => ops.push(['set', r, v]), update: (r, v) => ops.push(['update', r, v]), delete: (r) => ops.push(['delete', r]) };
+      const gRef = (id) => doc(db, ...PUBLIC_DATA_PATH, 'guests', id);
+      const mainRef = doc(collection(db, ...PUBLIC_DATA_PATH, 'guests'));
+      const groupId = 'ch_' + mainRef.id;
+      const days = Math.max(1, parseInt(d.days) || 1);
+      const total = Math.max(0, parseInt(d.totalPrice) || 0);
+      // Бронь: паспорта ещё не у всех, но людей столько, сколько выбрали
+      const headCount = Math.max(people.length, parseInt(d.guestsCount) || 0);
+      // Залог, внесённый по брони, переходит главному гостю (платёж уже записан)
+      const dep = booking && !booking.depositMoved ? {
+        cash: Number(booking.paidCash) || 0, card: Number(booking.paidCard) || 0, qr: Number(booking.paidQR) || 0,
+      } : { cash: 0, card: 0, qr: 0 };
+      const pay = { cash: Math.max(0, parseInt(d.paidCash) || 0), card: Math.max(0, parseInt(d.paidCard) || 0), qr: Math.max(0, parseInt(d.paidQR) || 0) };
+      const paidNow = pay.cash + pay.card + pay.qr;
+      const common = {
+        hostelId, roomId: room.id, roomNumber: room.number, kind: 'chalet', status,
+        checkInDate: d.checkInDate, checkOutDate: d.checkOutDate, days,
+        staffId: safeStaffId, createdAt: now, createdBy: currentUser.login || 'admin',
+        chaletGroupId: groupId, guestsCount: headCount, ...changeStamp(),
+      };
+      const person = (p) => ({
+        fullName: String(p.fullName || '').trim(), passport: String(p.passport || '').trim(),
+        passportClean: String(p.passport || '').replace(/\s/g, '').toUpperCase(),
+        birthDate: p.birthDate || '', country: p.country || 'Узбекистан', phone: p.phone || '',
+      });
+      const main = {
+        ...common, ...person(people[0]), bedId: '1',
+        totalPrice: total, pricePerNight: Math.round(total / days),
+        paidCash: dep.cash + pay.cash, paidCard: dep.card + pay.card, paidQR: dep.qr + pay.qr,
+        amountPaid: dep.cash + dep.card + dep.qr + paidNow,
+        comment: String(d.comment || '').slice(0, 500),
+        ...(booking ? {
+          source: booking.source || 'shaleuz', bookingCode: booking.bookingCode || '', fromWebsite: !!booking.bookingCode,
+          priceLines: booking.priceLines || null, extras: booking.extras || null,
+          depositPlanned: booking.depositPlanned || 0, ...(dep.cash + dep.card + dep.qr ? { depositFromBooking: dep.cash + dep.card + dep.qr } : {}),
+        } : {}),
+      };
+      if (!main.phone && booking?.phone) main.phone = booking.phone;
+      // Бронь, заведённую персоналом, держать не нужно — она подтверждена сразу
+      if (status === 'booking') { main.confirmedAt = now; main.confirmedBy = currentUser.login || ''; }
+      // Допуслуги, выбранные на кассе (завтрак, купель, трансфер, поздний выезд) — поверх брони
+      if (Array.isArray(d.extras)) {
+        main.extras = d.extras;
+        main.chaletBreakfast = d.extras.includes('bf') ? headCount : 0;
+        if (Array.isArray(d.priceLines) && d.priceLines.length) main.priceLines = d.priceLines;
+      }
+      batch.set(mainRef, main);
+      const ids = [mainRef.id];
+      people.slice(1).forEach((p, i) => {
+        const r = doc(collection(db, ...PUBLIC_DATA_PATH, 'guests'));
+        ids.push(r.id);
+        batch.set(r, {
+          ...common, ...person(p), bedId: String(i + 2), chaletCompanion: true, chaletMainId: mainRef.id,
+          totalPrice: 0, pricePerNight: 0, paidCash: 0, paidCard: 0, paidQR: 0, amountPaid: 0,
+        });
+      });
+      let paymentIds = [];
+      if (paidNow > 0) {
+        const parts = [pay.cash, pay.card, pay.qr].filter(v => v > 0).length;
+        const pRef = doc(collection(db, ...PUBLIC_DATA_PATH, 'payments'));
+        batch.set(pRef, {
+          guestId: mainRef.id, staffId: safeStaffId, guestName: main.fullName,
+          roomId: room.id, roomNumber: room.number, amount: paidNow,
+          cash: pay.cash, card: pay.card, qr: pay.qr, transfer: 0, balance: 0, date: now,
+          type: 'income', category: 'accommodation', comment: main.fullName,
+          purpose: status === 'booking' ? 'booking' : 'checkin', days, untilDate: d.checkOutDate,
+          hostelId, admin: currentUser.login || 'admin',
+          method: parts > 1 ? 'split' : pay.cash ? 'cash' : pay.card ? 'card' : 'qr',
+        });
+        paymentIds = [pRef.id];
+      }
+      if (status === 'active') batch.update(doc(db, ...PUBLIC_DATA_PATH, 'rooms', room.id), { occupied: increment(people.length) });
+      if (d.bookingId) batch.delete(gRef(d.bookingId));
+      const nights = nightsOf(chaletDay(d.checkInDate), chaletDay(d.checkOutDate));
+      const busy = await runTransaction(db, async (tx) => {
+        const lock = await lockHouse(tx, room.id, nights, [d.bookingId]);
+        if (lock.conflict) return lock.conflict;
+        for (const [op, r, v] of ops) { if (op === 'set') tx.set(r, v); else if (op === 'update') tx.update(r, v); else tx.delete(r); }
+        writeLock(tx, lock, { [mainRef.id]: nights });
+        return null;
+      });
+      if (busy) {
+        showNotification(t('chlBusy').replace('{name}', busy.fullName || '—'), 'error');
+        return false;
+      }
+      for (const p of people) await upsertClient(person(p));
+
+      const total2 = main.amountPaid;
+      const msg = [
+        status === 'active' ? '🏡 <b>Заселение в дом</b>' : '📌 <b>Бронь дома</b>',
+        `🏠 ${escapeTg(room.number)} · ${people.length} чел.`,
+        `👤 ${escapeTg(main.fullName)}${main.phone ? ' · ' + escapeTg(main.phone) : ''}`,
+        `📅 ${new Date(d.checkInDate).toLocaleDateString('ru-RU')} → ${new Date(d.checkOutDate).toLocaleDateString('ru-RU')} (${days} ноч.)`,
+        `💰 ${total.toLocaleString('ru-RU')} сум · оплачено ${total2.toLocaleString('ru-RU')}`,
+        `👷 ${escapeTg(currentUser.name || currentUser.login)}`,
+      ].join('\n');
+      sendTelegramMessage(msg, status === 'active' ? 'checkin' : 'newBooking', null, false, hostelId);
+      logAction(currentUser, status === 'active' ? 'checkin' : 'booking_add', {
+        guestId: mainRef.id, guestName: main.fullName, roomNumber: room.number, bedId: '1', amount: paidNow,
+        days, checkInDate: d.checkInDate, checkOutDate: d.checkOutDate, totalPrice: total, paymentIds,
+        chalet: true, people: people.length, companions: ids.slice(1),
+      });
+      showNotification(status === 'active' ? t('gaCheckinSuccess') : t('gaChaletBooked'), 'success');
+      return true;
+    } catch (e) {
+      console.error('[chalet checkin]', e);
+      showNotification(t('gaErrorPrefix') + (e?.message || e), 'error');
+      return false;
+    }
+  };
+
+  /**
+   * Шале: подтвердить бронь оплатой (предоплата) — бронь перестаёт «висеть» 5 часов и остаётся
+   * за гостем до заезда. Можно поправить дом, даты, сумму, допуслуги (проверка занятости — в замке).
+   *   d = { booking, room, checkInDate, checkOutDate, days, totalPrice, extras, priceLines,
+   *         guestsCount, paidCash, paidCard, paidQR, comment }
+   */
+  const handleChaletConfirmBooking = async (d) => {
+    try {
+      const b = d.booking;
+      const room = d.room;
+      if (!b?.id || !room) return false;
+      const pay = { cash: Math.max(0, parseInt(d.paidCash) || 0), card: Math.max(0, parseInt(d.paidCard) || 0), qr: Math.max(0, parseInt(d.paidQR) || 0) };
+      const paidNow = pay.cash + pay.card + pay.qr;
+      if (paidNow <= 0) { showNotification(t('chlNeedPrepay'), 'error'); return false; }
+      const hostelId = room.hostelId || 'hostel3';
+      const safeStaffId = currentUser.id || currentUser.login || 'unknown';
+      const now = new Date().toISOString();
+      const days = Math.max(1, parseInt(d.days) || 1);
+      const total = Math.max(0, parseInt(d.totalPrice) || 0);
+      const nights = nightsOf(chaletDay(d.checkInDate), chaletDay(d.checkOutDate));
+      const bRef = doc(db, ...PUBLIC_DATA_PATH, 'guests', b.id);
+      const pRef = doc(collection(db, ...PUBLIC_DATA_PATH, 'payments'));
+      const parts = [pay.cash, pay.card, pay.qr].filter(v => v > 0).length;
+      const res = await runTransaction(db, async (tx) => {
+        const cur = await tx.get(bRef);
+        const g = cur.exists() ? cur.data() : null;
+        // Снятую за неуплату ещё можно вернуть, если даты свободны; отменённую персоналом — нет
+        if (!g || !(g.status === 'booking' || (g.status === 'cancelled' && g.cancelReason === 'unpaid'))) return { gone: true };
+        const lock = await lockHouse(tx, room.id, nights, [b.id]);
+        if (lock.conflict) return { busy: lock.conflict };
+        const guestsCount = Math.max(1, parseInt(d.guestsCount) || parseInt(g.guestsCount) || 1);
+        tx.update(bRef, {
+          status: 'booking', cancelReason: deleteField(), cancelledAt: deleteField(), holdUntil: deleteField(),
+          confirmedAt: now, confirmedBy: currentUser.login || '',
+          roomId: room.id, roomNumber: room.number, checkInDate: d.checkInDate, checkOutDate: d.checkOutDate,
+          days, totalPrice: total, pricePerNight: Math.round(total / days), guestsCount,
+          ...(Array.isArray(d.extras) ? { extras: d.extras, chaletBreakfast: d.extras.includes('bf') ? guestsCount : 0 } : {}),
+          ...(Array.isArray(d.priceLines) && d.priceLines.length ? { priceLines: d.priceLines } : {}),
+          paidCash: (Number(g.paidCash) || 0) + pay.cash, paidCard: (Number(g.paidCard) || 0) + pay.card,
+          paidQR: (Number(g.paidQR) || 0) + pay.qr, amountPaid: (Number(g.amountPaid) || 0) + paidNow,
+          ...(d.comment !== undefined ? { comment: String(d.comment || '').slice(0, 500) } : {}),
+          ...changeStamp(),
+        });
+        tx.set(pRef, {
+          guestId: b.id, staffId: safeStaffId, guestName: g.fullName || '', roomId: room.id, roomNumber: room.number,
+          amount: paidNow, cash: pay.cash, card: pay.card, qr: pay.qr, transfer: 0, balance: 0, date: now,
+          type: 'income', category: 'accommodation', comment: g.fullName || '', purpose: 'booking', days,
+          untilDate: d.checkOutDate, hostelId, admin: currentUser.login || 'admin',
+          method: parts > 1 ? 'split' : pay.cash ? 'cash' : pay.card ? 'card' : 'qr',
+        });
+        writeLock(tx, lock, { [b.id]: nights });
+        return { g };
+      });
+      if (res.gone) { showNotification(t('chlBookingGone'), 'error'); return false; }
+      if (res.busy) { showNotification(t('chlBusy').replace('{name}', res.busy.fullName || '—'), 'error'); return false; }
+      sendTelegramMessage([
+        '✅ <b>Бронь дома подтверждена</b>',
+        `🏠 ${escapeTg(room.number)} · ${new Date(d.checkInDate).toLocaleDateString('ru-RU')} → ${new Date(d.checkOutDate).toLocaleDateString('ru-RU')} (${days} ноч.)`,
+        `👤 ${escapeTg(res.g.fullName || '')}${res.g.phone ? ' · ' + escapeTg(res.g.phone) : ''}`,
+        `💰 ${total.toLocaleString('ru-RU')} сум · предоплата ${paidNow.toLocaleString('ru-RU')}`,
+        b.bookingCode ? `🔖 ${b.bookingCode}` : '',
+        `👷 ${escapeTg(currentUser.name || currentUser.login)}`,
+      ].filter(Boolean).join('\n'), 'newBooking', null, false, hostelId);
+      logAction(currentUser, 'booking_accept', {
+        guestId: b.id, guestName: res.g.fullName, roomNumber: room.number, amount: paidNow, paymentIds: [pRef.id],
+        checkInDate: d.checkInDate, checkOutDate: d.checkOutDate, totalPrice: total, chalet: true,
+      });
+      showNotification(t('chlConfirmed'), 'success');
+      return true;
+    } catch (e) {
+      console.error('[chalet confirm]', e);
+      showNotification(t('gaErrorPrefix') + (e?.message || e), 'error');
+      return false;
+    }
+  };
+
   return {
     handleUndo, pushUndo, logTransaction,
-    handleCheckInSubmit, handleCheckIn,
+    handleCheckInSubmit, handleCheckIn, handleChaletCheckIn, handleChaletConfirmBooking,
     handleCheckOut, handleCheckOutWorkers, handlePayment, handleExtendGuest,
     handleSuperPayment, handleBulkExtend,
     handleCreateDebt, handleActivateBooking,

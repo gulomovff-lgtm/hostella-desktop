@@ -8,6 +8,7 @@ import { Monitor, Smartphone, Globe, Clock, UserX, RefreshCw, Wifi, WifiOff, Tra
 import { doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db, PUBLIC_DATA_PATH } from '../../firebase';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_IDS, hostelName } from '../../constants/hostels';
 
 const getDeviceIcon = (deviceInfo) => {
   if (!deviceInfo) return Globe;
@@ -36,7 +37,7 @@ const isAbandoned = (lastSeen) => {
 
 const SessionsView = ({ sessions = [], users = [], lang = 'ru' }) => {
   const t = (k) => TRANSLATIONS[lang]?.[k] || k;
-  const HOSTELS = { hostel1: t('svHostel1'), hostel2: t('svHostel2'), all: t('svBoth') };
+  const HOSTELS = { ...Object.fromEntries(HOSTEL_IDS.map(id => [id, hostelName(id, lang)])), all: t('svBoth') };
   const [forcingOut, setForcingOut] = useState(null);
   const [filterActive, setFilterActive] = useState(true);
   const [filterHostel, setFilterHostel] = useState('');
@@ -137,8 +138,7 @@ const SessionsView = ({ sessions = [], users = [], lang = 'ru' }) => {
             className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           >
             <option value="">{t('expAllHostels')}</option>
-            <option value="hostel1">{t('svHostel1')}</option>
-            <option value="hostel2">{t('svHostel2')}</option>
+            {HOSTEL_IDS.map(id => <option key={id} value={id}>{hostelName(id, lang)}</option>)}
           </select>
           <label className="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer select-none">
             <input

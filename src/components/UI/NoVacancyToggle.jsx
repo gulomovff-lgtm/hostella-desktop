@@ -3,9 +3,10 @@ import { doc, onSnapshot, setDoc, deleteField } from 'firebase/firestore';
 import { BedDouble } from 'lucide-react';
 import { db, PUBLIC_DATA_PATH } from '../../firebase';
 import { isNoVacancy, noVacancyEntry } from '../../utils/noVacancy';
+import { HOSTEL_IDS, HOSTEL_INFO } from '../../constants/hostels';
 
 const ref = () => doc(db, ...PUBLIC_DATA_PATH, 'settings', 'noVacancy');
-const SHORT = { hostel1: '№1', hostel2: '№2' };
+const SHORT = Object.fromEntries(HOSTEL_IDS.map(id => [id, HOSTEL_INFO[id].short]));
 
 /**
  * «Мест нет» по филиалу — для сайта и бота (utils/noVacancy.js). Кассир включает,

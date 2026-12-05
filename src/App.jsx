@@ -14,6 +14,7 @@ import { useOfflineQueue } from './hooks/useOfflineQueue';
 import { useSystemHealth } from './hooks/useSystemHealth';
 import { useAutoCheckout } from './hooks/useAutoCheckout';
 import { useEmehmonAutomation } from './hooks/useEmehmonAutomation';
+import { hostelName as hostelNameOf, noRegistration, isChaletHostel } from './constants/hostels.js';
 import {
   HOSTELS,
   getKppDayNumber,
@@ -21,7 +22,7 @@ import {
   isStaleSince,
   Flag
 } from './utils/helpers';
-import { sendTelegramMessage, escapeTg } from './utils/telegram';
+import { sendTelegramMessage, escapeTg, setTelegramHostel } from './utils/telegram';
 import { notifyExpense } from './utils/expenseNotify';
 import { useSyncWatchdog } from './hooks/useSyncWatchdog';
 import { reportError, setErrorLogUser } from './utils/errorLog';
@@ -161,6 +162,8 @@ import { useShopActions }         from './hooks/useShopActions';
 import { useRecurringExpenses }   from './hooks/useRecurringExpenses';
 import { useNavPrefs }            from './hooks/useNavPrefs';
 import CheckInModal from './components/Modals/CheckInModal';
+import ChaletCheckInModal from './components/Modals/ChaletCheckInModal';
+import { holdExpired as chaletHoldExpired } from './utils/chalet';
 import ClientHistoryModal from './components/Modals/ClientHistoryModal';
 import GuestRegistrationModal from './components/Modals/GuestRegistrationModal';
 import RegistrationsView from './components/Views/RegistrationsView';
@@ -984,7 +987,7 @@ function App() {
 
   const {
     handleUndo, pushUndo,
-    handleCheckInSubmit,
+    handleCheckInSubmit, handleChaletCheckIn, handleChaletConfirmBooking,
     handleCheckOut, handleCheckOutWorkers, handlePayment, handleExtendGuest,
     handleSuperPayment, handleBulkExtend,
     handleCreateDebt, handleActivateBooking,
@@ -1409,7 +1412,7 @@ function App() {
   const kppAutoTriedRef = useRef(new Set());
   useEffect(() => {
     if (!isOnline || !currentUser || !guests?.length) return;
-    const due = guests.filter(g => g && g.kppDate && !g.kppRegistered && isLivingNow(g) &&
+    const due = guests.filter(g => g && g.kppDate && !g.kppRegistered && !noRegistration(g.hostelId) && isLivingNow(g) &&
       hasRegistration(g, cadastreRegs) && !kppAutoTriedRef.current.has(g.id)).slice(0, 10);
     for (const g of due) {
       kppAutoTriedRef.current.add(g.id);
@@ -1430,6 +1433,7 @@ function App() {
       // Только тем, кто живёт сейчас: срок проживания вышел — гость уехал,
       // даже если запись забыли выселить (utils/registrationStatus.isLivingNow).
       if (!isLivingNow(g)) return;
+      if (noRegistration(g.hostelId)) return;   // шале — без регистрации
       if (!g.kppDate || !g.country || g.country === 'Узбекистан') return;
       // Зарегистрирован любым путём — e-mehmon (в т.ч. автоматом), журнал, кадастр.
       // Раньше смотрели только на журнал (kppRegistered), и иностранцу,
@@ -1450,7 +1454,7 @@ function App() {
         return;                                       // даты выезда нет — судим по возрасту записи
       }
       const key = `kpp_${g.id}_day${days}_${today}`;
-      const hostelName = g.hostelId === 'hostel2' ? 'Хостел №2' : 'Хостел №1';
+      const hostelName = hostelNameOf(g.hostelId || 'hostel1');
       const room = rooms.find(r => r.id === g.roomId);
       const fmt = (d) => d ? new Date(d).toLocaleDateString('ru-RU') : '—';
       const msg = [
@@ -1472,10 +1476,10 @@ function App() {
     // «Ситуация»: гость за пределами окна и с разрывом после другого отеля —
     // в КПП-бот один раз на ситуацию (ключ — момент её обнаружения).
     guests.forEach(g => {
-      if (!isLivingNow(g) || hasRegistration(g, cadastreRegs) || !g.kppSituation || g.kppSituationDecision) return;
+      if (!isLivingNow(g) || noRegistration(g.hostelId) || hasRegistration(g, cadastreRegs) || !g.kppSituation || g.kppSituationDecision) return;
       const sit = g.kppSituation;
       const key = `kppsit_${g.id}_${String(sit.at || '').slice(0, 16)}`;
-      const hostelName = g.hostelId === 'hostel2' ? 'Хостел №2' : 'Хостел №1';
+      const hostelName = hostelNameOf(g.hostelId || 'hostel1');
       const room = rooms.find(r => r.id === g.roomId);
       const fmt = (d) => d ? new Date(d).toLocaleDateString('ru-RU') : '—';
       const last = Array.isArray(g.emehmonStays) && g.emehmonStays.length ? g.emehmonStays[g.emehmonStays.length - 1] : null;
@@ -1509,7 +1513,7 @@ function App() {
       if (kppSituation || checkInOpen) return;
       // Только свой филиал: окно чужого гостя на этой кассе — шум и путаница.
       const pending = (guests || []).find(g =>
-        isLivingNow(g) && !hasRegistration(g, cadastreRegs) && g.kppSituation && !g.kppSituationDecision &&
+        isLivingNow(g) && !noRegistration(g.hostelId) && !hasRegistration(g, cadastreRegs) && g.kppSituation && !g.kppSituationDecision &&
         g.country && g.country !== 'Узбекистан' &&
         (g.hostelId || 'hostel1') === emehmonHostelId &&
         Date.now() - parseInt(localStorage.getItem(`hostella_kpp_situation_ts_${g.id}`) || '0') > 6 * 60 * 60 * 1000);
@@ -1712,7 +1716,11 @@ const filterByHostel = (items) => {
   // Бронирования с сайта (все гости, не фильтруем по хостелу — админ видит все)
   const websiteBookings = useMemo(() => {
     if (!currentUser) return [];
-    const all = guests.filter(g => g.status === 'booking' && g.source === 'website');
+    // shaleuz — брони с сайта шале (hostel3), тот же поток подтверждения
+    // Шале: подтверждённые оплатой брони уже обработаны; не оплаченные за 5 ч — сняты (даты свободны)
+    const nowMs = Date.now();
+    const all = guests.filter(g => g.status === 'booking' && (g.source === 'website'
+      || (g.source === 'shaleuz' && !g.confirmedAt && !chaletHoldExpired(g, nowMs))));
     if (currentUser.role === 'super') return all;
     if (currentUser.role === 'admin') return all.filter(g => g.hostelId === selectedHostelFilter);
     return all.filter(g => g.hostelId === currentUser.hostelId);
@@ -1780,7 +1788,7 @@ const filterByHostel = (items) => {
     const timer = setTimeout(() => {
       if (pendingBookingsCount > 0 && isOnline) {
         const list = websiteBookings.slice(0, 5).map(b =>
-          `• ${escapeTg(b.fullName || '—')} — ${b.hostelId === 'hostel1' ? 'Хостел №1' : 'Хостел №2'}, заезд ${b.checkInDate ? new Date(b.checkInDate).toLocaleDateString('ru-RU') : '?'}`
+          `• ${escapeTg(b.fullName || '—')} — ${hostelNameOf(b.hostelId)}, заезд ${b.checkInDate ? new Date(b.checkInDate).toLocaleDateString('ru-RU') : '?'}`
         ).join('\n');
         sendTelegramMessage(`🔔 <b>Необработанные брони с сайта: ${pendingBookingsCount}</b>\n${list}`, 'newBooking');
       }
@@ -1802,6 +1810,19 @@ const filterByHostel = (items) => {
     if (currentUser.canViewHostel1) return ['hostel1', 'hostel2'];
     return [];
   }, [currentUser]);
+
+  // Филиал уведомлений: выбранный в фильтре, иначе свой у кассира. Шале (hostel3)
+  // сервер шлёт только в бот шале — уведомления менеджера шале не идут в бот хостелов.
+  useEffect(() => {
+    const picked = selectedHostelFilter && selectedHostelFilter !== 'all' ? selectedHostelFilter : null;
+    setTelegramHostel(picked || (currentUser?.role === 'cashier' ? currentUser?.hostelId : null));
+  }, [currentUser?.id, currentUser?.role, currentUser?.hostelId, selectedHostelFilter]);
+
+  // Шале (hostel3): своё меню — без e-mehmon и понижения цены (владелец 05.12.2026;
+  // кадастр остаётся — регистрация шале будет через кадастр, какой — укажет владелец)
+  const chaletMode = isChaletHostel(selectedHostelFilter && selectedHostelFilter !== 'all' ? selectedHostelFilter : currentUser?.hostelId);
+  const hiddenNavItems = useMemo(() => (chaletMode ? ['registrations', 'pricePerms'] : []), [chaletMode]);
+  useEffect(() => { if (hiddenNavItems.includes(activeTab)) setActiveTab('rooms'); }, [hiddenNavItems, activeTab]);
 
   const [navPrefs, saveNavPrefs] = useNavPrefs(currentUser?.id, currentUser?.role);
   const navPos = navPrefs?.position ?? 'left';
@@ -1841,10 +1862,21 @@ const filterByHostel = (items) => {
   }, [filteredGuests]);
 
   // Стабильная функция клика по койке
+  const guestsRef = useRef(guests);
+  guestsRef.current = guests;
+  const handleAcceptBookingRef = useRef(null);
   const handleBedClick = useCallback((room, bedId, guest, isGhost) => {
       if (room?.rental?.active) {
           showNotification('Комната сдана в аренду — заселение недоступно', 'error');
           return;
+      }
+      // Шале: бронь дома — сразу в заселение; спутник — открываем главного (счёт у него)
+      if (guest && guest.status === 'booking' && isChaletHostel(guest.hostelId) && !guest.chaletGroupId) {
+          handleAcceptBookingRef.current?.(guest);
+          return;
+      }
+      if (guest?.chaletCompanion && guest.chaletMainId) {
+          guest = guestsRef.current.find(x => x.id === guest.chaletMainId) || guest;
       }
       if (guest) {
           setGuestDetailsModal({ open: true, guest, initialView: isGhost === 'extend' ? 'extend' : 'dashboard' });
@@ -1859,6 +1891,7 @@ const filterByHostel = (items) => {
       } 
   }, [canPerformActions, currentUser]);
 
+  handleAcceptBookingRef.current = (b) => handleAcceptBooking(b);
   const handleAcceptBooking = (booking) => {
     // Открываем CheckInModal с предзаполненными данными гостя
     if (!canPerformActions && currentUser.role !== 'admin') {
@@ -2281,6 +2314,13 @@ const currentHostelInfo = HOSTELS[currentUser.role === 'admin' ? selectedHostelF
 const currentHostelKey = currentUser.role === 'admin' ? selectedHostelFilter : (currentUser.hostelId || 'hostel1');
 const currentCheckInHour = hostelConfig?.[currentHostelKey]?.checkInHour ?? 14;
 const currentCheckOutHour = hostelConfig?.[currentHostelKey]?.checkOutHour ?? 12;
+// Заселение в шале (hostel3) — своё окно: дом целиком, до 6 человек, один счёт
+const isChaletCheckIn = (() => {
+  const r = checkInModal.room, b = checkInModal.client;
+  if (r) return isChaletHostel(r.hostelId) || r.kind === 'chalet';
+  if (b?.hostelId) return isChaletHostel(b.hostelId);
+  return isChaletHostel(selectedHostelFilter !== 'all' ? selectedHostelFilter : currentUser?.hostelId);
+})();
 return (
     <div className="app-root w-full font-sans flex flex-col overflow-hidden text-slate-800 bg-[#f0f2f5]" style={{height:'100dvh', paddingTop:'env(safe-area-inset-top, 0px)' }}>
 
@@ -2339,6 +2379,7 @@ return (
         />
 
         <MobileNavigation
+            hiddenItems={hiddenNavItems}
             currentUser={currentUser}
             activeTab={activeTab}
             setActiveTab={setActiveTab}
@@ -2385,6 +2426,7 @@ return (
         }`}>
 
             <Navigation
+                hiddenItems={hiddenNavItems}
                 currentUser={currentUser}
                 activeTab={activeTab}
                 setActiveTab={setActiveTab}
@@ -2882,6 +2924,7 @@ return (
                         onOpenTemplateEditor={() => setTemplateEditorModal(true)}
                         catalog={catalog}
                         onApplyNewPrices={handleApplyNewPrices}
+                        chaletMode={chaletMode}
                     />
                 )}
 
@@ -3042,7 +3085,25 @@ return (
             />
         )}
 
-        {checkInModal.open && (
+        {/* Шале (hostel3): дом целиком, до 6 человек с паспортами, один счёт */}
+        {checkInModal.open && isChaletCheckIn && (
+            <ChaletCheckInModal
+                room={checkInModal.room}
+                rooms={rooms.filter(r => isChaletHostel(r.hostelId))}
+                guests={guests}
+                booking={checkInModal.bookingId ? checkInModal.client : null}
+                hostelConfig={hostelConfig}
+                onClose={() => setCheckInModal({open: false, room: null, bedId: null, date: null, client: null})}
+                onSubmit={handleChaletCheckIn}
+                onConfirm={handleChaletConfirmBooking}
+                onReject={(b) => { handleRejectBooking(b); setCheckInModal({open: false, room: null, bedId: null, date: null, client: null}); }}
+                notify={showNotification}
+                lang={lang}
+                checkInHour={hostelConfig?.hostel3?.checkInHour ?? 15}
+                checkOutHour={hostelConfig?.hostel3?.checkOutHour ?? 12}
+            />
+        )}
+        {checkInModal.open && !isChaletCheckIn && (
             <CheckInModal
                 initialRoom={checkInModal.room}
                 preSelectedBedId={checkInModal.bedId}

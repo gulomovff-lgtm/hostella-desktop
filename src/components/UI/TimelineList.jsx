@@ -1,6 +1,10 @@
 import React from 'react';
 import { ACTION_META } from '../../utils/auditActions';
 import { describePayment, purposeText, paymentMethods } from '../../utils/cashierTimeline';
+import { HOSTEL_IDS } from '../../constants/hostels';
+
+// hostel1 → 'alHostel1' и т. д.; неизвестный id — прежнее поведение ('alHostel2').
+const AL_HOSTEL_KEY = Object.fromEntries(HOSTEL_IDS.map(id => [id, `alHostel${id.replace('hostel', '')}`]));
 
 /**
  * TimelineList — лента действий кассира (события из utils/cashierTimeline.js).
@@ -50,7 +54,7 @@ export default function TimelineList({ events = [], guestsById = new Map(), t, s
             case 'shop_cancel':
                 return <>{fmt(d.total)}</>;
             case 'shift_start':
-                return <>{e.shift?.hostelId ? t(e.shift.hostelId === 'hostel1' ? 'alHostel1' : 'alHostel2') : ''}</>;
+                return <>{e.shift?.hostelId ? t(AL_HOSTEL_KEY[e.shift.hostelId] || 'alHostel2') : ''}</>;
             case 'shift_end': {
                 const h = e.shift?.endTime ? (new Date(e.shift.endTime) - new Date(e.shift.startTime)) / 3600000 : 0;
                 return <>{h ? t('ctlHours').replace('{n}', h.toFixed(1)) : ''}</>;
@@ -64,7 +68,7 @@ export default function TimelineList({ events = [], guestsById = new Map(), t, s
                 return <>{purposeText({ ...desc, guestName: '' }, t, { withGuest: false })}{desc.guestName ? <> · {guestLink(p.guestId, desc.guestName)}</> : null}{desc.room ? ` · ${t('ptRoom').replace('{n}', desc.room)}` : ''}</>;
             }
             case 'login': case 'logout': case 'force_logout':
-                return <>{d.selectedHostel ? t(d.selectedHostel === 'hostel1' ? 'alHostel1' : 'alHostel2') : ''}</>;
+                return <>{d.selectedHostel ? t(AL_HOSTEL_KEY[d.selectedHostel] || 'alHostel2') : ''}</>;
             default: {
                 const bits = [d.guestName || d.fullName, d.comment, d.label, d.tenantName, d.code]
                     .filter(v => typeof v === 'string' && v).slice(0, 3);

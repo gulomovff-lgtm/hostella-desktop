@@ -5,6 +5,7 @@ import {
     QrCode, BarChart3, CalendarDays, CheckCircle2, User, Download, ArrowRightLeft, FileText, ChevronRight
 } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_IDS, HOSTEL_INFO, hostelName } from '../../constants/hostels';
 import { printGroupReceipt } from '../../utils/groupReceipt';
 import { isContractWorker, workerDays } from '../../utils/contractWorkers';
 import GroupReceiptModal from '../Modals/GroupReceiptModal';
@@ -448,12 +449,12 @@ const DashboardView = ({ rooms, guests, payments, expenses, lang, currentHostelI
     ];
 
     // Завтраки: филиалы с тарифом «с завтраком» в выбранном охвате
-    const bfHostels = (currentHostelId === 'all' ? ['hostel1', 'hostel2'] : [currentHostelId])
+    const bfHostels = (currentHostelId === 'all' ? HOSTEL_IDS : [currentHostelId])
         .filter(h => planConfig(h, now, getConfig()));
     const bfToday = bfHostels.reduce((s, h) => s + breakfastGuests(guests, h, now, now).length, 0);
     const bfTomorrow = bfHostels.reduce((s, h) => s + breakfastGuests(guests, h, addDays(now, 1), now).length, 0);
 
-    const scopeLabel = currentHostelId === 'all' ? t('expAllHostels') : currentHostelId === 'hostel1' ? t('expHostel1') : currentHostelId === 'hostel2' ? t('expHostel2') : t('expHostel');
+    const scopeLabel = currentHostelId === 'all' ? t('expAllHostels') : HOSTEL_INFO[currentHostelId] ? hostelName(currentHostelId, lang) : t('expHostel');
     const monthLabel = now.toLocaleDateString('ru', { month: 'long' });
     const netMonth = data.incomeThisMonth - data.expenseThisMonth;
 

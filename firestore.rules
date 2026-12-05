@@ -79,7 +79,7 @@ service cloud.firestore {
       // или из allowedHostels в его документе users (у кого филиалов несколько).
       match /settings/noVacancy {
         allow read:  if signedIn();
-        allow write: if request.resource.data.keys().hasOnly(['hostel1', 'hostel2']) && (isAdmin()
+        allow write: if request.resource.data.keys().hasOnly(['hostel1', 'hostel2', 'hostel3']) && (isAdmin()
           || (role() == 'cashier' && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys()
                .hasOnly([request.auth.token.get('hostellaHostel', '')].concat(
                  get(/databases/$(database)/documents/artifacts/hostella-multi-v4/public/data/users/$(request.auth.uid)).data.get('allowedHostels', [])))));
@@ -153,6 +153,8 @@ service cloud.firestore {
       match /shifts/{doc}            { allow read, write: if isStaff(); }
       match /manualStayGroups/{doc}  { allow read, write: if isStaff(); }
       match /rooms/{doc}             { allow read, write: if isStaff(); }
+      // Замок дома шале (защита от двойной брони): касса пишет в транзакции, сайт — сервер
+      match /chaletLocks/{doc}       { allow read, write: if isStaff(); }
       match /tasks/{doc}             { allow read, write: if isStaff(); }
       match /bookingCom/{doc}        { allow read, write: if isStaff(); }
       match /userPrefs/{doc}         { allow read, write: if isStaff(); }

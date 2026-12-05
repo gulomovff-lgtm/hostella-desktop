@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Trash2, Plus, Eye, EyeOff, Edit, X, Check, Users, ShieldCheck, Search, Copy, RefreshCw, AlertTriangle, UserCog, Building2, CreditCard, LayoutDashboard, Globe, AlertCircle, FileText, Wallet, ClipboardCheck, MapPin, CheckSquare, Gift } from 'lucide-react';
 import { getConfig } from '../../utils/appConfig';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_IDS } from '../../constants/hostels';
 
 // Проверка пароля по политике из Настроек (#9)
 const passwordError = (p, t = (k) => k) => {
@@ -19,9 +20,12 @@ const ROLE_META = {
     cashier: { labelKey: 'cashier',        bg: 'bg-emerald-100', text: 'text-emerald-700', border: 'border-emerald-200' },
     super:   { labelKey: 'staffRoleSuper', bg: 'bg-rose-100',    text: 'text-rose-700',    border: 'border-rose-200'   },
 };
+// Филиалы для выбора у сотрудника: hostel1 → 'staffHostel1' и т. д.
+const STAFF_HOSTELS = HOSTEL_IDS.map(id => ({ id, labelKey: `staffHostel${id.replace('hostel', '')}` }));
 const HOSTEL_META = {
     hostel1: { labelKey: 'staffHostel1',    bg: 'bg-violet-100', text: 'text-violet-700' },
     hostel2: { labelKey: 'staffHostel2',    bg: 'bg-sky-100',    text: 'text-sky-700'    },
+    hostel3: { labelKey: 'staffHostel3',    bg: 'bg-amber-100',  text: 'text-amber-700'  },
     all:     { labelKey: 'staffHostelAll',  bg: 'bg-slate-100',   text: 'text-slate-600'  },
 };
 const AV_COLORS = ['bg-indigo-500','bg-emerald-500','bg-violet-500','bg-sky-500','bg-rose-500','bg-amber-500'];
@@ -416,7 +420,7 @@ const StaffView = ({ users = [], onAdd, onDelete, onUpdate, currentUser, lang = 
                                                 <div className="col-span-2">
                                                     <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">{t('staffWorkHostels')}</label>
                                                     <div className="space-y-1.5 mt-1">
-                                                        {[{id:'hostel1',labelKey:'staffHostel1'},{id:'hostel2',labelKey:'staffHostel2'}].map(h => {
+                                                        {STAFF_HOSTELS.map(h => {
                                                             const checked = (editForm.allowedHostels || []).includes(h.id);
                                                             return (
                                                                 <label key={h.id} className="flex items-center gap-2.5 cursor-pointer group py-0.5">
@@ -447,8 +451,7 @@ const StaffView = ({ users = [], onAdd, onDelete, onUpdate, currentUser, lang = 
                                                     <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">{t('staffHostelLabel')}</label>
                                                     <select className={INP} value={editForm.hostelId}
                                                         onChange={e => setEditForm({ ...editForm, hostelId: e.target.value })}>
-                                                        <option value="hostel1">{t('staffHostel1')}</option>
-                                                        <option value="hostel2">{t('staffHostel2')}</option>
+                                                        {STAFF_HOSTELS.map(h => <option key={h.id} value={h.id}>{t(h.labelKey)}</option>)}
                                                         <option value="all">{t('all')}</option>
                                                     </select>
                                                 </div>
@@ -538,7 +541,7 @@ const StaffView = ({ users = [], onAdd, onDelete, onUpdate, currentUser, lang = 
                             <div>
                                 <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">{t('staffWorkHostels')}</label>
                                 <div className="space-y-1.5 mt-1">
-                                    {[{id:'hostel1',labelKey:'staffHostel1'},{id:'hostel2',labelKey:'staffHostel2'}].map(h => {
+                                    {STAFF_HOSTELS.map(h => {
                                         const checked = (addForm.allowedHostels || ['hostel1']).includes(h.id);
                                         return (
                                             <label key={h.id} className="flex items-center gap-2.5 cursor-pointer group py-0.5">
@@ -569,8 +572,7 @@ const StaffView = ({ users = [], onAdd, onDelete, onUpdate, currentUser, lang = 
                                 <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">{t('staffHostelLabel')}</label>
                                 <select className={INP} value={addForm.hostelId}
                                     onChange={e => setAddForm({ ...addForm, hostelId: e.target.value })}>
-                                    <option value="hostel1">{t('staffHostel1')}</option>
-                                    <option value="hostel2">{t('staffHostel2')}</option>
+                                    {STAFF_HOSTELS.map(h => <option key={h.id} value={h.id}>{t(h.labelKey)}</option>)}
                                     <option value="all">{t('all')}</option>
                                 </select>
                             </div>

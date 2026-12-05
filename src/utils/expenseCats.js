@@ -15,9 +15,10 @@
  */
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db, PUBLIC_DATA_PATH } from '../firebase';
+import { HOSTEL_IDS } from '../constants/hostels';
 
 const FIELDS = { custom: 'exp_custom_cats', icons: 'exp_custom_icons', archived: 'exp_archived_cats' };
-const HOSTEL_KEYS = ['all', 'hostel1', 'hostel2'];
+const HOSTEL_KEYS = ['all', ...HOSTEL_IDS];
 const ref = () => doc(db, ...PUBLIC_DATA_PATH, 'settings', 'expenseCats');
 
 const readLs = (key, fb) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; } catch { return fb; } };

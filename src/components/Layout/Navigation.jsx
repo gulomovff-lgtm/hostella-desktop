@@ -80,6 +80,7 @@ const Grip = () => (
 
 // ─── Component ────────────────────────────────────────────────────────────────
 const Navigation = ({
+    hiddenItems = [],
     currentUser, activeTab, setActiveTab, pendingTasksCount, pendingBookingsCount, lang,
     canPerformActions, onOpenExpense, onOpenCheckIn, onOpenShift,
     onOpenGroupCheckIn, onOpenRoomRental, onOpenGroupReceipt,
@@ -160,6 +161,8 @@ const Navigation = ({
 
     // ── Permission filter ──
     const filterItem = (item) => {
+        // Разделы, лишние для выбранного филиала (шале: e-mehmon, понижение цены)
+        if (hiddenItems.includes(item.id)) return false;
         if (item.superOnly) return isSuper;
         if (item.adminOnly) {
             if (isAdmin) {

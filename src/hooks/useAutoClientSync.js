@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { HOSTEL_IDS } from '../constants/hostels';
 
 /**
  * useAutoClientSync — плановое пополнение базы клиентов из карточек гостей.
@@ -36,7 +37,7 @@ export function useAutoClientSync({ guests, hostelConfig, isDataReady, onSync })
     if (!isDataReady || !hostelConfig) return;
 
     const checkAndSync = () => {
-      ['hostel1', 'hostel2'].forEach(hostelKey => {
+      HOSTEL_IDS.forEach(hostelKey => {
         const cfg = hostelConfig?.[hostelKey]?.autoSync;
         if (!cfg?.enabled) return;
         const freq = FREQ_MS[cfg.frequency] || FREQ_MS.daily;

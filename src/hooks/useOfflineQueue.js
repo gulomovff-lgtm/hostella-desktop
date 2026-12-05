@@ -66,7 +66,7 @@ export function useOfflineQueue({ isOnline, showNotification }) {
           if (cancelled) return;
           if (!isFreshTelegram(e)) { dequeuePayment(e._id); dropped++; continue; }
           try {
-            await sendTelegramMessage(delayedTelegramText(e), e.notifType, null, true);
+            await sendTelegramMessage(delayedTelegramText(e), e.notifType, null, true, e.hostelId || null);
             dequeuePayment(e._id);
             sentTg++;
           } catch (err) {

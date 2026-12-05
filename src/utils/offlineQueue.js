@@ -77,11 +77,11 @@ export const enqueuePayment = (item) => {
  * @param {string} text - HTML-текст сообщения
  * @param {string} [notifType] - тип уведомления ('refund', 'checkout', ...)
  */
-export const enqueueTelegram = (text, notifType) => {
+export const enqueueTelegram = (text, notifType, hostelId = null) => {
   const existing = getQueue();
   const isDup = existing.some(e => e._type === 'telegram' && e.text === text && e.notifType === notifType);
   if (isDup) return null;
-  return enqueuePayment({ _type: 'telegram', text, notifType });
+  return enqueuePayment({ _type: 'telegram', text, notifType, ...(hostelId ? { hostelId } : {}) });
 };
 
 /** Удалить один элемент из очереди по _id */

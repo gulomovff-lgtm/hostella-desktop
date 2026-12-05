@@ -6,6 +6,7 @@ import {
     Eye, EyeOff, Plus,
 } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_IDS, hostelName } from '../../constants/hostels';
 import { chargeOf } from '../../utils/shop';
 import { stableView } from '../UI/stableView';
 
@@ -79,7 +80,7 @@ const MethodChip = ({ method, amount, t }) => {
 
 const GuestHistoryView = ({ guests = [], payments = [], shifts = [], users = [], currentUser, auditLog = [], lang = 'ru' }) => {
     const t = k => TRANSLATIONS[lang]?.[k] || k;
-    const HOSTELS = { hostel1: t('expHostel1'), hostel2: t('expHostel2') };
+    const HOSTELS = Object.fromEntries(HOSTEL_IDS.map(id => [id, hostelName(id, lang)]));
     const [search,             setSearch            ] = useState('');
     const [filterHostel,       setFilterHostel      ] = useState('');
     const [filterDateFrom,     setFilterDateFrom    ] = useState('');
@@ -878,8 +879,7 @@ ${styles}${sheet1}${sheet2}
                     </div>
                     <select value={filterHostel} onChange={e => setFilterHostel(e.target.value)} className={INP + ' w-full'}>
                         <option value="">{t('expAllHostels')}</option>
-                        <option value="hostel1">{t('expHostel1')}</option>
-                        <option value="hostel2">{t('expHostel2')}</option>
+                        {HOSTEL_IDS.map(id => <option key={id} value={id}>{hostelName(id, lang)}</option>)}
                     </select>
                     <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className={INP + ' w-full'}>
                         <option value="all">{t('allStatuses')}</option>

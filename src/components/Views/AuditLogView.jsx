@@ -1,12 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { ClipboardList, Search, Download, ChevronDown, X, Filter, Pencil, Trash2, Check } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
+import { HOSTEL_IDS } from '../../constants/hostels';
 import { hiddenFromAdmin } from '../../utils/auditScope';
 import { stableView } from '../UI/stableView';
 import { ACTION_META, COLOR_MAP } from '../../utils/auditActions';
 
 // Значения — КЛЮЧИ словаря, резолвятся через t() при рендере (коды hostel1/hostel2/all как есть)
-const HOSTELS = { hostel1: 'alHostel1', hostel2: 'alHostel2', all: 'alBoth' };
+const HOSTELS = { ...Object.fromEntries(HOSTEL_IDS.map(id => [id, `alHostel${id.replace('hostel', '')}`])), all: 'alBoth' };
 
 // Группы для select с optgroup
 const ACTION_GROUPS = Object.entries(ACTION_META).reduce((acc, [k, v]) => {
@@ -170,8 +171,7 @@ const AuditLogView = ({ auditLog: rawLog = [], currentUser, lang = 'ru', onEditE
                     </div>
                     <select value={filterHostel} onChange={e => setFilterHostel(e.target.value)} className={INP + ' w-full'}>
                         <option value="">{t('alAllHostels')}</option>
-                        <option value="hostel1">{t('alHostel1')}</option>
-                        <option value="hostel2">{t('alHostel2')}</option>
+                        {HOSTEL_IDS.map(id => <option key={id} value={id}>{t(HOSTELS[id])}</option>)}
                     </select>
                     <select value={filterUser} onChange={e => setFilterUser(e.target.value)} className={INP + ' w-full'}>
                         <option value="">{t('alAllUsers')}</option>

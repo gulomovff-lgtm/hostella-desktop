@@ -25,6 +25,17 @@ const LEGAL = {
         bank: 'АТБ «Ипак Йули»',
         sign: 'YULDASHEV A. I.',
     },
+    // Шале: реквизиты владелец ещё не дал — печатаем только название
+    hostel3: {
+        noLegal: true,
+        entity: 'Шале SHALEUZ',
+        regAddr: '',
+        idLabel: 'ИНН', idNum: '',
+        account: '',
+        mfo: '',
+        bank: '',
+        sign: '',
+    },
 };
 
 // Заголовки документа по умолчанию (используются и в модалке)
@@ -85,6 +96,8 @@ export function printGroupReceipt(guests = [], hostelId = 'hostel1', opts = {}) 
     const L = LEGAL[hostelId] || LEGAL.hostel1;
     const lang = opts.lang === 'uz' ? 'uz' : 'ru';
     const S = STR[lang];
+    // Без реквизитов ИП (Шале) — только название, без «ИП»/«YATT»
+    const pfx = L.noLegal ? '' : `${S.entityPrefix} `;
     const title = (opts.title || '').trim() || S.titleDefault;
 
     const list = (guests || []).slice(0, 20);
@@ -191,7 +204,7 @@ export function printGroupReceipt(guests = [], hostelId = 'hostel1', opts = {}) 
       <div class="page">
         <div class="head"><img class="logoA" src="${logo1}" alt=""/><img class="logoB" src="${logo2}" alt=""/></div>
         <div class="org">
-          <div class="name">${S.entityPrefix} ${L.entity}</div>
+          <div class="name">${pfx}${L.entity}</div>
           <div class="kind">${S.kind}</div>
           <div class="bank">${bank1}</div>
           <div class="bank">${bank2}</div>
@@ -211,12 +224,12 @@ export function printGroupReceipt(guests = [], hostelId = 'hostel1', opts = {}) 
         ${blocksBlock}
         <div class="sigrow">
           <div class="who">
-            <div>${S.entityPrefix} ${L.sign}: <span class="ln"></span></div>
+            <div>${pfx}${L.sign}: <span class="ln"></span></div>
             <div class="role">${S.signRole}</div>
           </div>
           <div class="seal">${S.seal}</div>
         </div>
-        <div class="foot">${S.entityPrefix} ${L.entity} · ${L.regAddr}</div>
+        <div class="foot">${pfx}${L.entity}${L.regAddr ? ` · ${L.regAddr}` : ''}</div>
       </div>
     </body></html>`;
     w.document.write(html);

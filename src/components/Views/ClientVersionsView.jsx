@@ -7,7 +7,7 @@ import React, { useState, useMemo } from 'react';
 import { Monitor, Globe, Clock, RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
 
-const HOSTEL_KEYS = { hostel1: 'cvvHostel1', hostel2: 'cvvHostel2', all: 'cvvBoth' };
+const HOSTEL_KEYS = { hostel1: 'cvvHostel1', hostel2: 'cvvHostel2', hostel3: 'cvvHostel3', all: 'cvvBoth' };
 
 const formatTime = (iso) => {
   if (!iso) return '—';
