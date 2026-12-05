@@ -9,7 +9,7 @@ import CategoryIcon from '../../utils/categoryIcon';
 import { HOSTEL_IDS, hostelName } from '../../constants/hostels';
 import { getConfig } from '../../utils/appConfig';
 import { stableView } from '../UI/stableView';
-import ExpenseSortModal from '../Modals/ExpenseSortModal';
+import { exportExpensesToExcel } from '../../utils/expensesExcel';
 
 // ─── Category metadata ────────────────────────────────────────────────────────
 const CAT_META = [
@@ -269,7 +269,6 @@ function ExpensesView({
     expSearch,
     setExpSearch,
     usersList = [],
-    onDownloadCSV,
     onAddExpense,
     onDeleteExpense,
     onEditExpenseCategory,
@@ -282,7 +281,6 @@ function ExpensesView({
     onAddAdvance,
     onAddRecurringAdvance,
     recurringAdvances = {},
-    onBackfillComments,
     onUpdateExpense,
     onAddExpensesBulk,
     notify,
@@ -522,10 +520,20 @@ function ExpensesView({
     // описания перерисовывала весь экран расходов со списками и итогами.
     const [bulkAddOpen, setBulkAddOpen] = useState(false);
     const closeBulkAdd = useCallback(() => setBulkAddOpen(false), []);
-    // Разбор «Другое» по разделам (ExpenseSortModal) — только админ
-    const [sortOpen, setSortOpen] = useState(false);
-    const closeSort = useCallback(() => setSortOpen(false), []);
-    const applySort = useCallback((id, patch) => onUpdateExpense(id, patch, { silent: true }), [onUpdateExpense]);
+    // Excel за выбранный месяц — ровно то, что на экране (utils/expensesExcel.js)
+    const [xlsBusy, setXlsBusy] = useState(false);
+    const downloadExcel = async () => {
+        setXlsBusy(true);
+        try {
+            await exportExpensesToExcel({
+                expenses: filteredExpenses.filter(e => inMonth(e.date, viewDate)),
+                users: usersList, monthLabel: monthName(viewDate),
+                hostelLabel: selectedHostelFilter && selectedHostelFilter !== 'all' ? hostelName(selectedHostelFilter) : t('allHostels'),
+                hostelName, t,
+            });
+        } catch (e) { notify?.(e.message || String(e), 'error'); }
+        finally { setXlsBusy(false); }
+    };
 
     // ── Массовое выделение и перенос ──────────────────────────────────────────
     const [selectMode, setSelectMode] = useState(false);
@@ -793,8 +801,8 @@ function ExpensesView({
     return (
         <div className="space-y-4">
             {/* ── Header ── */}
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex items-center gap-3 mr-2">
                     <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
                         <Wallet size={20} className="text-rose-600" />
                     </div>
@@ -805,8 +813,22 @@ function ExpensesView({
                         </p>
                     </div>
                 </div>
-                <div className="flex gap-2 items-center flex-wrap">
-                    <div className="flex items-center bg-slate-100 rounded-xl p-1 gap-0.5">
+                {/* Месяц итогов — в той же строке, что заголовок и кнопки (владелец 05.12.2026: «скомпануй всё в один ряд») */}
+                <div className="flex items-center gap-2">
+                    <div className="flex items-center bg-white border border-slate-200 rounded-xl shadow-sm">
+                        <button type="button" onClick={() => shiftMonth(-1)} title={t('expMonthBack')}
+                            className="h-9 px-2 rounded-l-xl text-slate-500 hover:bg-slate-50"><ChevronLeft size={16} /></button>
+                        <span className="px-3 text-sm font-black text-slate-800 tabular-nums min-w-[128px] text-center">{monthName(viewDate)}</span>
+                        <button type="button" onClick={() => shiftMonth(1)} disabled={isCurMonth} title={t('expMonthForward')}
+                            className="h-9 px-2 rounded-r-xl text-slate-500 hover:bg-slate-50 disabled:opacity-30"><ChevronRight size={16} /></button>
+                    </div>
+                    {!isCurMonth && (
+                        <button type="button" onClick={() => setViewYm({ y: now.getFullYear(), m: now.getMonth() })}
+                            className="h-9 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-500 hover:border-slate-300">{t('thisMonth')}</button>
+                    )}
+                </div>
+                <div className="flex gap-2 items-center flex-wrap ml-auto">
+                    <div className="flex items-center h-9 bg-slate-100 rounded-xl p-1 gap-0.5">
                         <button onClick={() => setViewMode('dashboard')}
                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'dashboard' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
                             <LayoutGrid size={12} /> {t('dashboard')}
@@ -816,53 +838,26 @@ function ExpensesView({
                             <List size={12} /> {t('expListView')}
                         </button>
                     </div>
-                    <button onClick={onDownloadCSV} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors">
-                        <Download size={15} /> CSV
+                    <button onClick={downloadExcel} disabled={xlsBusy} title={t('expExcelTitle')} className="flex items-center gap-2 h-9 px-3.5 rounded-xl text-sm font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-60">
+                        {xlsBusy ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Excel
                     </button>
-                    {isAdmin && onUpdateExpense && (
-                        <button onClick={() => setSortOpen(true)} title="Разложить расходы из «Другое» по разделам по описанию"
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 transition-colors">
-                            <Wand2 size={15} /> Разложить «Другое»
-                        </button>
-                    )}
-                    {isAdmin && (
-                        <button onClick={() => onBackfillComments?.()} title={t('expBackfillTitle')}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors">
-                            <FileText size={15} /> {t('expDescriptions')}
-                        </button>
-                    )}
                     {/* Выделение нескольких расходов для массового переноса */}
                     <button onClick={() => selectMode ? exitSelectMode() : setSelectMode(true)}
                         title={t('expSelectMoveTitle')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border transition-colors ${
+                        className={`flex items-center gap-2 h-9 px-3.5 rounded-xl text-sm font-semibold border transition-colors ${
                             selectMode ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
                         <ArrowRightLeft size={15} /> {selectMode ? t('expCancelSelection') : t('expMove')}
                     </button>
                     {onAddExpensesBulk && (
                         <button onClick={() => setBulkAddOpen(true)} title={t('expBulkAddBtnTitle')}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors">
+                            className="flex items-center gap-2 h-9 px-3.5 rounded-xl text-sm font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors">
                             <ClipboardList size={15} /> {t('expBulk')}
                         </button>
                     )}
-                    <button onClick={() => onAddExpense?.()} className="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold bg-rose-500 hover:bg-rose-600 text-white shadow-sm shadow-rose-200 transition-colors">
+                    <button onClick={() => onAddExpense?.()} className="flex items-center gap-2 h-9 px-4 rounded-xl text-sm font-bold bg-rose-500 hover:bg-rose-600 text-white shadow-sm shadow-rose-200 transition-colors">
                         <Plus size={16} /> {t('addExpense2')}
                     </button>
                 </div>
-            </div>
-
-            {/* ── Месяц итогов ── */}
-            <div className="flex items-center gap-2 flex-wrap">
-                <div className="flex items-center bg-white border border-slate-200 rounded-xl shadow-sm">
-                    <button type="button" onClick={() => shiftMonth(-1)} title={t('expMonthBack')}
-                        className="p-2 rounded-l-xl text-slate-500 hover:bg-slate-50"><ChevronLeft size={16} /></button>
-                    <span className="px-3 text-sm font-black text-slate-800 tabular-nums min-w-[140px] text-center">{monthName(viewDate)}</span>
-                    <button type="button" onClick={() => shiftMonth(1)} disabled={isCurMonth} title={t('expMonthForward')}
-                        className="p-2 rounded-r-xl text-slate-500 hover:bg-slate-50 disabled:opacity-30"><ChevronRight size={16} /></button>
-                </div>
-                {!isCurMonth && (
-                    <button type="button" onClick={() => setViewYm({ y: now.getFullYear(), m: now.getMonth() })}
-                        className="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-500 hover:border-slate-300">{t('thisMonth')}</button>
-                )}
             </div>
 
             {/* ── KPI row (модерн) ── */}
@@ -1535,10 +1530,6 @@ function ExpensesView({
                         <button onClick={exitSelectMode} className="p-2.5 rounded-xl text-slate-400 hover:bg-slate-100"><X size={18} /></button>
                     </div>
                 </div>
-            )}
-            {sortOpen && (
-                <ExpenseSortModal expenses={filteredExpenses} users={usersList} staffOptions={cashierList}
-                    categories={allCatNames} onApply={applySort} onClose={closeSort} notify={notify} />
             )}
             {/* ── Массовое добавление расходов одним числом ── */}
             {bulkAddOpen && (

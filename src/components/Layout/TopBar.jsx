@@ -3,10 +3,12 @@ import { Wifi, WifiOff, Search, Minus, Square, X } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
 import { APP_VERSION } from '../../constants/config';
 import HostelSegmented from './HostelSegmented';
+import shaleWordGreen from '../Chalet/assets/shale-wordmark-green.png';
+import shaleWordCream from '../Chalet/assets/shale-wordmark-cream.png';
 
 const TopBar = ({ isOnline, onOpenSearch, lang,
     selectedHostelFilter, hostels, availableHostels, setSelectedHostelFilter,
-    hasUpdate = false, updateDownloaded = false }) => {
+    hasUpdate = false, updateDownloaded = false, chaletMode = false }) => {
     const t = (k) => TRANSLATIONS[lang]?.[k] ?? k;
     const btnBase = { transition: 'all 0.15s', cursor: 'pointer' };
 
@@ -26,10 +28,16 @@ const TopBar = ({ isOnline, onOpenSearch, lang,
                 <div className="flex items-center gap-3 min-w-0">
                     {/* Logo mark */}
                     <div className="shrink-0 flex items-center gap-2" style={{WebkitAppRegion:'no-drag'}}>
-                        <div className="w-7 h-7 rounded-lg overflow-hidden shrink-0">
-                            <img src="https://hostella.uz/logo.png" alt="H" className="w-full h-full object-cover"/>
-                        </div>
-                        <span className="text-sm font-black text-white tracking-tight">Hostella</span>
+                        {/* В шале — надпись SHALEUZ с сайта шале (владелец 05.12.2026): зелёная в светлой теме, кремовая в тёмной */}
+                        {chaletMode ? <>
+                            <img src={shaleWordGreen} alt="SHALEUZ" className="tb-shale-g h-[22px] w-auto shrink-0"/>
+                            <img src={shaleWordCream} alt="" className="tb-shale-c h-[22px] w-auto shrink-0"/>
+                        </> : <>
+                            <div className="w-7 h-7 rounded-lg overflow-hidden shrink-0">
+                                <img src="https://hostella.uz/logo.png" alt="H" className="w-full h-full object-cover"/>
+                            </div>
+                            <span className="text-sm font-black text-white tracking-tight">Hostella</span>
+                        </>}
                     </div>
                     <div className="w-px h-5 shrink-0" style={{background:'currentColor', color:'var(--nav-muted)', opacity:0.3}}/>
                     <div className="flex items-center justify-center shrink-0" style={{WebkitAppRegion:'no-drag'}} title={isOnline ? t('online') : t('offline')}>

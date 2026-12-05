@@ -366,26 +366,26 @@ const Navigation = ({
             )}
 
             {/* ── Кнопки действий кассира — новый вид (владелец 05.12.2026: «полностью переделай под новый вид»):
-                 три плитки одного размера: «Заселить» — зелёная заливка, «Расход» и «Смена» — мягкая красная
-                 и жёлтая обводка (немного цвета, без яркого светофора).
+                 три плитки одного размера, значок в рамке как в меню (те же значки, что у разделов «Расходы» и «Смены»):
+                 «Заселить» — зелёная заливка, «Расход» — жёлтое стекло, «Смена» — красное (владелец 05.12.2026).
                  Стили — .nav-acts / .nav-act в liquid-glass.css. ── */}
             {canPerformActions && (
                 <div className={`nav-acts ${isHoriz ? 'is-horiz' : isWide ? 'is-wide' : 'is-compact'}`}>
                     {canCheckin && (
                         <button ref={checkinBtnRef} onClick={handleCheckinToggle} aria-expanded={checkinOpen}
                             className={`nav-act is-primary ${checkinOpen ? 'is-open' : ''}`} title={t('checkin')}>
-                            <UserPlus size={17} strokeWidth={2.1}/>
-                            {(isHoriz || isWide) && <span>{t('checkin')}</span>}
+                            <span className="nav-act-ico"><UserPlus size={18} strokeWidth={2}/></span>
+                            {isHoriz && <span>{t('checkin')}</span>}
                         </button>
                     )}
                     <button onClick={onOpenExpense} className="nav-act is-expense" title={t('expense')}>
-                        <Wallet size={17} strokeWidth={2.1}/>
-                        {(isHoriz || isWide) && <span>{t('expense')}</span>}
+                        <span className="nav-act-ico"><Receipt size={18} strokeWidth={2}/></span>
+                        {isHoriz && <span>{t('expense')}</span>}
                     </button>
                     {canCheckin && (
                         <button onClick={onOpenShift} className="nav-act is-shift" title={t('shift')}>
-                            <Power size={17} strokeWidth={2.1}/>
-                            {(isHoriz || isWide) && <span>{t('shift')}</span>}
+                            <span className="nav-act-ico"><CalendarClock size={18} strokeWidth={2}/></span>
+                            {isHoriz && <span>{t('shift')}</span>}
                         </button>
                     )}
                     {checkinOpen && ReactDOM.createPortal(

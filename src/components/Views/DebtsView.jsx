@@ -320,7 +320,7 @@ const DebtsView = ({ guests, users, lang = 'ru', onPayDebt, currentUser, onAdmin
                             <div key={item.id} className={`bg-white rounded-2xl border shadow-sm transition-all overflow-hidden group ${isExpanded ? 'border-teal-300 ring-2 ring-teal-100' : 'border-slate-200 hover:border-slate-300 hover:shadow-md'}`}>
                                 <div className="p-4 flex flex-col md:flex-row items-center gap-4">
                                     <div className="flex-1 w-full flex items-center gap-4 cursor-pointer" onClick={() => toggleDetails(item.id)}>
-                                        <div className="w-12 h-12 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center text-lg font-bold shrink-0">
+                                        <div className={`min-w-12 h-12 px-2 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center font-bold shrink-0 whitespace-nowrap ${String(item.roomNumber ?? '').length > 3 ? 'text-xs' : 'text-lg'}`}>
                                             {item.records.length > 1 ? <Users size={20}/> : item.roomNumber}
                                         </div>
                                         <div className="min-w-0">

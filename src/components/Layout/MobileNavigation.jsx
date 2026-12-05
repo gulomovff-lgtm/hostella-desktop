@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-    LayoutDashboard, BedDouble, Globe, Wallet, UserCog, Tag, Settings, LogOut, MoreHorizontal, UserPlus, X,
+    LayoutDashboard, BedDouble, Globe, UserCog, Tag, Settings, LogOut, MoreHorizontal, UserPlus, X,
     Building2, Users2, FileText, Lock, Merge, ShoppingBag, Activity, Sun, Moon, CalendarDays, Coins, BookUser,
     Trees, Contact, Landmark, ListChecks, FileBarChart, Receipt, LineChart, PenLine, BadgePercent,
     CalendarClock, Send, Gift, ScrollText, Bug,
@@ -179,7 +179,7 @@ const MobileNavigation = ({
                     <div className="mm-sec">
                         <div className="mm-sec-title">{t('quickActions')}</div>
                         <button onClick={() => { setDrawerOpen(false); onOpenExpense?.(); }} className="mm-btn w-full">
-                            <Wallet size={16}/> {t('addExpense2')}
+                            <Receipt size={16}/> {t('addExpense2')}
                         </button>
                     </div>
                 )}
@@ -202,8 +202,8 @@ const MobileNavigation = ({
                             ))}
                         </div>
                         <div className="grid grid-cols-2 gap-2 mt-2">
-                            <button onClick={() => { setDrawerOpen(false); onOpenExpense?.(); }} className="mm-btn"><Wallet size={15}/> {t('expense')}</button>
-                            <button onClick={() => { setDrawerOpen(false); onOpenShiftClosing?.(); }} className="mm-btn"><Lock size={15}/> {t('shift')}</button>
+                            <button onClick={() => { setDrawerOpen(false); onOpenExpense?.(); }} className="mm-btn is-expense"><Receipt size={15}/> {t('expense')}</button>
+                            <button onClick={() => { setDrawerOpen(false); onOpenShiftClosing?.(); }} className="mm-btn is-shift"><CalendarClock size={15}/> {t('shift')}</button>
                         </div>
                         {!hiddenItems.includes('act:sheet') && (
                             <button onClick={() => { setDrawerOpen(false); onOpenGroupReceipt?.(); }} className="mm-btn w-full mt-2">

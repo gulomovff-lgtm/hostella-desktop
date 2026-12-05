@@ -36,7 +36,7 @@ export function buildExpenseComment(expense) {
 
 export function useExpenseActions({
   currentUser, selectedHostelFilter,
-  expenses, usersList, lang,
+  lang,
   clients = [],
   setExpenseModal, setUndoStack,
   showNotification,
@@ -235,110 +235,6 @@ export function useExpenseActions({
     }
   };
 
-  const downloadExpensesCSV = async () => {
-    // Библиотека Excel весит около 1 МБ: грузим её только при выгрузке, а не при запуске
-    const XLSX = await import('xlsx');
-    const filtered = currentUser?.role === 'super'
-      ? expenses
-      : expenses.filter(e => e.hostelId === (currentUser?.role === 'admin' ? selectedHostelFilter : currentUser?.hostelId));
-
-    const reportDate = new Date().toISOString().split('T')[0];
-    const hostelKey = currentUser?.role === 'super' ? 'all' : (currentUser?.role === 'admin' ? selectedHostelFilter : currentUser?.hostelId);
-    // «Хостел №1» → «Хостел1», «Шале» → «Шале»
-    const hostelSlug = HOSTEL_INFO[hostelKey] ? HOSTEL_INFO[hostelKey].name.replace(/[\s№]/g, '') : 'Все';
-
-    // ─── Данные по расходам ───────────────────────────────────────────────
-    const rows = filtered.map(e => {
-      const d = new Date(e.date);
-      return {
-        'Дата':        d.toLocaleDateString('ru-RU'),
-        'Время':       d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-        'Хостел':      HOSTELS[e.hostelId]?.name || e.hostelId || '—',
-        'Категория':   e.category || '—',
-        'Сумма (сум)': Number(e.amount) || 0,
-        'Кассир':      usersList.find(u => u.id === e.staffId || u.login === e.staffId)?.name || e.staffId || '—',
-        'Комментарий': e.comment || '',
-      };
-    }).sort((a, b) => a['Дата'].localeCompare(b['Дата']));
-
-    const totalAmount = rows.reduce((s, r) => s + r['Сумма (сум)'], 0);
-
-    // Строка итого
-    rows.push({
-      'Дата':        'ИТОГО',
-      'Время':       '',
-      'Хостел':      '',
-      'Категория':   '',
-      'Сумма (сум)': totalAmount,
-      'Кассир':      '',
-      'Комментарий': '',
-    });
-
-    // ─── Сводка по категориям ─────────────────────────────────────────────
-    const byCategory = {};
-    filtered.forEach(e => {
-      const cat = e.category || 'Другое';
-      byCategory[cat] = (byCategory[cat] || 0) + (Number(e.amount) || 0);
-    });
-    const summaryRows = Object.entries(byCategory)
-      .sort((a, b) => b[1] - a[1])
-      .map(([cat, sum]) => ({
-        'Категория':           cat,
-        'Сумма (сум)':         sum,
-        'Доля (%)': totalAmount > 0 ? +((sum / totalAmount) * 100).toFixed(1) : 0,
-      }));
-    summaryRows.push({ 'Категория': 'ИТОГО', 'Сумма (сум)': totalAmount, 'Доля (%)': 100 });
-
-    // ─── Сводка по хостелам ───────────────────────────────────────────────
-    const byHostel = {};
-    filtered.forEach(e => {
-      const h = HOSTELS[e.hostelId]?.name || e.hostelId || '—';
-      byHostel[h] = (byHostel[h] || 0) + (Number(e.amount) || 0);
-    });
-    const hostelRows = Object.entries(byHostel)
-      .sort((a, b) => b[1] - a[1])
-      .map(([h, sum]) => ({
-        'Хостел':      h,
-        'Сумма (сум)': sum,
-        'Доля (%)': totalAmount > 0 ? +((sum / totalAmount) * 100).toFixed(1) : 0,
-      }));
-    hostelRows.push({ 'Хостел': 'ИТОГО', 'Сумма (сум)': totalAmount, 'Доля (%)': 100 });
-
-    // ─── Создание книги ───────────────────────────────────────────────────
-    const wb = XLSX.utils.book_new();
-
-    // Лист 1: Все расходы
-    const ws1 = XLSX.utils.json_to_sheet(rows);
-    ws1['!cols'] = [
-      { wch: 12 }, // Дата
-      { wch: 7  }, // Время
-      { wch: 16 }, // Хостел
-      { wch: 18 }, // Категория
-      { wch: 16 }, // Сумма
-      { wch: 18 }, // Кассир
-      { wch: 35 }, // Комментарий
-    ];
-    ws1['!freeze'] = { xSplit: 0, ySplit: 1 };
-    ws1['!autofilter'] = { ref: ws1['!ref'] };
-    XLSX.utils.book_append_sheet(wb, ws1, 'Расходы');
-
-    // Лист 2: По категориям
-    const ws2 = XLSX.utils.json_to_sheet(summaryRows);
-    ws2['!cols'] = [{ wch: 22 }, { wch: 16 }, { wch: 12 }];
-    ws2['!freeze'] = { xSplit: 0, ySplit: 1 };
-    ws2['!autofilter'] = { ref: ws2['!ref'] };
-    XLSX.utils.book_append_sheet(wb, ws2, 'По категориям');
-
-    // Лист 3: По хостелам
-    const ws3 = XLSX.utils.json_to_sheet(hostelRows);
-    ws3['!cols'] = [{ wch: 20 }, { wch: 16 }, { wch: 12 }];
-    ws3['!freeze'] = { xSplit: 0, ySplit: 1 };
-    ws3['!autofilter'] = { ref: ws3['!ref'] };
-    XLSX.utils.book_append_sheet(wb, ws3, 'По хостелам');
-
-    XLSX.writeFile(wb, `Расходы_${hostelSlug}_${reportDate}.xlsx`);
-  };
-
   const handleCashToTerminal = async (amount, comment = '', dateOverride = null, receipt = null) => {
     try {
       const hostelId = (currentUser.role === 'admin' || currentUser.role === 'super')
@@ -372,41 +268,6 @@ export function useExpenseActions({
   };
 
   /** Обновляет comment у расходов текущего месяца по новой логике */
-  const handleBackfillComments = async () => {
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-    const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString();
-
-    const toUpdate = expenses.filter(e =>
-      e.date >= monthStart && e.date < monthEnd && e.category !== 'Возврат'
-    );
-
-    if (toUpdate.length === 0) {
-      showNotification(t('exaNoRecordsToUpdate'), 'info');
-      return;
-    }
-
-    let updated = 0;
-    for (const e of toUpdate) {
-      const newComment = buildExpenseComment(e);
-      if (newComment !== (e.comment || '').trim()) {
-        try {
-          await updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'expenses', e.id), { ...changeStamp(), comment: newComment });
-          updated++;
-        } catch (_) { /* skip */ }
-      }
-    }
-    showNotification(t('exaUpdatedOf').replace('{n}', updated).replace('{total}', toUpdate.length), 'success');
-  };
-
-  /**
-   * Ручная оплата от имени супера: добавить или исправить запись кассы за любой
-   * день, любому кассиру и проживающему. Запись — в формате обычной оплаты из
-   * карточки гостя (решение владельца: «как обычный платёж», без пометок),
-   * поэтому отчёт и смена кассира видят её как принятую на кассе.
-   * Добавленная запись деньги гостя не меняет (reportOnly, см. utils/paymentEdit.js);
-   * исправление обычной оплаты кассы — меняет, одной транзакцией с записью.
-   */
   const handleSuperSavePayment = async (input = {}) => {
     if (currentUser?.role !== 'super') { showNotification(t('spOnlySuper'), 'error'); return false; }
     const bad = validatePaymentInput(input);
@@ -483,5 +344,5 @@ export function useExpenseActions({
     }
   };
 
-  return { handleAddExpense, handleAddExpensesBulk, handleDeletePayment, downloadExpensesCSV, handleCashToTerminal, handleEditExpenseCategory, handleBackfillComments, handleUpdateExpense, handleSuperSavePayment };
+  return { handleAddExpense, handleAddExpensesBulk, handleDeletePayment, handleCashToTerminal, handleEditExpenseCategory, handleUpdateExpense, handleSuperSavePayment };
 }

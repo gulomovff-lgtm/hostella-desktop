@@ -24,15 +24,15 @@ html.lg {
     linear-gradient(180deg, #ecf1ed 0%, #e2e9e4 100%);
   --lg-ink: #1f2220;
   --lg-muted: #6e6f69;
-  --lg-solid: #fbfbfa;
-  --lg-tint-top: rgba(255, 255, 255, 0.66);
-  --lg-tint-bottom: rgba(255, 255, 255, 0.42);
+  --lg-solid: #f2f6f3;
+  --lg-tint-top: rgba(246, 250, 247, 0.62);
+  --lg-tint-bottom: rgba(236, 244, 239, 0.4);
   --lg-rim-top: rgba(255, 255, 255, 0.9);
   --lg-rim-hairline: rgba(255, 255, 255, 0.3);
   --lg-rim-bottom: rgba(255, 255, 255, 0.15);
   --lg-border: rgba(30, 32, 28, 0.13);
   --lg-drop: 0 1px 2px rgba(30, 32, 28, 0.06), 0 8px 20px -10px rgba(30, 32, 28, 0.16);
-  --lg-bar: rgba(255, 255, 255, 0.7);
+  --lg-bar: rgba(242, 247, 244, 0.74);
   --lg-hover: rgba(30, 32, 28, 0.05);
   --lg-track: rgba(30, 32, 28, 0.06);
   --lg-sel-top: rgba(255, 255, 255, 0.95);
@@ -42,7 +42,7 @@ html.lg {
   --lg-sel-drop: rgba(30, 32, 28, 0.1);
   --lg-sel-rim: rgba(255, 255, 255, 0.6);
   --lg-accent: #c2560c;
-  --lg-nav-popup: rgba(251, 251, 250, 0.97);
+  --lg-nav-popup: rgba(242, 247, 244, 0.97);
   --lg-scrim: rgba(14, 24, 28, 0.36);
   --lg-modal-drop: 0 16px 40px -18px rgba(30, 32, 28, 0.3), 0 2px 6px rgba(30, 32, 28, 0.05);
 }
@@ -367,7 +367,7 @@ html.lg svg.lucide { stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: 
    стеклянный, сделай оптимизированное стекло с матом, так же меню в мобильном и вкладка „Ещё“»).
    Плотная подложка 86 % — текст читается над чем угодно — и размытие 16 px. Размытие только у этих
    панелей (они маленькие и появляются ненадолго) и у шапки; карточки и окна — без него. ── */
-html.lg { --lg-menu: rgba(255, 255, 255, 0.86); --lg-pop-shadow: 0 16px 40px -18px rgba(30, 32, 28, 0.24), 0 2px 6px rgba(30, 32, 28, 0.05); }
+html.lg { --lg-menu: rgba(243, 248, 245, 0.88); --lg-pop-shadow: 0 16px 40px -18px rgba(30, 32, 28, 0.24), 0 2px 6px rgba(30, 32, 28, 0.05); }
 html.lg[data-theme='dark'] { --lg-menu: rgba(34, 50, 58, 0.84); --lg-pop-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.65); }
 html.lg .lg-glass.lg-pop, html.lg .lg-glass.lg-mob {
   background: var(--lg-menu) !important;
@@ -421,7 +421,7 @@ html.lg .lg-top .tb-win:hover { box-shadow: inset 0 0 0 1px var(--lg-outline); }
 html.lg .lg-top .tb-ver { border: 1px solid var(--lg-outline); }
 
 /* Шторка «Ещё» — прозрачнее (владелец 05.12.2026: «у меню ещё сделай более прозрачность») */
-html.lg { --lg-sheet: rgba(255, 255, 255, 0.74); }
+html.lg { --lg-sheet: rgba(242, 247, 244, 0.78); }
 html.lg[data-theme='dark'] { --lg-sheet: rgba(34, 50, 58, 0.8); }
 html.lg .lg-glass.lg-pop.lg-sheet { background: var(--lg-sheet) !important;
   backdrop-filter: blur(18px) saturate(160%) !important; -webkit-backdrop-filter: blur(18px) saturate(160%) !important; }
@@ -623,7 +623,7 @@ html[data-theme="dark"] .tg-ico { color: #9fd3d0; }
 .nav-acts { display: flex; gap: 8px; padding: 10px; flex-shrink: 0; border-top: 1px solid var(--lg-border); }
 .nav-acts.is-compact { flex-direction: column; }
 .nav-acts.is-horiz { align-items: center; padding: 0 14px; border-top: none; border-left: 1px solid var(--lg-border); height: 100%; }
-.nav-act { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 9px 4px 8px; border-radius: 14px; border: none; cursor: pointer;
+.nav-act { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 8px 4px 7px; border-radius: 14px; border: none; cursor: pointer;
   color: var(--lg-ink); background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)); box-shadow: inset 0 0 0 1px var(--lg-border), 0 1px 2px rgba(0,0,0,.04);
   transition: background-color .15s, box-shadow .15s, transform .1s; }
 .nav-act svg { color: var(--lg-sel-icon); }
@@ -635,16 +635,27 @@ html[data-theme="dark"] .tg-ico { color: #9fd3d0; }
 .nav-act.is-primary:hover { background: linear-gradient(180deg, #46949a, #2f7378 55%, #276064); }
 .nav-act.is-primary.is-open { box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), 0 6px 14px -8px rgba(26,60,64,.6); }
 .nav-acts.is-compact .nav-act { padding: 10px 0; }
-/* Расход и Смена — мягкая цветная обводка (владелец 05.12.2026: «чуть-чуть цвета, не такой сильный светофор») */
-.nav-act.is-expense { color: #b4483f; box-shadow: inset 0 0 0 1.5px rgba(204,70,70,.38); }
-.nav-act.is-expense svg { color: #c2524a; }
-.nav-act.is-expense:hover { background: rgba(204,70,70,.06); box-shadow: inset 0 0 0 1.5px rgba(204,70,70,.55); }
-.nav-act.is-shift { color: #9a6a12; box-shadow: inset 0 0 0 1.5px rgba(214,160,40,.45); }
-.nav-act.is-shift svg { color: #b07a14; }
-.nav-act.is-shift:hover { background: rgba(214,160,40,.07); box-shadow: inset 0 0 0 1.5px rgba(214,160,40,.65); }
-html[data-theme="dark"] .nav-act.is-expense, html[data-theme="dark"] .nav-act.is-expense svg { color: #f0a29b; }
-html[data-theme="dark"] .nav-act.is-shift, html[data-theme="dark"] .nav-act.is-shift svg { color: #f1c86a; }
-.nav-acts.is-horiz .nav-act { flex: 0 0 auto; width: 76px; height: 42px; padding: 3px 6px; }
+/* Кнопки кассира (владелец 05.12.2026): плитка со значком в рамке, как в меню; «Заселить» — зелёная заливка,
+   «Расход» — жёлтое стекло, «Смена» — красное. Значки те же, что у разделов «Расходы» и «Смены». */
+.nav-act-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; flex-shrink: 0;
+  background: rgba(47,122,128,.09); box-shadow: inset 0 0 0 1px rgba(47,122,128,.16); }
+.nav-act.is-primary .nav-act-ico { background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
+.nav-act.is-expense { color: #7d5b0c; background: linear-gradient(180deg, rgba(255,246,214,.9), rgba(250,234,186,.62)); box-shadow: inset 0 0 0 1px rgba(214,170,50,.42), inset 0 1px 0 rgba(255,255,255,.7); }
+.nav-act.is-expense svg { color: #9a6c0a; }
+.nav-act.is-expense .nav-act-ico { background: rgba(214,170,50,.18); box-shadow: inset 0 0 0 1px rgba(214,170,50,.34); }
+.nav-act.is-expense:hover { background: linear-gradient(180deg, rgba(255,242,200,.98), rgba(248,228,170,.8)); box-shadow: inset 0 0 0 1px rgba(214,170,50,.6); }
+.nav-act.is-shift { color: #9b3a33; background: linear-gradient(180deg, rgba(253,236,233,.92), rgba(248,216,211,.62)); box-shadow: inset 0 0 0 1px rgba(204,70,70,.32), inset 0 1px 0 rgba(255,255,255,.7); }
+.nav-act.is-shift svg { color: #b4483f; }
+.nav-act.is-shift .nav-act-ico { background: rgba(204,70,70,.12); box-shadow: inset 0 0 0 1px rgba(204,70,70,.26); }
+.nav-act.is-shift:hover { background: linear-gradient(180deg, rgba(252,228,224,.98), rgba(246,206,200,.82)); box-shadow: inset 0 0 0 1px rgba(204,70,70,.5); }
+html[data-theme="dark"] .nav-act-ico { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+html[data-theme="dark"] .nav-act.is-expense { color: #f1d48a; background: linear-gradient(180deg, rgba(214,170,50,.2), rgba(214,170,50,.1)); box-shadow: inset 0 0 0 1px rgba(214,170,50,.36); }
+html[data-theme="dark"] .nav-act.is-expense svg { color: #f1d48a; }
+html[data-theme="dark"] .nav-act.is-shift { color: #f2aaa3; background: linear-gradient(180deg, rgba(204,70,70,.2), rgba(204,70,70,.1)); box-shadow: inset 0 0 0 1px rgba(204,70,70,.36); }
+html[data-theme="dark"] .nav-act.is-shift svg { color: #f2aaa3; }
+.nav-acts.is-horiz .nav-act { flex-direction: row; gap: 6px; }
+.nav-acts.is-horiz .nav-act-ico { width: 24px; height: 24px; border-radius: 8px; }
+.nav-acts.is-horiz .nav-act { flex: 0 0 auto; width: auto; min-width: 76px; height: 42px; padding: 3px 10px; }
 .nav-pop { width: 220px; padding: 6px; border-radius: 16px; }
 .nav-pop { max-height: min(70vh, 460px); overflow-y: auto; }
 .nav-pop-title { padding: 6px 10px 4px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--lg-muted, #64748b); }
@@ -701,3 +712,25 @@ html.lg[data-theme="dark"] .dash-income .dash-val { color: #9fe0cf !important; }
 html[data-theme="dark"] .undo-fab { color: #f3d68a; background: linear-gradient(160deg, rgba(214,170,50,.24), rgba(214,170,50,.12)); border-color: rgba(214,170,50,.4);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 8px 22px -10px rgba(0,0,0,.6); }
 html[data-theme="dark"] .undo-fab .undo-n { background: rgba(214,170,50,.25); color: #f3d68a; }
+
+/* Надпись SHALEUZ в шапке: в светлой теме зелёная, в тёмной кремовая (как на сайте шале) */
+.tb-shale-c { display: none; }
+html[data-theme="dark"] .tb-shale-g { display: none; }
+html[data-theme="dark"] .tb-shale-c { display: block; }
+
+/* «Слишком белое режет глаза» (владелец 05.12.2026): окна со встроенным белым фоном
+   (расход, закрытие смены и др.) — тот же зеленоватый тон, что у остальных окон. Поля ввода не трогаем. */
+html.lg:not([data-theme='dark']) .fixed.inset-0 :is(div, form, section, header, footer)[style*='background: rgb(255, 255, 255)'] { background: var(--lg-solid) !important; }
+html.lg:not([data-theme='dark']) .fixed.inset-0 .bg-white:is(div, form, section, header, footer):not(.rounded-lg, .rounded-md, .rounded-full) { background-color: var(--lg-solid) !important; }
+/* Телефон: те же цвета у «Расход» и «Смена» в шторке «Ещё» */
+.mm-btn.is-expense { color: #7d5b0c !important; background: linear-gradient(180deg, rgba(255,246,214,.9), rgba(250,234,186,.62)) !important; box-shadow: inset 0 0 0 1px rgba(214,170,50,.42) !important; }
+.mm-btn.is-shift { color: #9b3a33 !important; background: linear-gradient(180deg, rgba(253,236,233,.92), rgba(248,216,211,.62)) !important; box-shadow: inset 0 0 0 1px rgba(204,70,70,.32) !important; }
+html[data-theme="dark"] .mm-btn.is-expense { color: #f1d48a !important; background: rgba(214,170,50,.16) !important; }
+html[data-theme="dark"] .mm-btn.is-shift { color: #f2aaa3 !important; background: rgba(204,70,70,.16) !important; }
+
+/* Кнопки кассира в широком меню — один низкий ряд, только значки (владелец 05.12.2026: «такую большую
+   кнопку не надо… скомпануй всё в один ряд», «не нужно писать названия, можно просто значки»).
+   Подпись — во всплывающей подсказке (title). Цвета те же: заливка / жёлтое / красное стекло. */
+.nav-acts.is-wide { gap: 6px; padding: 8px 10px; }
+.nav-acts.is-wide .nav-act { flex: 1 1 0; height: 36px; padding: 0; border-radius: 11px; }
+.nav-acts.is-wide .nav-act-ico { width: auto; height: auto; background: none !important; box-shadow: none !important; border-radius: 0; }

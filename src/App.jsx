@@ -1402,9 +1402,9 @@ function App() {
     return () => { clearTimeout(t); clearInterval(iv); window.removeEventListener('hostella:kadastr-sync', onNow); };
   }, [currentUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { handleAddExpense, handleAddExpensesBulk, handleDeletePayment, downloadExpensesCSV, handleCashToTerminal, handleEditExpenseCategory, handleUpdateExpense, handleSuperSavePayment } = useExpenseActions({
+  const { handleAddExpense, handleAddExpensesBulk, handleDeletePayment, handleCashToTerminal, handleEditExpenseCategory, handleUpdateExpense, handleSuperSavePayment } = useExpenseActions({
     currentUser, selectedHostelFilter,
-    expenses, usersList, lang,
+    lang,
     clients,
     setExpenseModal, setUndoStack,
     showNotification, isOnline,
@@ -2514,6 +2514,7 @@ return (
             setSelectedHostelFilter={setSelectedHostelFilter}
             hasUpdate={hasUpdate}
             updateDownloaded={updateDownloaded}
+            chaletMode={chaletMode}
         />
 
         <MobileNavigation
@@ -2950,7 +2951,6 @@ return (
                         expSearch={expSearch}
                         setExpSearch={setExpSearch}
                         usersList={usersList}
-                        onDownloadCSV={downloadExpensesCSV}
                         onAddExpense={(cat) => { setExpenseModalCategory(cat || ''); setExpenseModal(true); }}
                         onEditExpenseCategory={handleEditExpenseCategory}
                         onDeleteExpense={(id, rec) => handleDeletePayment(id, 'expense', rec)}
