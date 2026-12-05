@@ -1,46 +1,74 @@
 import React, { useMemo } from 'react';
 import ReactDOM from 'react-dom';
 import {
-    LayoutDashboard, BedDouble, Calendar, FileText, AlertCircle,
-    CheckSquare, Wallet, Users, UserCog, Clock, Lock, LogOut,
-    UserPlus, Power, Globe, BellRing, Tag, ClipboardList,
-    Settings, Users2, Building2, ClipboardCheck, BarChart3, Monitor, History, Home,
-    Eye, EyeOff, GripVertical, PanelLeft, PanelRight, PanelTop, PanelBottom,
-    SlidersHorizontal, RotateCcw, FolderOpen, Folder, ChevronDown, ChevronRight,
-    FolderPlus, FolderMinus, Pencil, Check, ShieldCheck, Sun, Moon, Merge, ShoppingBag, Activity, AlertOctagon } from 'lucide-react';
+    LayoutDashboard, BedDouble, FileText, Wallet, UserCog, UserPlus, Power, Globe, Tag, Settings, Users2,
+    Building2, Monitor, History, Eye, EyeOff, PanelLeft, PanelLeftClose, PanelLeftOpen, PanelRight, PanelTop,
+    PanelBottom, SlidersHorizontal, RotateCcw, Sun, Moon, Merge, ShoppingBag, Activity, ChevronsUpDown,
+    CalendarDays, Coins, BookUser, Trees, Contact, Landmark, ListChecks, FileBarChart, Receipt, LineChart,
+    PenLine, BadgePercent, CalendarClock, Send, Gift, ScrollText, Bug, MonitorSmartphone,
+} from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
-import { DEFAULT_FOLDERS, DEFAULT_CASHIER_FOLDERS, DEFAULT_CASHIER_ORDER } from '../../hooks/useNavPrefs';
+import ProfileCard, { Avatar } from './ProfileCard';
+
+/**
+ * Можно ли этому человеку открыть раздел (ссылка, восстановление места после перезагрузки) —
+ * те же правила, что у меню: adminOnly / superOnly / permKey и скрытые у филиала разделы.
+ */
+export const canOpenTab = (currentUser, tabId, hiddenItems = []) => {
+    if (!currentUser || !tabId || hiddenItems.includes(tabId)) return false;
+    const item = ALL_NAV_ITEMS((k) => k).find(i => i.id === tabId);
+    if (!item) return false;
+    const isAdmin = currentUser.role === 'admin' || currentUser.role === 'super';
+    if (item.superOnly) return currentUser.role === 'super';
+    if (item.adminOnly) {
+        if (isAdmin) return item.permKey ? currentUser.permissions?.[item.permKey] !== false : true;
+        return item.permKey ? currentUser.permissions?.[item.permKey] === true : false;
+    }
+    return item.permKey ? currentUser.permissions?.[item.permKey] !== false : true;
+};
 
 // ─── Flat items list ──────────────────────────────────────────────────────────
 const ALL_NAV_ITEMS = (t, pendingBookingsCount, pendingTasksCount, registrationsAlertCount) => [
     { id: 'dashboard',      icon: LayoutDashboard, label: t('dashboard'),       adminOnly: true, permKey: 'viewStats'    },
     { id: 'rooms',          icon: BedDouble,        label: t('rooms')                                                    },
-    { id: 'calendar',       icon: Calendar,          label: t('calendar')                                                 },
-    { id: 'debts',          icon: AlertCircle,       label: t('debts'),          permKey: 'viewDebts'                    },
-    { id: 'clients',        icon: Users,             label: t('clients'),        permKey: 'viewClients'                  },
+    { id: 'calendar',       icon: CalendarDays,          label: t('calendar')                                                 },
+    { id: 'debts',          icon: Coins,       label: t('debts'),          permKey: 'viewDebts'                    },
+    { id: 'clients',        icon: BookUser,             label: t('clients'),        permKey: 'viewClients'                  },
+    { id: 'chaletguests',   icon: Trees,             label: t('cgvNav')                                                   },
     { id: 'clientdupes',    icon: Merge,             label: t('cdTitle'),        adminOnly: true                        },
     { id: 'bookings',       icon: Globe,             label: t('bookings2'),      badge: pendingBookingsCount, glow: (pendingBookingsCount || 0) > 0, permKey: 'viewBookings' },
-    { id: 'registrations',  icon: ClipboardCheck,    label: t('emehmon'),        badge: registrationsAlertCount, glow: (registrationsAlertCount || 0) > 0, permKey: 'viewRegistrations' },
-    { id: 'cadastre',       icon: Home,              label: t('navCadastre'),    permKey: 'viewCadastre'                 },
-    { id: 'tasks',          icon: CheckSquare,       label: t('tasks'),          badge: pendingTasksCount, permKey: 'viewTasks' },
+    { id: 'registrations',  icon: Contact,    label: t('emehmon'),        badge: registrationsAlertCount, glow: (registrationsAlertCount || 0) > 0, permKey: 'viewRegistrations' },
+    { id: 'cadastre',       icon: Landmark,              label: t('navCadastre'),    permKey: 'viewCadastre'                 },
+    { id: 'tasks',          icon: ListChecks,       label: t('tasks'),          badge: pendingTasksCount, permKey: 'viewTasks' },
     { id: 'shop',           icon: ShoppingBag,       label: t('shNav'),          permKey: 'viewShop'                     },
-    { id: 'reports',        icon: FileText,          label: t('reports'),        adminOnly: true, permKey: 'viewReports' },
+    { id: 'reports',        icon: FileBarChart,          label: t('reports'),        adminOnly: true, permKey: 'viewReports' },
     { id: 'timeline',       icon: Activity,          label: t('ctlNav'),         adminOnly: true                        },
-    { id: 'expenses',       icon: Wallet,            label: t('expenses'),       adminOnly: true, permKey: 'viewExpenses'},
-    { id: 'analytics',      icon: BarChart3,         label: t('analytics'),      adminOnly: true                        },
+    { id: 'expenses',       icon: Receipt,            label: t('expenses'),       adminOnly: true, permKey: 'viewExpenses'},
+    { id: 'analytics',      icon: LineChart,         label: t('analytics'),      adminOnly: true                        },
     { id: 'guesthistory',   icon: History,           label: t('navGuestHistory'),adminOnly: true                        },
-    { id: 'manualstay',     icon: Users,             label: t('navManualStay'),  permKey: 'viewManualStay'               },
+    { id: 'manualstay',     icon: PenLine,             label: t('navManualStay'),  permKey: 'viewManualStay'               },
     { id: 'staff',          icon: UserCog,           label: t('staff'),          adminOnly: true                        },
-    { id: 'pricePerms',     icon: ShieldCheck,       label: t('navPriceLowering'),adminOnly: true                       },
-    { id: 'shifts',         icon: Clock,             label: t('shifts'),         adminOnly: true                        },
-    { id: 'telegram',       icon: BellRing,          label: t('telegram2'),      adminOnly: true                        },
+    { id: 'pricePerms',     icon: BadgePercent,       label: t('navPriceLowering'),adminOnly: true                       },
+    { id: 'shifts',         icon: CalendarClock,             label: t('shifts'),         adminOnly: true                        },
+    { id: 'telegram',       icon: Send,          label: t('telegram2'),      adminOnly: true                        },
     { id: 'promos',         icon: Tag,               label: t('promos2'),        adminOnly: true                        },
-    { id: 'referrals',      icon: Users2,            label: t('bonuses'),        permKey: 'viewReferrals'                },
+    { id: 'referrals',      icon: Gift,            label: t('bonuses'),        permKey: 'viewReferrals'                },
     { id: 'hostelconfig',   icon: Settings,          label: t('hostelSettings'), adminOnly: true                        },
-    { id: 'auditlog',       icon: ClipboardList,     label: t('auditHistory'),   adminOnly: true                        },
+    { id: 'auditlog',       icon: ScrollText,     label: t('auditHistory'),   adminOnly: true                        },
     { id: 'sessions',       icon: Monitor,           label: t('sessions2'),      superOnly: true                        },
-    { id: 'errors',         icon: AlertOctagon,      label: t('navErrors'),      superOnly: true                        },
-    { id: 'versions',       icon: ClipboardCheck,    label: t('navClientVersions'),adminOnly: true                      },
+    { id: 'errors',         icon: Bug,      label: t('navErrors'),      superOnly: true                        },
+    { id: 'versions',       icon: MonitorSmartphone,    label: t('navClientVersions'),adminOnly: true                      },
+];
+
+// ─── Категории меню (владелец 05.12.2026: «сделай сам категории, убери папки, дашборд и отчёты
+// всегда первые»). Порядок постоянный; скрытые пункты (navPrefs.hidden) остаются скрытыми. ───
+// Владелец 05.12.2026: первыми — Дашборд и Отчёты; в «Гостях» сперва Номера, Календарь, Долги, E-mehmon.
+const NAV_SECTIONS = [
+    { id: 'top',    labelKey: null,           items: ['dashboard', 'reports'] },
+    { id: 'guests', labelKey: 'navSecGuests', items: ['rooms', 'calendar', 'debts', 'registrations', 'bookings', 'clients', 'chaletguests', 'cadastre', 'manualstay', 'guesthistory', 'clientdupes'] },
+    { id: 'money',  labelKey: 'navSecMoney',  items: ['expenses', 'timeline', 'analytics', 'shop', 'referrals', 'promos', 'pricePerms'] },
+    { id: 'team',   labelKey: 'navSecTeam',   items: ['tasks', 'staff', 'shifts'] },
+    { id: 'system', labelKey: 'navSecSystem', items: ['hostelconfig', 'telegram', 'auditlog', 'versions', 'sessions', 'errors'] },
 ];
 
 const APP_THEMES = [
@@ -54,29 +82,6 @@ const POSITIONS = [
     { id: 'top',    Icon: PanelTop,    labelKey: 'navPosTop'    },
     { id: 'bottom', Icon: PanelBottom, labelKey: 'navPosBottom' },
 ];
-
-const FOLDER_ICONS = [
-    { id: 'folder',    Icon: Folder        },
-    { id: 'beds',      Icon: BedDouble     },
-    { id: 'wallet',    Icon: Wallet        },
-    { id: 'users',     Icon: Users         },
-    { id: 'calendar',  Icon: Calendar      },
-    { id: 'reports',   Icon: FileText      },
-    { id: 'settings',  Icon: Settings      },
-    { id: 'clock',     Icon: Clock         },
-    { id: 'bell',      Icon: BellRing      },
-    { id: 'tag',       Icon: Tag           },
-    { id: 'home',      Icon: Home          },
-    { id: 'clipboard', Icon: ClipboardList },
-    { id: 'usercog',   Icon: UserCog       },
-    { id: 'chart',     Icon: BarChart3     },
-    { id: 'tasks',     Icon: CheckSquare   },
-    { id: 'globe',     Icon: Globe         },
-];
-
-const Grip = () => (
-    <GripVertical size={14} style={{ color: 'rgba(158,205,208,0.35)', flexShrink: 0 }}/>
-);
 
 // ─── Component ────────────────────────────────────────────────────────────────
 const Navigation = ({
@@ -95,55 +100,20 @@ const Navigation = ({
 
     const position = navPrefs?.position ?? 'left';
     const isHoriz  = position === 'top' || position === 'bottom';
-    const navStyle = navPrefs?.navStyle ?? 'compact';
+    const navStyle = navPrefs?.navMenu ?? 'wide';
     const isWide   = !isHoriz && navStyle === 'wide';
 
-    // ── State ──
+    // ── State ── // стекло бокового меню (styles/liquid-glass.css)
     const [profileOpen,   setProfileOpen]   = React.useState(false);
     const [profilePos,    setProfilePos]    = React.useState({});
     const [checkinOpen,   setCheckinOpen]   = React.useState(false);
     const [checkinPos,    setCheckinPos]    = React.useState({});
     const [customizeOpen, setCustomizeOpen] = React.useState(false);
-    const [dragId,          setDragId]          = React.useState(null);  // item id being dragged in folder
-    const [dragOverId,      setDragOverId]      = React.useState(null);  // item id or 'folder:fid'
-    const [dragNavEntry,    setDragNavEntry]    = React.useState(null);  // 'folder:fid' or 'item:id' outer list
-    const [dragOverNavEntry,setDragOverNavEntry]= React.useState(null); // outer list hover target
-    const [editFolderId,  setEditFolderId]  = React.useState(null);
-    const [editFolderName, setEditFolderName] = React.useState('');
-    const [iconPickerFolderId, setIconPickerFolderId] = React.useState(null);
 
     const profileBtnRef  = React.useRef(null);
     const profileRef     = React.useRef(null);
     const checkinBtnRef  = React.useRef(null);
     const checkinMenuRef = React.useRef(null);
-    const scrollRef      = React.useRef(null);   // customize modal scroll container
-    const scrollRafRef   = React.useRef(null);   // rAF id for auto-scroll
-
-    // Auto-scroll while dragging near edges of the customize modal list
-    const handleModalDragOver = React.useCallback((e) => {
-        const el = scrollRef.current;
-        if (!el) return;
-        const { top, bottom } = el.getBoundingClientRect();
-        const zone = 60; // px from edge
-        const speed = 8;
-        cancelAnimationFrame(scrollRafRef.current);
-        if (e.clientY < top + zone) {
-            const scroll = () => { el.scrollTop -= speed; scrollRafRef.current = requestAnimationFrame(scroll); };
-            scrollRafRef.current = requestAnimationFrame(scroll);
-        } else if (e.clientY > bottom - zone) {
-            const scroll = () => { el.scrollTop += speed; scrollRafRef.current = requestAnimationFrame(scroll); };
-            scrollRafRef.current = requestAnimationFrame(scroll);
-        }
-    }, []);
-
-    const handleModalDragEnd = React.useCallback(() => {
-        cancelAnimationFrame(scrollRafRef.current);
-    }, []);
-
-    // Цикл автоскролла сам себя перезапускает через requestAnimationFrame. Если модалку
-    // закрыть прямо во время перетаскивания, он остался бы крутиться вечно — гасим при размонтировании.
-    React.useEffect(() => () => cancelAnimationFrame(scrollRafRef.current), []);
-
     React.useEffect(() => {
         const handler = (e) => {
             if (
@@ -178,99 +148,24 @@ const Navigation = ({
 
     const allItems = ALL_NAV_ITEMS(t, pendingBookingsCount, pendingTasksCount, registrationsAlertCount);
     const accessibleItems = allItems.filter(filterItem);
-    const accessibleIds   = new Set(accessibleItems.map(i => i.id));
     const hiddenSet = useMemo(() => new Set(navPrefs?.hidden ?? []), [navPrefs?.hidden]);  
 
-    // ── Folders (use saved or defaults) ──
-    const folders = useMemo(() => {
-        const src = navPrefs?.folders ?? DEFAULT_FOLDERS;
-        return src.map(f => ({ ...f, items: (f.items || []).filter(id => accessibleIds.has(id)) }));
-    }, [navPrefs?.folders, accessibleIds]);  
-
-    const openFolders = navPrefs?.openFolders ?? {};
-
-    const folderItemIds = useMemo(() => new Set(folders.flatMap(f => f.items)), [folders]);
-
-    // Resolved render order for sidebar and customize modal
-    const resolvedNavOrder = React.useMemo(() => {
-        const savedOrder = navPrefs?.navOrder;
-        const folderEntries = folders.map(f => 'folder:' + f.id);
-        // Respect legacy navPrefs.order for standalone items
-        const legacyOrder = navPrefs?.order ?? [];
-        const standaloneArr = accessibleItems.filter(i => !folderItemIds.has(i.id) && i.id !== 'dashboard');
-        const standaloneEntries = [
-            ...legacyOrder.map(id => 'item:' + id).filter(e => standaloneArr.some(i => 'item:' + i.id === e)),
-            ...standaloneArr.filter(i => !legacyOrder.includes(i.id)).map(i => 'item:' + i.id),
-        ];
-        const hasDashboard = accessibleItems.some(i => i.id === 'dashboard') && !folderItemIds.has('dashboard');
-        const allEntries = [
-            ...(hasDashboard ? ['item:dashboard'] : []),
-            ...standaloneEntries,
-            ...folderEntries,
-        ];
-        if (!savedOrder || !savedOrder.length) return allEntries;
-        // Rebuild: keep saved order but ensure folders always come after all items
-        const itemEntries = allEntries.filter(e => !e.startsWith('folder:'));
-        const savedItems = savedOrder.filter(e => itemEntries.includes(e));
-        const savedFolders = savedOrder.filter(e => e.startsWith('folder:') && allEntries.includes(e));
-        const missingItems   = itemEntries.filter(e => !savedItems.includes(e));
-        const missingFolders = folderEntries.filter(e => !savedFolders.includes(e));
-        return [...savedItems, ...missingItems, ...savedFolders, ...missingFolders];
-    }, [navPrefs?.navOrder, navPrefs?.order, folders, accessibleItems, folderItemIds]);  
-
-    const toggleFolder = (fid) => {
-        const cur = openFolders[fid] ?? (navPrefs?.folders ? false : (DEFAULT_FOLDERS.find(f => f.id === fid)?.open ?? false));
-        onNavPrefs?.({ openFolders: { ...openFolders, [fid]: !cur } });
-    };
-
-    const isFolderOpen = (fid) => {
-        if (fid in openFolders) return openFolders[fid];
-        const df = DEFAULT_FOLDERS.find(f => f.id === fid);
-        return df?.open ?? false;
-    };
-
-    // ── Drag (customize modal) ──
-    const clearDrag = () => { setDragId(null); setDragOverId(null); setDragNavEntry(null); setDragOverNavEntry(null); };
-
-    const handleDragStart = (id) => { setDragNavEntry(null); setDragId(id); };
-
-    // Drag item into folder
-    const handleDropOnFolder = (targetFolderId) => {
-        if (!dragId) return;
-        if (targetFolderId === 'standalone') {
-            const newFolders = folders.map(f => ({ ...f, items: f.items.filter(id => id !== dragId) }));
-            // Add to navOrder if not there yet
-            const entry = 'item:' + dragId;
-            const curOrder = navPrefs?.navOrder ?? resolvedNavOrder;
-            const newOrder = curOrder.includes(entry) ? curOrder : [...curOrder, entry];
-            onNavPrefs?.({ folders: newFolders, navOrder: newOrder });
-        } else {
-            const newFolders = folders.map(f => {
-                if (f.id === targetFolderId) {
-                    if (f.items.includes(dragId)) return f;
-                    return { ...f, items: [...f.items, dragId] };
-                }
-                return { ...f, items: f.items.filter(id => id !== dragId) };
-            });
-            onNavPrefs?.({ folders: newFolders });
-        }
-        clearDrag();
-    };
-
-    // Reorder items within a folder
-    const reorderItemInFolder = (folderId, fromItemId, toItemId) => {
-        const newFolders = folders.map(f => {
-            if (f.id !== folderId) return f;
-            const items = [...f.items];
-            const from  = items.indexOf(fromItemId);
-            const to    = items.indexOf(toItemId);
-            if (from === -1 || to === -1 || from === to) return f;
-            items.splice(from, 1);
-            items.splice(to, 0, fromItemId);
-            return { ...f, items };
-        });
-        onNavPrefs?.({ folders: newFolders });
-    };
+    // ── Категории: пункты, доступные человеку, в постоянном порядке ──
+    const sections = useMemo(() => {
+        const byId = new Map(accessibleItems.map(i => [i.id, i]));
+        const placed = new Set(NAV_SECTIONS.flatMap(sec => sec.items));
+        return NAV_SECTIONS.map(sec => ({
+            ...sec,
+            items: [
+                ...sec.items.map(id => byId.get(id)).filter(Boolean),
+                // новый раздел, ещё не разложенный по категориям, — в «Систему»
+                ...(sec.id === 'system' ? accessibleItems.filter(i => !placed.has(i.id)) : []),
+            ],
+        }));
+    }, [accessibleItems]);
+    const visibleSections = sections
+        .map(sec => ({ ...sec, items: sec.items.filter(i => !hiddenSet.has(i.id)) }))
+        .filter(sec => sec.items.length);
 
     const toggleHidden = (id) => {
         const hidden = navPrefs?.hidden ?? [];
@@ -279,46 +174,17 @@ const Navigation = ({
             : { hidden: [...hidden, id] });
     };
 
-    // Folder management
-    const addFolder = () => {
-        const id = `folder_${Date.now()}`;
-        const newF = { id, label: t('navNewFolder'), items: [], open: false };
-        onNavPrefs?.({ folders: [...folders, newF] });
-        setEditFolderId(id);
-        setEditFolderName(t('navNewFolder'));
-    };
-
-    const renameFolder = (fid, name) => {
-        onNavPrefs?.({ folders: folders.map(f => f.id === fid ? { ...f, label: name } : f) });
-    };
-
-    const deleteFolder = (fid) => {
-        onNavPrefs?.({ folders: folders.filter(f => f.id !== fid) });
-    };
-
-    const setFolderIcon = (fid, iconId) => {
-        onNavPrefs?.({ folders: folders.map(f => f.id === fid ? { ...f, icon: iconId === 'folder' ? undefined : iconId } : f) });
-    };
-
-    // Reorder entries in the outer nav list (folders + standalone items interleaved)
-    const reorderNav = (fromEntry, toEntry) => {
-        if (!fromEntry || !toEntry || fromEntry === toEntry) return;
-        const arr  = [...resolvedNavOrder];
-        const from = arr.indexOf(fromEntry);
-        const to   = arr.indexOf(toEntry);
-        if (from === -1 || to === -1) return;
-        arr.splice(from, 1);
-        arr.splice(to, 0, fromEntry);
-        onNavPrefs?.({ navOrder: arr });
-    };
-
     // ── Popup positioning ──
     const handleCheckinToggle = () => {
         if (!checkinOpen && checkinBtnRef.current) {
             const r = checkinBtnRef.current.getBoundingClientRect();
             if (position === 'bottom') setCheckinPos({ bottom: window.innerHeight - r.top + 6, left: r.left });
             else if (position === 'top') setCheckinPos({ top: r.bottom + 6, left: r.left });
-            else setCheckinPos({ top: r.top, left: position === 'right' ? r.left - 178 : r.right + 8 });
+            // сбоку от всего меню, низом по кнопке — не закрывает соседние «Расход» и «Смена»
+            else {
+                const side = checkinBtnRef.current.closest('.lg-side')?.getBoundingClientRect() || r;
+                setCheckinPos({ bottom: window.innerHeight - r.bottom, left: position === 'right' ? side.left - 220 - 10 : side.right + 10 });
+            }
         }
         setCheckinOpen(o => !o);
     };
@@ -336,11 +202,10 @@ const Navigation = ({
 
     const roleLabel  = isSuper ? t('superAdmin') : isAdmin ? t('admin') : t('cashier');
     const canCheckin = currentUser.role !== 'admin' && currentUser.role !== 'super';
-    const btnBase    = { transition: 'all 0.15s', cursor: 'pointer' };
 
     // ── Active indicator ──
     const ActiveBar = () => !isHoriz ? (
-        <span style={{
+        <span className="nav-actbar" style={{
             position: 'absolute',
             [position === 'right' ? 'right' : 'left']: 0,
             top: '18%', bottom: '18%', width: 3,
@@ -349,7 +214,7 @@ const Navigation = ({
             boxShadow: '0 0 10px rgba(232,140,64,0.7)',
         }}/>
     ) : (
-        <span style={{
+        <span className="nav-actbar" style={{
             position: 'absolute',
             [position === 'bottom' ? 'top' : 'bottom']: 0,
             left: '16%', right: '16%', height: 3,
@@ -368,6 +233,7 @@ const Navigation = ({
             <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
+                title={item.label}
                 className={`dsb nav-item hov-soft ${act ? 'act' : ''} relative flex flex-col items-center justify-center transition-all`}
                 style={{
                     ...(isHoriz
@@ -379,8 +245,8 @@ const Navigation = ({
                 }}
             >
                 {act && <ActiveBar/>}
-                <Icon size={isHoriz ? 20 : indent ? 20 : 24} strokeWidth={act ? 2.5 : 2}/>
-                <span className="nav-lbl" style={{ fontSize: indent ? 9 : 10 }}>{item.label}</span>
+                <Icon size={isHoriz ? 19 : 21} strokeWidth={act ? 2.2 : 1.8}/>
+                {isHoriz && <span className="nav-lbl" style={{ fontSize: indent ? 9 : 10 }}>{item.label}</span>}
                 {(item.badge ?? 0) > 0 && (
                     <span className="absolute top-1 right-1 flex items-center justify-center"
                         style={{ background: '#e88c40', color: '#fff', fontSize: 9, fontWeight: 900,
@@ -394,86 +260,15 @@ const Navigation = ({
         );
     };
 
-    // ── Render folder (accordion) — vertical only ──
-    const renderFolder = (folder) => {
-        const open = isFolderOpen(folder.id);
-        const FolderIconComp = folder.icon
-            ? (FOLDER_ICONS.find(f => f.id === folder.icon)?.Icon || Folder)
-            : (open ? FolderOpen : Folder);
-        const visItems = folder.items
-            .map(id => accessibleItems.find(i => i.id === id))
-            .filter(Boolean)
-            .filter(i => !hiddenSet.has(i.id));
-
-        // Badge sum for folder when closed
-        const totalBadge = visItems.reduce((s, i) => s + (i.badge ?? 0), 0);
-        const hasGlow    = visItems.some(i => i.glow && (i.badge ?? 0) > 0);
-        const hasActive  = visItems.some(i => activeTab === i.id);
-
-        return (
-            <div key={folder.id}>
-                <button
-                    onClick={() => toggleFolder(folder.id)}
-                    className="dsb nav-item hov-soft6 relative flex flex-col items-center justify-center w-full transition-all"
-                    style={{
-                        background: hasActive && !open ? 'rgba(232,140,64,0.08)' : 'transparent',
-                        color: hasActive ? '#f5b574' : 'var(--nav-muted)',
-                        outline: 'none', border: 'none', flexShrink: 0,
-                    }}
-                >
-                    <div style={{ position: 'relative', display: 'inline-flex' }}>
-                        <FolderIconComp size={22} strokeWidth={2}/>
-                        {!open && totalBadge > 0 && (
-                            <span style={{
-                                position: 'absolute', top: -4, right: -6,
-                                background: '#e88c40', color: '#fff',
-                                fontSize: 8, fontWeight: 900,
-                                width: 14, height: 14, borderRadius: '50%',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                animation: hasGlow ? 'booking-pulse 1.5s ease-in-out infinite' : 'none',
-                            }}>{totalBadge}</span>
-                        )}
-                    </div>
-                    <span className="nav-lbl" style={{ fontSize: 9 }}>{folder.label}</span>
-                    <span style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', opacity: 0.35 }}>
-                        {open ? <ChevronDown size={10}/> : <ChevronRight size={10}/>}
-                    </span>
-                </button>
-
-                {open && (
-                    <div style={{
-                        borderLeft: '2px solid rgba(232,140,64,0.25)',
-                        marginLeft: 8,
-                        marginBottom: 2,
-                    }}>
-                        {visItems.map(item => renderItem(item, true))}
-                    </div>
-                )}
-            </div>
-        );
-    };
-
-    // ── Build nav content (folders + standalone items) ──
+    // ── Узкое меню / горизонтальное: категории разделены тонкой линией ──
     const renderNavContent = () => {
-        if (isHoriz) {
-            const allVisible = accessibleItems.filter(i => !hiddenSet.has(i.id));
-            return allVisible.map(i => renderItem(i));
-        }
-        return (
-            <>
-                {resolvedNavOrder.map(entry => {
-                    if (entry.startsWith('folder:')) {
-                        const fid = entry.slice(7);
-                        const folder = folders.find(f => f.id === fid);
-                        return folder ? renderFolder(folder) : null;
-                    } else {
-                        const id = entry.slice(5);
-                        const item = accessibleItems.find(i => i.id === id);
-                        return item && !hiddenSet.has(id) ? renderItem(item) : null;
-                    }
-                })}
-            </>
-        );
+        if (isHoriz) return visibleSections.flatMap(sec => sec.items).map(i => renderItem(i));
+        return visibleSections.map((sec, idx) => (
+            <div key={sec.id} className="nav-sec">
+                {idx > 0 && <div className="nav-sec-rule" aria-hidden="true"/>}
+                {sec.items.map(item => renderItem(item))}
+            </div>
+        ));
     };
 
     // ── Wide sidebar: row-layout item ──
@@ -485,16 +280,16 @@ const Navigation = ({
             <button key={item.id} onClick={() => setActiveTab(item.id)}
                 className={`dsb hov-soft ${act ? 'act' : ''}`}
                 style={{
-                    width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                    padding: '8px 12px', position: 'relative', border: 'none', borderRadius: 10,
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 38,
+                    padding: '8px 12px', position: 'relative', border: 'none', borderRadius: 12,
                     background: act ? 'rgba(232,140,64,0.12)' : 'transparent',
                     color: act ? '#f5b574' : 'var(--nav-muted)',
                     cursor: 'pointer', transition: 'all 0.15s', textAlign: 'left', flexShrink: 0,
                 }}
             >
-                {act && <span style={{ position:'absolute', left:0, top:0, bottom:0, width:3, background:'#e88c40', borderRadius:'0 3px 3px 0' }}/>}
-                <Icon size={16} strokeWidth={act ? 2.5 : 2} style={{ flexShrink: 0 }}/>
-                <span style={{ fontSize: 12, fontWeight: 600, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
+                {act && <span className="nav-actbar" style={{ position:'absolute', left:0, top:0, bottom:0, width:3, background:'#e88c40', borderRadius:'0 3px 3px 0' }}/>}
+                <Icon size={18} strokeWidth={act ? 2.2 : 1.8} style={{ flexShrink: 0 }}/>
+                <span style={{ fontSize: 13.5, fontWeight: act ? 700 : 600, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
                 {(item.badge ?? 0) > 0 && (
                     <span style={{ background: '#e88c40', color: '#fff', fontSize: 9, fontWeight: 900, padding: '1px 5px', borderRadius: 10, minWidth: 16, textAlign: 'center', flexShrink: 0,
                         animation: item.glow ? 'booking-pulse 1.5s ease-in-out infinite' : 'none' }}>
@@ -505,76 +300,39 @@ const Navigation = ({
         );
     };
 
-    // ── Wide sidebar: folder accordion ──
-    const renderFolderWide = (folder) => {
-        const open = isFolderOpen(folder.id);
-        const FolderIconComp = folder.icon
-            ? (FOLDER_ICONS.find(f => f.id === folder.icon)?.Icon || Folder)
-            : (open ? FolderOpen : Folder);
-        const visItems = folder.items
-            .map(id => accessibleItems.find(i => i.id === id))
-            .filter(Boolean)
-            .filter(i => !hiddenSet.has(i.id));
-        const hasActive = visItems.some(i => activeTab === i.id);
-        return (
-            <div key={folder.id} style={{ marginBottom: 2 }}>
-                <button onClick={() => toggleFolder(folder.id)}
-                    className="dsb hov-soft6"
-                    style={{
-                        width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                        padding: '7px 12px', border: 'none', borderRadius: 10,
-                        background: hasActive && !open ? 'rgba(232,140,64,0.08)' : 'transparent',
-                        color: hasActive ? '#f5b574' : 'var(--nav-muted)',
-                        cursor: 'pointer', transition: 'all 0.15s',
-                    }}
-                >
-                    <FolderIconComp size={16} strokeWidth={2} style={{ flexShrink: 0 }}/>
-                    <span style={{ fontSize: 12, fontWeight: 600, flex: 1, textAlign: 'left' }}>{folder.label}</span>
-                    {open ? <ChevronDown size={13} style={{ flexShrink: 0, opacity: 0.5 }}/> : <ChevronRight size={13} style={{ flexShrink: 0, opacity: 0.5 }}/>}
-                </button>
-                {open && (
-                    <div style={{ borderLeft: '2px solid rgba(232,140,64,0.2)', marginLeft: 20, marginTop: 1, marginBottom: 2 }}>
-                        {visItems.map(item => renderItemWide(item))}
-                    </div>
-                )}
-            </div>
-        );
-    };
-
-    // ── Wide sidebar: full nav content ──
+    // ── Широкое меню: категории с подписью, как в Domus work ──
     const renderNavContentWide = () => (
-        <div style={{ padding: '6px 8px' }}>
-            {resolvedNavOrder.map(entry => {
-                if (entry.startsWith('folder:')) {
-                    const fid = entry.slice(7);
-                    const folder = folders.find(f => f.id === fid);
-                    return folder ? renderFolderWide(folder) : null;
-                } else {
-                    const id = entry.slice(5);
-                    const item = accessibleItems.find(i => i.id === id);
-                    return item && !hiddenSet.has(id) ? renderItemWide(item) : null;
-                }
-            })}
+        <div style={{ padding: '4px 8px 6px' }}>
+            {visibleSections.map(sec => (
+                <div key={sec.id} className="nav-sec">
+                    {sec.labelKey && <div className="nav-sec-head">{t(sec.labelKey)}</div>}
+                    {sec.items.map(item => renderItemWide(item))}
+                </div>
+            ))}
         </div>
     );
+
+    // Стеклянная «капля» выделения, как в шапке сайта шале
 
     // ── Outer container style ──
     const outerStyle = isHoriz
         ? { height: 56, width: '100%', background: 'var(--nav-bg)', padding: 0,
             borderBottom: position === 'top'    ? '1px solid rgba(255,255,255,0.07)' : undefined,
             borderTop:    position === 'bottom' ? '1px solid rgba(255,255,255,0.07)' : undefined }
-        : { width: isWide ? 220 : 80, background: 'var(--nav-bg)',
+        : { width: isWide ? 248 : 72, transition: 'width .32s cubic-bezier(.16,1,.3,1)', background: 'var(--nav-bg)',
             borderRight: position === 'left'  ? '1px solid rgba(255,255,255,0.07)' : undefined,
             borderLeft:  position === 'right' ? '1px solid rgba(255,255,255,0.07)' : undefined };
 
     // ── SIDEBAR MENU (DEFAULT) ──
     return (
         <>
-        <div className={`hidden md:flex shrink-0 overflow-hidden ${isHoriz ? 'flex-row' : 'flex-col'}`} style={{...outerStyle, padding: 0, margin: 0}}>
+        <div className={`lg-glass ${isHoriz ? 'lg-bar' : 'lg-side'} hidden md:flex shrink-0 overflow-hidden ${isHoriz ? 'flex-row' : 'flex-col'}`} style={{...outerStyle, padding: 0, margin: 0}}>
             <style>{`
-                .dsb:focus:not(:focus-visible),.dsb-btn:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
+                .dsb:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
                 @keyframes booking-pulse{0%,100%{box-shadow:0 0 0 0 rgba(232,140,64,0.8)}50%{box-shadow:0 0 0 6px rgba(232,140,64,0)}}
                 @keyframes checkin-border{0%,100%{box-shadow:0 0 0 0 rgba(20,184,166,0.55)}50%{box-shadow:0 0 0 4px rgba(20,184,166,0)}}
+                .nav-sec-head{padding:14px 12px 4px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--nav-muted);opacity:.7}
+                .nav-sec-rule{height:1px;margin:6px 14px;background:currentColor;color:var(--nav-muted);opacity:.18}
                 .nav-item{padding-top:9px;padding-bottom:9px;position:relative;transition:all .18s cubic-bezier(.4,0,.2,1)}
                 .nav-item svg{transition:transform .18s cubic-bezier(.4,0,.2,1)}
                 .nav-item:hover svg{transform:translateY(-1px)}
@@ -583,17 +341,11 @@ const Navigation = ({
                 /* Hover через CSS вместо onMouseOver-мутаций (не «залипает», меньше кода) */
                 .hov-soft:not(.act):hover{background:rgba(255,255,255,0.05)!important;color:#c8d8da!important}
                 .hov-soft6:hover{background:rgba(255,255,255,0.06)!important;color:#c8d8da!important}
-                .hov-teal:hover{background:linear-gradient(160deg,#0f9688,#0d7a6e)!important;color:#fff!important}
-                .hov-amber:hover{background:rgba(234,179,8,0.32)!important;color:#fff!important}
-                .hov-red:hover{background:rgba(239,68,68,0.32)!important;color:#fff!important}
                 .hov-row:not(.act):hover{background:rgba(255,255,255,0.08)!important}
                 .hov-row-strong:hover{background:rgba(255,255,255,0.1)!important}
                 .hov-indigo:hover{background:rgba(165,180,252,0.1)!important}
                 .hov-danger:hover{background:rgba(239,68,68,0.15)!important}
                 .hov-accent:hover{background:#d4773a!important}
-                .dsb-btn{transition:all .18s cubic-bezier(.4,0,.2,1)!important}
-                .dsb-btn:hover{transform:translateY(-1.5px)}
-                .dsb-btn:active{transform:translateY(0) scale(.96)}
                 @media(max-height:680px){.nav-item{padding-top:3px!important;padding-bottom:3px!important}}
                 @media(max-height:540px){.nav-lbl{display:none!important}.nav-item{padding-top:2px!important;padding-bottom:2px!important}}
             `}</style>
@@ -613,89 +365,65 @@ const Navigation = ({
                 </div>
             )}
 
-            {/* ── Action buttons ── */}
+            {/* ── Кнопки действий кассира — новый вид (владелец 05.12.2026: «полностью переделай под новый вид»):
+                 стеклянные плитки, «Заселить» — главная зелёная, «Расход» и «Смена» спокойные, без оранжевого и красного.
+                 Стили — .nav-acts / .nav-act в liquid-glass.css. ── */}
             {canPerformActions && (
-                <div className="flex shrink-0" style={{
-                    ...(isHoriz
-                        ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0 16px',
-                            borderLeft: '1px solid rgba(255,255,255,0.09)', height: '100%' }
-                        : isWide
-                            ? { flexDirection: 'row', gap: 5, padding: '8px 8px 8px',
-                                borderTop: '1px solid rgba(255,255,255,0.09)' }
-                            : { flexDirection: 'column', gap: 6, padding: '8px 8px 10px',
-                                borderTop: '1px solid rgba(255,255,255,0.09)' }),
-                }}>
+                <div className={`nav-acts ${isHoriz ? 'is-horiz' : isWide ? 'is-wide' : 'is-compact'}`}>
                     {canCheckin && (
-                        <button ref={checkinBtnRef} onClick={handleCheckinToggle}
-                            className="dsb-btn hov-teal flex flex-col items-center justify-center rounded-2xl"
-                            style={{ ...btnBase,
-                                ...(isHoriz ? { padding: '3px 8px', height: 40, width: 72 } : isWide ? { padding: '7px 3px 6px', flex: 1 } : { padding: '9px 4px 7px', width: '100%' }),
-                                gap: 4, background: checkinOpen ? 'linear-gradient(160deg,#0f9688,#0d7a6e)' : 'rgba(20,184,166,0.18)',
-                                color: checkinOpen ? '#fff' : '#5eead4',
-                                border: `1.5px solid ${checkinOpen ? 'rgba(94,234,212,0.5)' : 'rgba(20,184,166,0.3)'}`,
-                                boxShadow: '0 2px 10px rgba(20,184,166,0.18), inset 0 1px 0 rgba(255,255,255,0.07)',
-                                animation: 'none',
-                            }}
-                        >
-                            <UserPlus size={isHoriz ? 16 : 18} strokeWidth={2.5}/>
-                            <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.04em' }}>{t('checkin')}</span>
+                        <button ref={checkinBtnRef} onClick={handleCheckinToggle} aria-expanded={checkinOpen}
+                            className={`nav-act is-primary ${checkinOpen ? 'is-open' : ''}`} title={t('checkin')}>
+                            <UserPlus size={17} strokeWidth={2.2}/>
+                            {(isHoriz || isWide) && <span>{t('checkin')}</span>}
                         </button>
                     )}
-                    <button onClick={onOpenExpense}
-                        className="dsb-btn hov-amber flex flex-col items-center justify-center rounded-xl"
-                        style={{ ...btnBase,
-                            ...(isHoriz ? { padding: '3px 8px', height: 40, width: 72 } : isWide ? { padding: '7px 3px 6px', flex: 1 } : { padding: '7px 4px 5px', width: '100%' }),
-                            gap: 3, background: 'rgba(234,179,8,0.14)', color: '#fde047',
-                            border: '1px solid rgba(234,179,8,0.22)',
-                            boxShadow: '0 2px 10px rgba(234,179,8,0.12), inset 0 1px 0 rgba(255,255,255,0.06)',
-                        }}
-                    >
-                        <Wallet size={isHoriz ? 14 : 16} strokeWidth={2.5}/>
-                        <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.04em' }}>{t('expense')}</span>
+                    <button onClick={onOpenExpense} className="nav-act" title={t('expense')}>
+                        <Wallet size={16} strokeWidth={2}/>
+                        {(isHoriz || isWide) && <span>{t('expense')}</span>}
                     </button>
                     {canCheckin && (
-                        <button onClick={onOpenShift}
-                            className="dsb-btn hov-red flex flex-col items-center justify-center rounded-xl"
-                            style={{ ...btnBase,
-                                ...(isHoriz ? { padding: '3px 8px', height: 40, width: 72 } : isWide ? { padding: '7px 3px 6px', flex: 1 } : { padding: '7px 4px 5px', width: '100%' }),
-                                gap: 3, background: 'rgba(239,68,68,0.14)', color: '#fca5a5',
-                                border: '1px solid rgba(239,68,68,0.22)',
-                                boxShadow: '0 2px 10px rgba(239,68,68,0.12), inset 0 1px 0 rgba(255,255,255,0.06)',
-                            }}
-                        >
-                            <Power size={isHoriz ? 14 : 16} strokeWidth={2.5}/>
-                            <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.04em' }}>{t('shift')}</span>
+                        <button onClick={onOpenShift} className="nav-act" title={t('shift')}>
+                            <Power size={16} strokeWidth={2}/>
+                            {(isHoriz || isWide) && <span>{t('shift')}</span>}
                         </button>
                     )}
                     {checkinOpen && ReactDOM.createPortal(
-                        <div ref={checkinMenuRef} style={{
+                        <div ref={checkinMenuRef} className="lg-glass lg-pop nav-pop" style={{
                             position: 'fixed',
                             left: checkinPos.left,
-                            ...(checkinPos.bottom !== undefined
-                                ? { bottom: checkinPos.bottom }
-                                : { top: checkinPos.top }),
-                            width: 170, background: 'var(--nav-popup)',
-                            border: '1px solid rgba(255,255,255,0.12)',
-                            borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
-                            zIndex: 180, overflow: 'hidden',
+                            ...(checkinPos.bottom !== undefined ? { bottom: checkinPos.bottom } : { top: checkinPos.top }),
+                            zIndex: 180,
                         }}>
                             {[
-                                { label: t('checkinOneGuest'), Icon: UserPlus,  color: '#5eead4', action: () => { setCheckinOpen(false); onOpenCheckIn(); } },
-                                { label: t('checkinGroup'),     Icon: Users2,    color: '#a5b4fc', action: () => { setCheckinOpen(false); onOpenGroupCheckIn(); } },
-                                { label: t('checkinRental'),    Icon: Building2, color: '#6ee7b7', action: () => { setCheckinOpen(false); onOpenRoomRental(); } },
-                                { label: t('navAccountingSheet'), Icon: FileText, color: '#5eead4', action: () => { setCheckinOpen(false); onOpenGroupReceipt?.(); } },
-                            ].map(({ label, Icon, color, action }) => (
-                                <button key={label} onClick={action}
-                                    className="hov-row w-full flex items-center gap-3 px-4 py-3 text-sm text-left"
-                                    style={{ color, background: 'transparent', border: 'none', outline: 'none', cursor: 'pointer', transition: 'background 0.15s' }}
-                                >
-                                    <Icon size={15} strokeWidth={2}/>
-                                    <span style={{ fontWeight: 600 }}>{label}</span>
+                                { label: t('checkinOneGuest'), Icon: UserPlus, action: () => { setCheckinOpen(false); onOpenCheckIn(); } },
+                                { id: 'act:group', label: t('checkinGroup'), Icon: Users2, action: () => { setCheckinOpen(false); onOpenGroupCheckIn(); } },
+                                { id: 'act:rental', label: t('checkinRental'), Icon: Building2, action: () => { setCheckinOpen(false); onOpenRoomRental(); } },
+                                { id: 'act:sheet', label: t('navAccountingSheet'), Icon: FileText, action: () => { setCheckinOpen(false); onOpenGroupReceipt?.(); } },
+                            ].filter(x => !hiddenItems.includes(x.id)).map(({ label, Icon, action }) => (
+                                <button key={label} onClick={action} className="nav-pop-item">
+                                    <span className="nav-pop-ico"><Icon size={15}/></span>
+                                    <span>{label}</span>
                                 </button>
                             ))}
                         </div>,
                         document.body,
                     )}
+                </div>
+            )}
+
+            {/* ── Свернуть / развернуть меню (как в Domus work) ── */}
+            {!isHoriz && (
+                <div style={{ padding: '4px 8px 0', flexShrink: 0 }}>
+                    <button onClick={() => onNavPrefs?.({ navMenu: isWide ? 'compact' : 'wide' })}
+                        className="dsb hov-soft nav-collapse"
+                        title={isWide ? t('navCollapse') : t('navExpand')}
+                        aria-label={isWide ? t('navCollapse') : t('navExpand')}
+                        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: isWide ? 'flex-start' : 'center',
+                            gap: 12, minHeight: 36, padding: isWide ? '8px 12px' : '8px 0', border: 'none', borderRadius: 12,
+                            background: 'transparent', color: 'var(--nav-muted)', cursor: 'pointer' }}>
+                        {isWide ? <PanelLeftClose size={18} style={{ flexShrink: 0 }}/> : <PanelLeftOpen size={18}/>}
+                        {isWide && <span style={{ fontSize: 13, fontWeight: 600 }}>{t('navCollapse')}</span>}
+                    </button>
                 </div>
             )}
 
@@ -711,38 +439,29 @@ const Navigation = ({
                 flexShrink: 0,
             }}>
                 <button ref={profileBtnRef} onClick={handleProfileToggle}
-                    className={`hov-row ${profileOpen ? 'act' : ''} flex items-center justify-center transition-all`}
-                    style={{ ...btnBase,
+                    className={`pf-btn ${profileOpen ? 'is-open' : ''} flex items-center justify-center transition-all`}
+                    style={{ cursor: 'pointer',
                         ...(isHoriz
                             ? { width: 54, height: 56, flexDirection: 'row' }
                             : isWide
                                 ? { width: '100%', flexDirection: 'row', padding: '10px 12px', gap: 10 }
                                 : { width: '100%', flexDirection: 'column', padding: '10px 0', gap: 3 }),
                         display: 'flex',
-                        background: profileOpen ? 'rgba(255,255,255,0.12)' : 'transparent',
+                        background: 'transparent', borderRadius: 12,
                     }}
                 >
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-black"
-                         style={{ background: '#e88c40', color: '#fff', flexShrink: 0 }}>
-                        {(currentUser.name || '?')[0].toUpperCase()}
-                    </div>
+                    <Avatar name={currentUser.name} size={32} />
                     {isWide && (
                         <div style={{ flex: 1, textAlign: 'left', overflow: 'hidden' }}>
-                            <div style={{ fontSize: 12, fontWeight: 700, color: '#c8d8da', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {(currentUser.name || '?').split(' ')[0]}
-                            </div>
-                            <div style={{ fontSize: 10, color: 'var(--nav-muted)', marginTop: 1 }}>{roleLabel}</div>
+                            <div className="pf-btn-name">{currentUser.name || '?'}</div>
+                            <div className="pf-btn-role">{roleLabel}</div>
                         </div>
                     )}
-                    {!isHoriz && !isWide && (
-                        <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--nav-muted)', maxWidth: 68, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {(currentUser.name || '?').split(' ')[0]}
-                        </span>
-                    )}
+                    {isWide && <ChevronsUpDown size={15} className="pf-chev" />}
                 </button>
 
                 {profileOpen && ReactDOM.createPortal(
-                    <div ref={profileRef} style={{
+                    <div ref={profileRef} className="lg-glass lg-pop" style={{
                         position: 'fixed',
                         ...(position === 'bottom'
                             ? { bottom: profilePos.bottom, right: profilePos.right }
@@ -751,61 +470,13 @@ const Navigation = ({
                                 : position === 'right'
                                     ? { bottom: profilePos.bottom, right: profilePos.right }
                                     : { bottom: profilePos.bottom, left: profilePos.left }),
-                        width: 240, background: 'var(--nav-popup)',
-                        border: '1px solid rgba(255,255,255,0.12)',
-                        borderRadius: 14, boxShadow: '0 8px 40px rgba(0,0,0,0.45)', zIndex: 180, overflow: 'hidden',
+                        width: 272, zIndex: 180, borderRadius: 18, overflow: 'hidden',
                     }}>
-                        <div className="px-5 py-4 border-b" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
-                            <div className="text-sm font-black text-white">{currentUser.name}</div>
-                            <div className="text-xs mt-0.5" style={{ color: 'var(--nav-muted)' }}>{roleLabel}</div>
-                        </div>
-                        <div className="px-5 py-3 border-b" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
-                            <div className="text-[11px] font-bold uppercase mb-2" style={{ color: 'var(--nav-muted)' }}>{t('language')}</div>
-                            <div className="flex gap-2">
-                                {['ru', 'uz'].map(l => (
-                                    <button key={l} onClick={() => setLang(l)}
-                                        className="flex-1 py-1.5 rounded-lg text-xs font-bold transition-all"
-                                        style={lang === l ? { background: '#e88c40', color: '#fff' } : { background: 'rgba(255,255,255,0.08)', color: 'var(--nav-muted)' }}>
-                                        {l.toUpperCase()}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                        {setAppTheme && (
-                            <div className="px-5 py-3 border-b" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
-                                <div className="text-[11px] font-bold uppercase mb-2" style={{ color: 'var(--nav-muted)' }}>{t('navTheme')}</div>
-                                <div className="flex gap-2">
-                                    {APP_THEMES.map(th => (
-                                        <button key={th.id} onClick={() => setAppTheme(th.id)}
-                                            className="flex-1 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1"
-                                            style={appTheme === th.id ? { background: '#e88c40', color: '#fff' } : { background: 'rgba(255,255,255,0.08)', color: 'var(--nav-muted)' }}>
-                                            <th.Icon size={13}/><span>{t(th.labelKey)}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                        <button
-                            onClick={() => { setProfileOpen(false); setCustomizeOpen(true); }}
-                            className="hov-indigo w-full flex items-center gap-3 px-5 py-3 text-sm text-left"
-                            style={{ color: '#a5b4fc', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.08)', outline: 'none', transition: 'background .15s' }}
-                        >
-                            <SlidersHorizontal size={15}/> {t('navCustomizeMenu')}
-                        </button>
-                        <button
-                            onClick={() => { setProfileOpen(false); onOpenChangePassword(); }}
-                            className="hov-row w-full flex items-center gap-3 px-5 py-3 text-sm text-left"
-                            style={{ color: '#c9e8ea', background: 'transparent', border: 'none', outline: 'none', transition: 'background .15s' }}
-                        >
-                            <Lock size={15}/> {t('changePassword')}
-                        </button>
-                        <button
-                            onClick={() => { setProfileOpen(false); onLogout(); }}
-                            className="hov-danger w-full flex items-center gap-3 px-5 py-3 text-sm text-left border-t"
-                            style={{ color: '#fca5a5', background: 'transparent', borderColor: 'rgba(255,255,255,0.08)', outline: 'none', transition: 'background .15s' }}
-                        >
-                            <LogOut size={15}/> {t('logout')}
-                        </button>
+                        <ProfileCard currentUser={currentUser} lang={lang} setLang={setLang}
+                            appTheme={appTheme} setAppTheme={setAppTheme}
+                            onCustomize={() => { setProfileOpen(false); setCustomizeOpen(true); }}
+                            onChangePassword={() => { setProfileOpen(false); onOpenChangePassword(); }}
+                            onLogout={() => { setProfileOpen(false); onLogout(); }} />
                     </div>,
                     document.body,
                 )}
@@ -817,7 +488,7 @@ const Navigation = ({
                     style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(0,0,0,0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px' }}
                     onClick={(e) => { if (e.target === e.currentTarget) setCustomizeOpen(false); }}
                 >
-                    <div style={{
+                    <div className="lg-glass lg-pop" style={{
                         background: 'var(--nav-popup)', borderRadius: 18, width: '100%', maxWidth: 860,
                         maxHeight: '94vh', display: 'flex', flexDirection: 'column', overflow: 'hidden',
                         border: '1px solid rgba(255,255,255,0.13)', boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
@@ -864,7 +535,7 @@ const Navigation = ({
                                         { id: 'compact', label: t('navStyleCompact'), desc: t('navStyleCompactDesc') },
                                         { id: 'wide',    label: t('navStyleWide'),    desc: t('navStyleWideDesc') },
                                     ].map(s => (
-                                        <button key={s.id} onClick={() => onNavPrefs?.({ navStyle: s.id })}
+                                        <button key={s.id} onClick={() => onNavPrefs?.({ navMenu: s.id })}
                                             style={{
                                                 padding: '10px 12px', borderRadius: 10, cursor: 'pointer',
                                                 border: `1.5px solid ${navStyle === s.id ? '#e88c40' : 'rgba(255,255,255,0.1)'}`,
@@ -882,278 +553,39 @@ const Navigation = ({
                             </div>
                         )}
 
-                        {/* Unified nav structure — HORIZONTAL */}
-                        <div
-                            ref={scrollRef}
-                            style={{ flex: 1, overflowY: 'auto', padding: '14px 20px' }}
-                            onDragOver={handleModalDragOver}
-                            onDragEnd={handleModalDragEnd}
-                            onDrop={handleModalDragEnd}
-                        >
-                            {/* Standalone items row */}
-                            <div style={{ marginBottom: 18 }}>
-                                <div style={{ color: 'rgba(158,205,208,0.45)', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 10 }}>
-                                    {t('navMainItems')}
-                                </div>
-                                <div
-                                    style={{ display: 'flex', flexWrap: 'wrap', gap: 8, minHeight: 80, borderRadius: 12, padding: 6, border: `1.5px dashed ${dragId ? 'rgba(232,140,64,0.4)' : 'transparent'}`, transition: 'border-color 0.15s' }}
-                                    onDragOver={(e) => { e.preventDefault(); }}
-                                    onDrop={(e) => {
-                                        e.preventDefault();
-                                        if (dragId) handleDropOnFolder('standalone');
-                                        clearDrag();
-                                    }}
-                                >
-                                    {resolvedNavOrder.filter(e => e.startsWith('item:')).map((entry) => {
-                                        const id = entry.slice(5);
-                                        const item = allItems.find(i => i.id === id);
-                                        if (!item || !accessibleIds.has(id)) return null;
-                                        const hidden = hiddenSet.has(id);
-                                        const isNavOver = dragOverNavEntry === entry;
-                                        return (
-                                            <div key={entry}
-                                                draggable
-                                                onDragStart={(e) => { e.stopPropagation(); setDragId(null); setDragNavEntry(entry); }}
-                                                onDragOver={(e) => {
-                                                    e.preventDefault(); e.stopPropagation();
-                                                    if (dragNavEntry && dragNavEntry !== entry && !dragNavEntry.startsWith('folder:')) setDragOverNavEntry(entry);
-                                                    else if (dragId) setDragOverNavEntry(entry);
-                                                }}
-                                                onDrop={(e) => {
-                                                    e.preventDefault(); e.stopPropagation();
-                                                    if (dragNavEntry && !dragNavEntry.startsWith('folder:')) reorderNav(dragNavEntry, entry);
-                                                    else if (dragId) handleDropOnFolder('standalone');
-                                                    clearDrag();
-                                                }}
-                                                onDragEnd={() => clearDrag()}
-                                                style={{
-                                                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
-                                                    padding: '10px 8px', cursor: 'grab', borderRadius: 12,
-                                                    width: 80, minHeight: 72,
-                                                    opacity: dragNavEntry === entry ? 0.3 : hidden ? 0.4 : 1,
-                                                    background: isNavOver ? 'rgba(232,140,64,0.12)' : 'rgba(255,255,255,0.04)',
-                                                    border: `1.5px solid ${isNavOver ? 'rgba(232,140,64,0.7)' : 'rgba(255,255,255,0.09)'}`,
-                                                    userSelect: 'none', transition: 'all 0.12s', position: 'relative',
-                                                }}
-                                            >
-                                                <item.icon size={20} style={{ color: hidden ? 'rgba(255,255,255,0.2)' : 'var(--nav-muted)', flexShrink: 0 }}/>
-                                                <span style={{ fontSize: 10, fontWeight: 600, color: hidden ? 'rgba(255,255,255,0.25)' : '#c8d8da', textDecoration: hidden ? 'line-through' : 'none', textAlign: 'center', lineHeight: 1.2, wordBreak: 'break-word' }}>
-                                                    {item.label}
-                                                </span>
-                                                <button onClick={() => toggleHidden(id)}
-                                                    style={{ position: 'absolute', top: 4, right: 4, background: 'none', border: 'none', cursor: 'pointer', color: hidden ? '#f87171' : 'rgba(52,211,153,0.6)', padding: 2, display: 'flex' }}>
-                                                    {hidden ? <EyeOff size={11}/> : <Eye size={11}/>}
+                        {/* Пункты меню по категориям: глазок — показать / скрыть */}
+                        <div style={{ flex: 1, overflowY: 'auto', padding: '14px 20px' }}>
+                            {sections.filter(sec => sec.items.length).map(sec => (
+                                <div key={sec.id} style={{ marginBottom: 16 }}>
+                                    <div style={{ color: 'var(--nav-muted)', opacity: 0.7, fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 8 }}>
+                                        {sec.labelKey ? t(sec.labelKey) : t('navMainItems')}
+                                    </div>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 6 }}>
+                                        {sec.items.map(item => {
+                                            const hidden = hiddenSet.has(item.id);
+                                            return (
+                                                <button key={item.id} onClick={() => toggleHidden(item.id)}
+                                                    title={hidden ? t('navShowItem') : t('navHideItem')}
+                                                    style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 12, cursor: 'pointer',
+                                                        border: '1px solid rgba(255,255,255,0.1)', background: hidden ? 'transparent' : 'rgba(255,255,255,0.06)',
+                                                        color: 'var(--nav-muted)', opacity: hidden ? 0.5 : 1, textAlign: 'left' }}>
+                                                    <item.icon size={16} style={{ flexShrink: 0 }}/>
+                                                    <span style={{ flex: 1, fontSize: 12.5, fontWeight: 600, textDecoration: hidden ? 'line-through' : 'none',
+                                                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
+                                                    {hidden ? <EyeOff size={14}/> : <Eye size={14}/>}
                                                 </button>
-                                            </div>
-                                        );
-                                    })}
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            </div>
-
-                            {/* Folders row */}
-                            <div>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                                    <span style={{ color: 'rgba(158,205,208,0.45)', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.09em' }}>
-                                        {t('navFolders')}
-                                    </span>
-                                    <button onClick={addFolder}
-                                        style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(165,180,252,0.12)', border: '1px solid rgba(165,180,252,0.25)', color: '#a5b4fc', borderRadius: 8, padding: '4px 10px', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
-                                        <FolderPlus size={13}/> {t('navAddFolder')}
-                                    </button>
-                                </div>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                                    {resolvedNavOrder.filter(e => e.startsWith('folder:')).map((entry) => {
-                                        const fid = entry.slice(7);
-                                        const folder = folders.find(f => f.id === fid);
-                                        if (!folder) return null;
-                                        const FIC = folder.icon ? (FOLDER_ICONS.find(f => f.id === folder.icon)?.Icon || Folder) : Folder;
-                                        const isNavOver = dragOverNavEntry === entry;
-                                        const isItemOver = dragOverId === 'folder:' + folder.id;
-                                        const visItemCount = folder.items.filter(id => accessibleIds.has(id)).length;
-                                        return (
-                                            <div key={folder.id}
-                                                onDragOver={(e) => {
-                                                    e.preventDefault();
-                                                    if (dragNavEntry?.startsWith('folder:') && dragNavEntry !== entry) setDragOverNavEntry(entry);
-                                                    else if (dragNavEntry?.startsWith('item:') || dragId) setDragOverId('folder:' + folder.id);
-                                                }}
-                                                onDrop={(e) => {
-                                                    e.preventDefault();
-                                                    if (dragNavEntry?.startsWith('item:')) {
-                                                        const itemId = dragNavEntry.slice(5);
-                                                        const newFolders = folders.map(f => {
-                                                            if (f.id === folder.id) {
-                                                                if (f.items.includes(itemId)) return f;
-                                                                return { ...f, items: [...f.items, itemId] };
-                                                            }
-                                                            return { ...f, items: f.items.filter(id => id !== itemId) };
-                                                        });
-                                                        onNavPrefs?.({ folders: newFolders });
-                                                    } else if (dragNavEntry?.startsWith('folder:')) {
-                                                        reorderNav(dragNavEntry, entry);
-                                                    } else if (dragId) {
-                                                        handleDropOnFolder(folder.id);
-                                                    }
-                                                    clearDrag();
-                                                }}
-                                                style={{
-                                                    borderRadius: 14, minWidth: 160,
-                                                    border: `1.5px solid ${isNavOver ? 'rgba(165,180,252,0.7)' : isItemOver ? 'rgba(232,140,64,0.6)' : 'rgba(255,255,255,0.09)'}`,
-                                                    background: isNavOver ? 'rgba(165,180,252,0.07)' : isItemOver ? 'rgba(232,140,64,0.07)' : 'rgba(255,255,255,0.03)',
-                                                    transition: 'all 0.15s',
-                                                    transform: dragNavEntry === entry ? 'scale(0.97)' : 'none',
-                                                    opacity: dragNavEntry === entry ? 0.4 : 1,
-                                                }}
-                                            >
-                                                {/* Folder header */}
-                                                <div
-                                                    draggable
-                                                    onDragStart={(e) => { e.stopPropagation(); setDragId(null); setDragNavEntry(entry); }}
-                                                    onDragEnd={() => clearDrag()}
-                                                    style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 10px 6px', cursor: 'grab' }}>
-                                                    <button
-                                                        draggable={false}
-                                                        onClick={(e) => { e.stopPropagation(); setIconPickerFolderId(iconPickerFolderId === folder.id ? null : folder.id); }}
-                                                        style={{
-                                                            background: iconPickerFolderId === folder.id ? 'rgba(165,180,252,0.2)' : 'rgba(255,255,255,0.07)',
-                                                            border: `1px solid ${iconPickerFolderId === folder.id ? '#a5b4fc' : 'rgba(255,255,255,0.12)'}`,
-                                                            borderRadius: 7, width: 26, height: 26, display: 'flex', alignItems: 'center',
-                                                            justifyContent: 'center', cursor: 'pointer', flexShrink: 0,
-                                                            color: iconPickerFolderId === folder.id ? '#a5b4fc' : 'rgba(158,205,208,0.6)',
-                                                        }}
-                                                    ><FIC size={13}/></button>
-                                                    {editFolderId === folder.id ? (
-                                                        <input
-                                                            autoFocus
-                                                            value={editFolderName}
-                                                            onChange={e => setEditFolderName(e.target.value)}
-                                                            onKeyDown={e => { if (e.key === 'Enter') { renameFolder(folder.id, editFolderName); setEditFolderId(null); } if (e.key === 'Escape') setEditFolderId(null); }}
-                                                            style={{ flex: 1, width: 80, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 6, color: '#fff', padding: '2px 6px', fontSize: 12, outline: 'none' }}
-                                                        />
-                                                    ) : (
-                                                        <span style={{ flex: 1, color: '#c8d8da', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 90 }}>{folder.label}</span>
-                                                    )}
-                                                    <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
-                                                        {editFolderId === folder.id ? (
-                                                            <button onClick={() => { renameFolder(folder.id, editFolderName); setEditFolderId(null); }}
-                                                                style={{ background: 'none', border: 'none', color: '#34d399', cursor: 'pointer', padding: 2 }}><Check size={12}/></button>
-                                                        ) : (
-                                                            <button onClick={() => { setEditFolderId(folder.id); setEditFolderName(folder.label); }}
-                                                                style={{ background: 'none', border: 'none', color: 'rgba(158,205,208,0.4)', cursor: 'pointer', padding: 2 }}><Pencil size={11}/></button>
-                                                        )}
-                                                        <button onClick={() => deleteFolder(folder.id)}
-                                                            style={{ background: 'none', border: 'none', color: 'rgba(248,113,113,0.5)', cursor: 'pointer', padding: 2 }}><FolderMinus size={11}/></button>
-                                                    </div>
-                                                </div>
-
-                                                {/* Icon picker */}
-                                                {iconPickerFolderId === folder.id && (
-                                                    <div style={{ padding: '0 8px 8px', display: 'flex', flexWrap: 'wrap', gap: 3 }}>
-                                                        {FOLDER_ICONS.map(({ id: iconId, Icon: IconOpt }) => {
-                                                            const sel = (folder.icon || 'folder') === iconId;
-                                                            return (
-                                                                <button key={iconId} onClick={() => { setFolderIcon(folder.id, iconId); setIconPickerFolderId(null); }}
-                                                                    style={{
-                                                                        width: 28, height: 28, borderRadius: 7, cursor: 'pointer', flexShrink: 0,
-                                                                        border: `1.5px solid ${sel ? '#a5b4fc' : 'rgba(255,255,255,0.1)'}`,
-                                                                        background: sel ? 'rgba(165,180,252,0.2)' : 'rgba(255,255,255,0.04)',
-                                                                        color: sel ? '#a5b4fc' : 'rgba(158,205,208,0.5)',
-                                                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                                    }}>
-                                                                    <IconOpt size={12}/>
-                                                                </button>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                )}
-
-                                                {/* Items inside folder — horizontal chips */}
-                                                <div style={{ padding: '0 8px 8px', display: 'flex', flexWrap: 'wrap', gap: 5, minHeight: 36 }}>
-                                                    {folder.items.map(itemId => {
-                                                        const item = allItems.find(i => i.id === itemId);
-                                                        if (!item || !accessibleIds.has(itemId)) return null;
-                                                        const hidden = hiddenSet.has(itemId);
-                                                        const isItemOver = dragOverId === 'inFolder:' + folder.id + ':' + itemId;
-                                                        return (
-                                                            <div key={itemId}
-                                                                draggable
-                                                                onDragStart={(e) => { e.stopPropagation(); handleDragStart(itemId); }}
-                                                                onDragOver={(e) => {
-                                                                    e.preventDefault(); e.stopPropagation();
-                                                                    if (dragId && dragId !== itemId) setDragOverId('inFolder:' + folder.id + ':' + itemId);
-                                                                }}
-                                                                onDrop={(e) => {
-                                                                    e.preventDefault(); e.stopPropagation();
-                                                                    if (dragId && dragId !== itemId) {
-                                                                        if (folder.items.includes(dragId)) reorderItemInFolder(folder.id, dragId, itemId);
-                                                                        else {
-                                                                            const newFolders = folders.map(f => {
-                                                                                if (f.id === folder.id) {
-                                                                                    const idx = f.items.indexOf(itemId);
-                                                                                    const items = f.items.filter(id => id !== dragId);
-                                                                                    items.splice(idx, 0, dragId);
-                                                                                    return { ...f, items };
-                                                                                }
-                                                                                return { ...f, items: f.items.filter(id => id !== dragId) };
-                                                                            });
-                                                                            onNavPrefs?.({ folders: newFolders });
-                                                                        }
-                                                                    }
-                                                                    clearDrag();
-                                                                }}
-                                                                onDragEnd={() => clearDrag()}
-                                                                style={{
-                                                                    display: 'flex', alignItems: 'center', gap: 4, padding: '3px 6px 3px 5px',
-                                                                    borderRadius: 8, cursor: 'grab',
-                                                                    opacity: dragId === itemId ? 0.3 : hidden ? 0.4 : 1,
-                                                                    background: isItemOver ? 'rgba(165,180,252,0.15)' : 'rgba(255,255,255,0.07)',
-                                                                    border: `1px solid ${isItemOver ? 'rgba(165,180,252,0.5)' : 'rgba(255,255,255,0.1)'}`,
-                                                                    userSelect: 'none', transition: 'all 0.1s',
-                                                                }}
-                                                            >
-                                                                <item.icon size={11} style={{ color: 'var(--nav-muted)', flexShrink: 0 }}/>
-                                                                <span style={{ fontSize: 11, fontWeight: 600, color: hidden ? 'rgba(255,255,255,0.25)' : '#c8d8da', textDecoration: hidden ? 'line-through' : 'none', whiteSpace: 'nowrap' }}>
-                                                                    {item.label}
-                                                                </span>
-                                                                <button
-                                                                    title={t('navMoveOutFolder')}
-                                                                    onClick={() => {
-                                                                        const newFolders = folders.map(f => ({ ...f, items: f.id === folder.id ? f.items.filter(id => id !== itemId) : f.items }));
-                                                                        const itemEntry = 'item:' + itemId;
-                                                                        const curOrder = navPrefs?.navOrder?.length ? [...navPrefs.navOrder] : [...resolvedNavOrder];
-                                                                        const newOrder = curOrder.includes(itemEntry) ? curOrder : [...curOrder, itemEntry];
-                                                                        onNavPrefs?.({ folders: newFolders, navOrder: newOrder });
-                                                                    }}
-                                                                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(158,205,208,0.4)', padding: '0 1px', fontSize: 11, fontWeight: 900, lineHeight: 1 }}
-                                                                >↑</button>
-                                                                <button onClick={() => toggleHidden(itemId)}
-                                                                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: hidden ? '#f87171' : 'rgba(52,211,153,0.6)', padding: '0 1px', display: 'flex' }}>
-                                                                    {hidden ? <EyeOff size={10}/> : <Eye size={10}/>}
-                                                                </button>
-                                                            </div>
-                                                        );
-                                                    })}
-                                                    {visItemCount === 0 && (
-                                                        <span style={{ fontSize: 11, color: 'rgba(158,205,208,0.3)', fontStyle: 'italic', alignSelf: 'center' }}>{t('navDragItems')}</span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                    {resolvedNavOrder.filter(e => e.startsWith('folder:')).length === 0 && (
-                                        <div style={{ fontSize: 12, color: 'rgba(158,205,208,0.3)', padding: '8px 0', fontStyle: 'italic' }}>{t('navNoFolders')}</div>
-                                    )}
-                                </div>
-                            </div>
+                            ))}
                         </div>
 
                         {/* Footer */}
                         <div style={{ padding: '14px 20px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', gap: 8 }}>
                             <button
                                 onClick={() => onNavPrefs?.({
-                                    order: [], hidden: [], position: 'left', openFolders: [], navStyle: 'compact',
-                                    folders: currentUser?.role === 'cashier' ? DEFAULT_CASHIER_FOLDERS : null,
-                                    navOrder: currentUser?.role === 'cashier' ? DEFAULT_CASHIER_ORDER : null,
+                                    hidden: [], position: 'left', navMenu: 'wide',
                                 })}
                                 className="hov-row-strong"
                                 style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.06)', color: 'rgba(158,205,208,0.7)', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}

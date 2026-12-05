@@ -1,0 +1,157 @@
+/*
+ * Шале — фирменный стиль SHALEUZ (как на сайте шале, владелец 05.12.2026:
+ * «не мультяшно, цвета и оформление с сайта, живые фото»).
+ * Палитра сайта: хвоя #34675C, ночь #324851, туман #F2F6F5, лиственница #86AC41, графит #1C2E34.
+ * Шрифты сайта: Medeo Sans (текст), Medeo Serif (имена домов и гостей). Только внутри .chl.
+ */
+@font-face { font-family: 'Medeo Sans'; src: url('./assets/MedeoSansVariable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Medeo Serif'; src: url('./assets/MedeoSerif-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+
+.chl {
+  --chl-bg: #F2F6F5;            /* туман */
+  --chl-card: #FFFFFF;
+  --chl-line: rgba(28, 46, 52, .12);
+  --chl-ink: #1C2E34;           /* графит */
+  --chl-muted: #5E7378;
+  --chl-pine: #34675C;          /* хвоя — главный */
+  --chl-pine-2: #2B574D;
+  --chl-moss: #DCE8E6;          /* песок/туман */
+  --chl-amber: #6F9433;         /* лиственница — действие «заселить» */
+  --chl-amber-2: #5C8229;
+  --chl-amber-soft: #EAF1DC;
+  --chl-berry: #A9443C;         /* долг, отмена */
+  --chl-berry-soft: #F6E4E1;
+  --chl-lake: #3C5762;          /* ночь — брони */
+  --chl-lake-soft: #E3EBEE;
+  --chl-night: #324851;
+  --chl-warn: #94651C;          /* предупреждение: уборка, ждёт оплаты */
+  --chl-warn-soft: #F5EDDC;
+  --chl-shadow: 0 1px 2px rgba(28, 46, 52, .06), 0 8px 24px -12px rgba(28, 46, 52, .18);
+  --chl-sans: 'Medeo Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --chl-serif: 'Medeo Serif', Georgia, serif;
+  font-family: var(--chl-sans);
+  color: var(--chl-ink);
+}
+:root[data-theme="dark"] .chl {
+  --chl-bg: #1A262B;
+  --chl-card: #22323A;
+  --chl-line: rgba(242, 246, 245, .12);
+  --chl-ink: #F2F6F5;
+  --chl-muted: #A3B5B8;
+  --chl-pine: #7FB3A5;
+  --chl-pine-2: #9CC7BA;
+  --chl-moss: #2A3F46;
+  --chl-amber: #A9C96B;
+  --chl-amber-2: #BFD98A;
+  --chl-amber-soft: #2E3A24;
+  --chl-berry: #E3877E;
+  --chl-berry-soft: #3E2624;
+  --chl-lake: #9DB8C4;
+  --chl-lake-soft: #2C3F48;
+  --chl-night: #324851;
+  --chl-warn: #E2B866;
+  --chl-warn-soft: #3A301D;
+  --chl-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px -14px rgba(0, 0, 0, .6);
+}
+.chl-page { background: var(--chl-bg); }
+.chl-card { background: var(--chl-card); border: 1px solid var(--chl-line); border-radius: 14px; box-shadow: var(--chl-shadow); }
+.chl-muted { color: var(--chl-muted); }
+.chl-title { font-weight: 700; letter-spacing: -0.015em; color: var(--chl-ink); }
+.chl-serif { font-family: var(--chl-serif); font-weight: 400; letter-spacing: -0.01em; }
+.chl-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; color: var(--chl-muted); }
+.chl-num { font-variant-numeric: tabular-nums; }
+
+/* Кнопки */
+.chl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 650; font-size: 13.5px; letter-spacing: .01em;
+  border-radius: 10px; padding: 9px 16px; transition: background .15s, color .15s, border-color .15s, box-shadow .15s; cursor: pointer; border: 1px solid transparent; }
+.chl-btn:active { transform: translateY(1px); }
+.chl-btn:disabled { opacity: .5; cursor: default; transform: none; }
+.chl-btn-main { background: var(--chl-amber); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.chl-btn-main:hover:not(:disabled) { background: var(--chl-amber-2); }
+:root[data-theme="dark"] .chl-btn-main { color: #14210B; }
+.chl-btn-pine { background: var(--chl-pine); color: #fff; }
+.chl-btn-pine:hover:not(:disabled) { background: var(--chl-pine-2); }
+:root[data-theme="dark"] .chl-btn-pine { color: #10201C; }
+.chl-btn-ghost { background: var(--chl-card); color: var(--chl-ink); border-color: var(--chl-line); }
+.chl-btn-ghost:hover:not(:disabled) { border-color: var(--chl-pine); color: var(--chl-pine); }
+.chl-btn-danger { background: transparent; color: var(--chl-berry); border-color: var(--chl-berry-soft); }
+.chl-btn-danger:hover:not(:disabled) { background: var(--chl-berry-soft); }
+.chl-btn-berry { background: var(--chl-berry); color: #fff; }
+.chl-btn-lake { background: var(--chl-lake-soft); color: var(--chl-lake); border-color: transparent; }
+.chl-btn-lake:hover:not(:disabled) { border-color: var(--chl-lake); }
+.chl-btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 9px; }
+.chl-icon-btn { padding: 7px; border-radius: 9px; color: var(--chl-muted); border: 1px solid var(--chl-line); background: var(--chl-card); }
+.chl-icon-btn:hover { color: var(--chl-pine); border-color: var(--chl-pine); }
+
+/* Метки */
+.chl-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 650; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.chl-chip-free { background: var(--chl-moss); color: var(--chl-pine); }
+.chl-chip-busy { background: var(--chl-amber-soft); color: var(--chl-amber-2); }
+.chl-chip-warn { background: var(--chl-warn-soft); color: var(--chl-warn); }
+.chl-chip-book { background: var(--chl-lake-soft); color: var(--chl-lake); }
+.chl-chip-debt { background: var(--chl-berry-soft); color: var(--chl-berry); }
+.chl-chip-plain { background: var(--chl-bg); color: var(--chl-muted); border: 1px solid var(--chl-line); }
+/* Метка поверх фото — матовое стекло */
+.chl-chip-glass { background: rgba(20, 32, 36, .42); color: #F2F6F5; border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.chl-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+/* Поля */
+.chl-input { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--chl-line); background: var(--chl-card);
+  color: var(--chl-ink); font-size: 14px; font-weight: 500; outline: none; font-family: inherit; transition: border-color .15s, box-shadow .15s; }
+.chl-input:focus { border-color: var(--chl-pine); box-shadow: 0 0 0 3px rgba(52, 103, 92, .14); }
+.chl-input.chl-input-search { padding-left: 34px; }
+.chl-input.chl-input-auto { width: auto; }
+.chl-input.is-bad { border-color: var(--chl-berry); background: var(--chl-berry-soft); }
+.chl div.is-bad .chl-input { border-color: var(--chl-berry); }
+
+/* Фото дома */
+.chl-photo { position: relative; overflow: hidden; background: var(--chl-night); }
+.chl-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease, filter .3s; }
+.chl-card:hover .chl-photo > img { transform: scale(1.03); }
+.chl-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,32,36,.42) 0%, rgba(20,32,36,0) 36%, rgba(20,32,36,0) 50%, rgba(20,32,36,.8) 100%); }
+.chl-photo.is-free::after { background: linear-gradient(180deg, rgba(20,32,36,.34) 0%, rgba(20,32,36,0) 40%, rgba(20,32,36,.6) 100%); }
+.chl-photo.is-dirty > img { filter: grayscale(.75) brightness(.92); }
+.chl-photo > .chl-photo-in { position: absolute; inset: 0; z-index: 1; color: #F2F6F5; }
+
+/* Полоса 14 дней */
+.chl-strip { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; }
+.chl-day { height: 20px; border-radius: 4px; background: var(--chl-moss); position: relative; }
+.chl-day.is-live { background: var(--chl-pine); }
+.chl-day.is-book { background: var(--chl-lake); opacity: .75; }
+.chl-day.is-hold { background: repeating-linear-gradient(45deg, var(--chl-lake-soft) 0 4px, var(--chl-lake) 4px 6px); }
+.chl-day.is-we::after { content: ''; position: absolute; left: 3px; right: 3px; bottom: 2px; height: 2px; border-radius: 2px; background: rgba(255,255,255,.55); }
+.chl-day.is-today { outline: 2px solid var(--chl-amber); outline-offset: 1px; }
+
+/* Шкала оплаты */
+.chl-bar { height: 6px; border-radius: 999px; background: var(--chl-moss); overflow: hidden; }
+.chl-bar > i { display: block; height: 100%; background: var(--chl-pine); border-radius: 999px; }
+
+/* Окна */
+.chl-modal { background: var(--chl-card); border-radius: 18px; box-shadow: 0 30px 80px rgba(14, 24, 28, .4); }
+.chl-tab { padding: 8px 14px; border-radius: 9px; font-weight: 650; font-size: 13px; color: var(--chl-muted); }
+.chl-tab:hover { color: var(--chl-ink); }
+.chl-tab.is-on { background: var(--chl-pine); color: #fff; }
+:root[data-theme="dark"] .chl-tab.is-on { color: #10201C; }
+
+/* Окно заселения: шапка цвета ночи, сегменты, допуслуги, плашки */
+.chl-head { background: linear-gradient(120deg, var(--chl-night) 0%, #2A3F46 100%); color: #F2F6F5; }
+.chl-btn-onhead { background: rgba(255,255,255,.1); color: #F2F6F5; border-color: rgba(255,255,255,.22); }
+.chl-btn-onhead:hover { background: rgba(255,255,255,.2); }
+.chl-seg { width: 38px; height: 38px; border-radius: 10px; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--chl-line); background: var(--chl-card); color: var(--chl-muted); }
+.chl-seg:hover { border-color: var(--chl-pine); }
+.chl-seg.is-on { background: var(--chl-pine); border-color: var(--chl-pine); color: #fff; }
+:root[data-theme="dark"] .chl-seg.is-on { color: #10201C; }
+.chl-extra { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; font-weight: 600; font-size: 13px;
+  border: 1px solid var(--chl-line); background: var(--chl-card); color: var(--chl-muted); }
+.chl-extra:hover { border-color: var(--chl-pine); }
+.chl-extra.is-on { background: var(--chl-moss); border-color: var(--chl-pine); color: var(--chl-pine); }
+.chl-person { border-radius: 12px; box-shadow: none; }
+.chl-sum-card { background: var(--chl-bg); box-shadow: none; }
+.chl-note { border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 600; }
+.chl-note-pine { background: var(--chl-moss); color: var(--chl-pine); }
+.chl-note-amber { background: var(--chl-warn-soft); color: var(--chl-warn); }
+.chl-note-berry { background: var(--chl-berry-soft); color: var(--chl-berry); }
+.chl-modal .chl-card { border-radius: 12px; box-shadow: none; }
+.chl-photo.no-shade::after { display: none; }
+.chl-noscroll { scrollbar-width: none; } .chl-noscroll::-webkit-scrollbar { display: none; }

@@ -155,6 +155,8 @@ service cloud.firestore {
       match /rooms/{doc}             { allow read, write: if isStaff(); }
       // Замок дома шале (защита от двойной брони): касса пишет в транзакции, сайт — сервер
       match /chaletLocks/{doc}       { allow read, write: if isStaff(); }
+      // База гостей шале — своя, отдельно от клиентов хостелов (utils/chaletClients.js)
+      match /chaletClients/{doc}     { allow read, write: if isStaff(); }
       match /tasks/{doc}             { allow read, write: if isStaff(); }
       match /bookingCom/{doc}        { allow read, write: if isStaff(); }
       match /userPrefs/{doc}         { allow read, write: if isStaff(); }

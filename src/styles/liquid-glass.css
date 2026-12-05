@@ -1,0 +1,643 @@
+/*
+ * Стекло Hostella — по образцу рабочей среды Domus work (владелец 05.12.2026:
+ * «там я сделал и тёмную и светлую тему в исполнении glass — возьми там»).
+ *
+ * Включается классом html.lg (main.jsx). Принципы оттуда:
+ *  1. Фон — белый матовый (мелкое зерно, чуть светлее кверху); в тёмной теме
+ *     тёплый графит. Без цветных пятен.
+ *  2. Стекло бесцветное: белый оттенок с прозрачностью + кромка (три внутренних
+ *     блика) + мягкая тень. Цвет даёт только содержимое.
+ *  3. Выделение (пункт меню, выбранный филиал) — «светлое стекло» с тёмным
+ *     текстом, без цветных заливок и свечений.
+ *  4. Размытие — только у панелей, под которыми движется содержимое (верхняя
+ *     панель, нижняя панель телефона). Под окнами и карточками размытия нет
+ *     (владелец 13.11.2026, index.css: на слабых кассах подвисало).
+ *  Шале (.chl) не трогаем — у него фирменный стиль сайта.
+ */
+
+html.lg {
+  --lg-page: #e7ece8;
+  --lg-page-grad: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px,
+    radial-gradient(60% 50% at 6% 0%, rgba(47, 122, 128, 0.2) 0%, transparent 70%),
+    radial-gradient(50% 45% at 100% 20%, rgba(96, 150, 120, 0.14) 0%, transparent 70%),
+    radial-gradient(60% 50% at 70% 110%, rgba(47, 122, 128, 0.14) 0%, transparent 70%),
+    linear-gradient(180deg, #ecf1ed 0%, #e2e9e4 100%);
+  --lg-ink: #1f2220;
+  --lg-muted: #6e6f69;
+  --lg-solid: #fbfbfa;
+  --lg-tint-top: rgba(255, 255, 255, 0.66);
+  --lg-tint-bottom: rgba(255, 255, 255, 0.42);
+  --lg-rim-top: rgba(255, 255, 255, 0.9);
+  --lg-rim-hairline: rgba(255, 255, 255, 0.3);
+  --lg-rim-bottom: rgba(255, 255, 255, 0.15);
+  --lg-border: rgba(30, 32, 28, 0.13);
+  --lg-drop: 0 1px 2px rgba(30, 32, 28, 0.06), 0 8px 20px -10px rgba(30, 32, 28, 0.16);
+  --lg-bar: rgba(255, 255, 255, 0.7);
+  --lg-hover: rgba(30, 32, 28, 0.05);
+  --lg-track: rgba(30, 32, 28, 0.06);
+  --lg-sel-top: rgba(255, 255, 255, 0.95);
+  --lg-sel-bottom: rgba(255, 255, 255, 0.74);
+  --lg-sel-ink: #1f2220;
+  --lg-sel-border: rgba(30, 32, 28, 0.12);
+  --lg-sel-drop: rgba(30, 32, 28, 0.1);
+  --lg-sel-rim: rgba(255, 255, 255, 0.6);
+  --lg-accent: #c2560c;
+  --lg-nav-popup: rgba(251, 251, 250, 0.97);
+  --lg-scrim: rgba(14, 24, 28, 0.36);
+  --lg-modal-drop: 0 16px 40px -18px rgba(30, 32, 28, 0.3), 0 2px 6px rgba(30, 32, 28, 0.05);
+}
+html.lg[data-theme='dark'] {
+  --lg-page: #1a262b;
+  --lg-page-grad: radial-gradient(80% 60% at 50% -10%, #24363d 0%, transparent 70%), linear-gradient(160deg, #1c2a30 0%, #172328 100%);
+  --lg-ink: #e8eeed;
+  --lg-muted: #a3b5b8;
+  --lg-solid: #22323a;
+  --lg-tint-top: rgba(255, 255, 255, 0.06);
+  --lg-tint-bottom: rgba(179, 179, 179, 0.035);
+  --lg-rim-top: rgba(255, 255, 255, 0.22);
+  --lg-rim-hairline: rgba(255, 255, 255, 0.06);
+  --lg-rim-bottom: rgba(255, 255, 255, 0.04);
+  --lg-border: rgba(255, 255, 255, 0.08);
+  --lg-drop: 0 18px 40px -16px rgba(0, 0, 0, 0.5);
+  --lg-bar: rgba(34, 50, 58, 0.62);
+  --lg-hover: rgba(255, 255, 255, 0.065);
+  --lg-track: rgba(0, 0, 0, 0.25);
+  --lg-sel-top: rgba(255, 255, 255, 0.17);
+  --lg-sel-bottom: rgba(255, 255, 255, 0.09);
+  --lg-sel-ink: #f2f6f5;
+  --lg-sel-border: rgba(255, 255, 255, 0.18);
+  --lg-sel-drop: rgba(0, 0, 0, 0.35);
+  --lg-sel-rim: rgba(255, 255, 255, 0.2);
+  --lg-accent: #f5b574;
+  --lg-nav-popup: rgba(34, 50, 58, 0.97);
+  --lg-scrim: rgba(0, 0, 0, 0.5);
+  --lg-modal-drop: 0 22px 50px -20px rgba(0, 0, 0, 0.65);
+}
+
+/* Кромка стекла — общая для панелей и карточек */
+html.lg { --lg-rim: inset 0 1px 0 var(--lg-rim-top), inset 0 0 0 1px var(--lg-rim-hairline), inset 0 -1px 0 var(--lg-rim-bottom);
+  --nav-popup: var(--lg-nav-popup); }
+
+/* ── 1. Фон ── */
+html.lg body,
+html.lg .app-root { background: var(--lg-page) !important; }
+html.lg .app-root { position: relative; isolation: isolate; }
+html.lg .app-root::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--lg-page-grad);
+}
+
+/* Сплошные фоны экранов во всю высоту закрывали бы фон — делаем прозрачными */
+html.lg .app-content-scroll :is(.h-full, .min-h-full, .min-h-screen):is(.bg-\[\#f6f8fc\], .bg-\[\#f0f2f5\], .bg-slate-50, .bg-slate-100, .bg-gray-50) {
+  background: transparent !important;
+}
+
+/* ── 2. Навигация ── */
+.lg-glass {
+  position: relative;
+  --nav-muted: var(--lg-muted);
+  color: var(--lg-ink);
+  background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)) !important;
+  border-color: var(--lg-border) !important;
+  box-shadow: var(--lg-rim);
+}
+/* стекло не должно отменять «прибитые» панели (нижняя панель телефона, шторка «Ещё») */
+.lg-glass.fixed { position: fixed; }
+/* Боковое меню — парящая панель со скруглением, как в work */
+.lg-glass.lg-side {
+  margin: 10px 0 10px 10px !important;
+  border: 1px solid var(--lg-border) !important;
+  border-radius: 22px;
+  box-shadow: var(--lg-drop), var(--lg-rim);
+}
+/* Полосы, под которыми прокручивается содержимое: плотнее и с размытием
+   (исключение из правила «без размытия», index.css 13.11.2026) */
+.lg-glass.lg-bar {
+  background: var(--lg-bar) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+}
+.lg-glass.lg-top {
+  /* плавающая полоса; высота 56 (владелец 05.12.2026: «шире… по вертикали»); поля 14 со всех сторон */
+  margin: 14px 14px 0 14px !important;
+  border: 1px solid var(--lg-border) !important;
+  border-radius: 18px;
+  box-shadow: var(--lg-drop), var(--lg-rim);
+}
+
+/* Пункты меню: наведение — лёгкая тень, выбранный — светлое стекло, без цветных полос и свечения */
+html.lg:not(#_) .lg-glass .dsb:not(.act):hover, html.lg:not(#_) .lg-glass .nav-collapse:hover { background: var(--lg-hover) !important; color: var(--lg-ink) !important; }
+.lg-glass .dsb.act > .nav-actbar { display: none; }
+.lg-side { padding: 6px 0 !important; }
+.lg-side .nav-item { margin: 2px 8px; width: calc(100% - 16px) !important; border-radius: 12px; }
+.lg-side .dsb:not(.nav-item) { margin-left: 0; margin-right: 0; }
+/* разделения между группами меню — волосяная линия, как в work */
+.lg-glass [style*="border-top: 1px solid rgba(255, 255, 255"], .lg-glass [style*="border-bottom: 1px solid rgba(255, 255, 255"] { border-color: var(--lg-border) !important; }
+
+/* ── 3. Карточки экранов — то же бесцветное стекло, без размытия ── */
+html.lg :is(.bg-white, .bg-slate-50):is(.rounded-2xl, .rounded-3xl, .rounded-\[20px\], .rounded-\[24px\], .rounded-\[18px\], .rounded-\[16px\]):not(input, select, textarea, button) {
+  background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)) !important;
+  border-color: var(--lg-border) !important;
+  box-shadow: var(--lg-drop), var(--lg-rim);
+}
+/* Карточка в карточке своей поверхности не рисует (иначе «грязнеет») */
+html.lg :is(.bg-white, .bg-slate-50):is(.rounded-2xl, .rounded-3xl) :is(.bg-white, .bg-slate-50):is(.rounded-2xl, .rounded-3xl, .rounded-xl):not(input, select, textarea, button) {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--lg-border);
+}
+
+/* Окна (модалки): затемнение без размытия, панель — сплошная (текст читается над чем угодно) */
+html.lg .fixed.inset-0:is([class*='bg-black'], [class*='bg-slate-900'], [style*='rgba(8, 18, 20'], [style*='rgba(8,18,20']) {
+  background-color: var(--lg-scrim) !important;
+}
+html.lg .fixed.inset-0 > :is(.bg-white, .bg-slate-50):is(.rounded-2xl, .rounded-3xl, .rounded-xl, .rounded-\[20px\], .rounded-\[24px\]),
+html.lg .fixed.inset-0 > * > :is(.bg-white):is(.rounded-2xl, .rounded-3xl, .rounded-xl) {
+  background: var(--lg-solid) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow: var(--lg-modal-drop), inset 0 1px 0 var(--lg-rim-top) !important;
+}
+
+/* Шале — фирменный стиль, стекло не применяем */
+html.lg .chl :is(.bg-white, .bg-slate-50) { box-shadow: none; }
+
+@media (prefers-reduced-transparency: reduce) {
+  html.lg { --lg-tint-top: #ffffff; --lg-tint-bottom: #ffffff; --lg-bar: #ffffff; }
+  html.lg[data-theme='dark'] { --lg-tint-top: #22323a; --lg-tint-bottom: #22323a; --lg-bar: #22323a; }
+  .lg-glass { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+
+/* ── Переключатель филиала (HostelSegmented): дорожка-стекло, «приподнятый» сегмент ── */
+.lg-seg { gap: 3px; padding: 3px; border-radius: 14px; background: var(--lg-track);
+  box-shadow: inset 0 1px 2px var(--lg-track); -webkit-app-region: no-drag; }
+.lg-seg-btn { min-width: 0; height: 32px; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 11px; font-size: 12.5px; font-weight: 800; color: var(--lg-muted); background: transparent; border: none;
+  transition: background .2s cubic-bezier(.2,.8,.2,1), color .15s, box-shadow .2s, transform .1s; cursor: pointer; }
+.lg-seg-btn:not(.is-on):hover { color: var(--lg-ink); background: var(--lg-hover); }
+/* Короткая подпись, когда кнопке не хватает места */
+/* только в растянутом (телефон): у inline-grid размер кнопки берётся из текста, контейнер его обнулит */
+.lg-seg.w-full .lg-seg-btn { container-type: inline-size; }
+.lg-seg-short { display: none; }
+@container (max-width: 104px) { .lg-seg-full:has(+ .lg-seg-short) { display: none; } .lg-seg-short { display: inline; } }
+/* Компактный вариант — верхняя панель на компьютере (владелец 05.12.2026: «сделай поменьше») */
+.lg-seg.lg-seg-sm { gap: 2px; padding: 2px; border-radius: 10px; }
+.lg-seg-sm .lg-seg-btn { height: 26px; padding: 0 10px; gap: 5px; border-radius: 8px; font-size: 11.5px; font-weight: 700; }
+.lg-seg-btn:active { transform: scale(.97); }
+.lg-seg-btn.is-on { color: var(--lg-sel-ink); cursor: default;
+  background: linear-gradient(180deg, var(--lg-sel-top), var(--lg-sel-bottom));
+  box-shadow: 0 2px 8px -3px var(--lg-sel-drop), inset 0 1px 0 var(--lg-sel-rim), inset 0 0 0 1px var(--lg-sel-border); }
+
+/* ── Светлое стекло навигации: тексты, нарисованные под тёмную панель, — тёмными ──
+   (цвета заданы прямо в разметке Navigation/TopBar/MobileNavigation; переводим их тут,
+   только внутри стеклянных панелей и только в светлой теме) */
+html.lg:not([data-theme='dark']) .lg-glass :is(.text-white) { color: #0f172a !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(255, 255, 255)"] { color: #0f172a !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(245, 181, 116)"] { color: #c2560c !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgba(158, 205, 208"],
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(200, 216, 218)"],
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(201, 232, 234)"] { color: #64748b !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(94, 234, 212)"],
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(140, 185, 189)"] { color: #276a70 !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(165, 180, 252)"] { color: #276a70 !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(252, 165, 165)"] { color: #b53636 !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(110, 231, 183)"] { color: #276a70 !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(147, 197, 253)"] { color: #276a70 !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="background: rgba(255, 255, 255, 0.0"],
+html.lg:not([data-theme='dark']) .lg-glass [style*="background: rgba(255, 255, 255, 0.1"],
+html.lg:not([data-theme='dark']) .lg-glass [style*="background: rgba(255, 255, 255, 0.2"] { background: rgba(15, 23, 42, 0.06) !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="border: 1px solid rgba(255, 255, 255"],
+html.lg:not([data-theme='dark']) .lg-glass [style*="border-top: 1px solid rgba(255, 255, 255"],
+html.lg:not([data-theme='dark']) .lg-glass [style*="border-bottom: 1px solid rgba(255, 255, 255"] { border-color: rgba(15, 23, 42, 0.1) !important; }
+.lg-glass .tb-win:hover { background: var(--lg-hover) !important; color: var(--lg-ink) !important; }
+
+
+/* Небольшие карточки (rounded-xl с рамкой) — то же стекло; кнопки и поля не трогаем */
+html.lg :is(.bg-white):is(.rounded-xl).border:not(input, select, textarea, button, a, label) {
+  background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)) !important;
+  border-color: var(--lg-border) !important;
+  box-shadow: var(--lg-drop), var(--lg-rim);
+}
+/* Разделители строк — волосяная линия цвета стекла (в тёмной теме border-slate-50 был белым) */
+html.lg :is(.border-slate-50, .border-slate-100) { border-color: var(--lg-border) !important; }
+html.lg :is(.divide-slate-50, .divide-slate-100) > :not(:last-child) { border-color: var(--lg-border) !important; }
+
+/* ── Наш зелёный вместо чёрного (владелец 05.12.2026) ──
+   Тёмные кнопки, выбранные чипы и плашки bg-slate-800/900 — фирменный зелёный Hostella со стеклянным бликом. */
+html.lg {
+  --lg-green: linear-gradient(180deg, #3f8a90 0%, #2a6a70 55%, #235a5f 100%);
+  --lg-green-solid: #2a6a70;
+  --lg-green-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 12px -4px rgba(26, 60, 64, 0.45);
+}
+html.lg[data-theme='dark'] {
+  --lg-green: linear-gradient(180deg, #3a7176 0%, #275257 55%, #21474b 100%);
+  --lg-green-solid: #275257;
+  --lg-green-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 12px -4px rgba(0, 0, 0, 0.5);
+}
+html.lg :is(.bg-slate-800, .bg-slate-900):not(.fixed.inset-0) {
+  background: var(--lg-green) !important;
+  border-color: var(--lg-green-solid) !important;
+  box-shadow: var(--lg-green-shadow);
+  color: #fff;
+}
+html.lg :is(.bg-slate-800, .bg-slate-900):not(.fixed.inset-0):hover { filter: brightness(1.08); }
+html.lg .border-slate-800 { border-color: var(--lg-green-solid) !important; }
+html.lg .rotate-45.bg-slate-800 { box-shadow: none; }
+
+
+/* ── Панели — точь-в-точь как в Domus work (владелец 05.12.2026: «у верхнего меню и бокового нету
+   прозрачности как у стекла», «полностью скопируй стиль»).
+   Боковое меню — .lg из work: белое стекло 66→42 %, волосяная рамка, кромка из трёх бликов, мягкая тень.
+   Шапка — .lg-bar из work: парящая полоса 70 %, размытие 16 px; содержимое прокручивается ПОД ней —
+   только так видно, что она стеклянная (над ровным фоном прозрачность незаметна). Размытие одно — у шапки. ── */
+html.lg .lg-glass.lg-side {
+  background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)) !important;
+  border-color: var(--lg-border) !important;
+  box-shadow: var(--lg-drop), var(--lg-rim) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+html.lg .lg-glass.lg-top {
+  background: var(--lg-bar) !important;
+  border-color: var(--lg-border) !important;
+  box-shadow: var(--lg-drop), var(--lg-rim) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+}
+/* Содержимое уходит под шапку: ряд «меню + экран» поднимаем на высоту шапки (48 + отступ 10),
+   меню и начало экрана сдвигаем обратно вниз. Только на компьютере и только при меню слева/справа. */
+@media (min-width: 768px) {
+  html.lg .app-body-under { margin-top: -70px; }
+  html.lg .app-body-under > .lg-side { margin-top: 84px !important; margin-left: 14px !important; margin-bottom: 14px !important; }
+  html.lg .app-body-under main > .app-content-scroll:first-child { padding-top: 84px !important; }
+  /* Поля одинаковые со всех сторон — 10 px, как у шапки и бокового меню (владелец 05.12.2026:
+     «охранные поля с двух сторон разные, верхнее меню вылезает»). Полоса прокрутки (6 px)
+     резервируется с обеих сторон, поэтому внутренний отступ 4 px. */
+  html.lg .app-body-under main > .app-content-scroll.md\:p-6 { padding-left: 8px !important; padding-right: 8px !important; padding-bottom: 14px !important; scrollbar-gutter: stable both-edges; }
+  html.lg .app-body-under main > :first-child:not(.app-content-scroll) { margin-top: 70px; }
+  html.lg .app-body-under main { margin-right: 0; }
+}
+
+
+/* ── Тёмная тема — тёплый графит, как в work (вместо синих #0f172a / #1e293b из index.css).
+   Селектор html.lg[data-theme] сильнее, чем [data-theme] .x в index.css, поэтому без перестановок. ── */
+html.lg[data-theme='dark'] {
+  --nav-bg: #1a1916;
+  --nav-popup: #22211d;
+  --nav-muted: #a3b5b8;
+  --mob-nav-bg: #1a1916;
+  --mob-nav-border: rgba(255, 255, 255, 0.08);
+  --mob-nav-muted: #8a9ea2;
+  --mob-nav-chip: rgba(255, 255, 255, 0.06);
+}
+html.lg[data-theme='dark'] body { color: var(--lg-ink); }
+html.lg[data-theme='dark'] :is(.bg-white, .bg-slate-50, .bg-gray-50) { background-color: #22323a !important; }
+html.lg[data-theme='dark'] :is(.bg-slate-100, .bg-gray-100) { background-color: #2a3f46 !important; }
+html.lg[data-theme='dark'] .bg-slate-200 { background-color: #2f444c !important; }
+html.lg[data-theme='dark'] .bg-slate-300 { background-color: #3a525b !important; }
+html.lg[data-theme='dark'] :is(.bg-\[\#f0f2f5\], .bg-\[\#f6f8fc\], .bg-\[\#f8fafc\]) { background-color: transparent !important; }
+html.lg[data-theme='dark'] :is(.bg-white\/80, .bg-white\/60, .bg-white\/40, .bg-white\/90) { background-color: rgba(34, 50, 58, 0.92) !important; }
+html.lg[data-theme='dark'] :is(.bg-slate-50\/80, .bg-slate-50\/50, .bg-slate-100\/80) { background-color: rgba(255, 255, 255, 0.04) !important; }
+html.lg[data-theme='dark'] :is(.hover\:bg-slate-50, .hover\:bg-slate-100, .hover\:bg-gray-50):hover { background-color: rgba(255, 255, 255, 0.06) !important; }
+html.lg[data-theme='dark'] .from-slate-50, html.lg[data-theme='dark'] .from-slate-100, html.lg[data-theme='dark'] .from-slate-50\/80 {
+  --tw-gradient-from: rgba(255, 255, 255, 0.04) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(255, 255, 255, 0)) !important; }
+html.lg[data-theme='dark'] .to-white { --tw-gradient-to: rgba(255, 255, 255, 0) !important; }
+
+html.lg[data-theme='dark'] :is(.text-slate-900, .text-gray-900) { color: #f2f6f5 !important; }
+html.lg[data-theme='dark'] :is(.text-slate-800, .text-gray-800) { color: #e8eeed !important; }
+html.lg[data-theme='dark'] :is(.text-slate-700, .text-gray-700) { color: #cfdadb !important; }
+html.lg[data-theme='dark'] :is(.text-slate-600, .text-gray-600) { color: #b2c2c4 !important; }
+html.lg[data-theme='dark'] :is(.text-slate-500, .text-gray-500) { color: #a3b5b8 !important; }
+html.lg[data-theme='dark'] .text-slate-400 { color: #8a9ea2 !important; }
+html.lg[data-theme='dark'] .text-slate-300 { color: #6c8085 !important; }
+html.lg[data-theme='dark'] .text-slate-200 { color: #4a5c62 !important; }
+
+html.lg[data-theme='dark'] :is(.border-slate-100, .border-gray-100, .border-slate-100\/60) { border-color: rgba(255, 255, 255, 0.06) !important; }
+html.lg[data-theme='dark'] :is(.border-slate-200, .border-gray-200, .border-slate-200\/80, .border-slate-200\/60, .border-white\/20) { border-color: rgba(255, 255, 255, 0.09) !important; }
+html.lg[data-theme='dark'] :is(.border-slate-300, .border-gray-300) { border-color: rgba(255, 255, 255, 0.15) !important; }
+html.lg[data-theme='dark'] :is(.divide-slate-100, .divide-slate-200, .divide-slate-100\/80) > * + * { border-color: rgba(255, 255, 255, 0.07) !important; }
+
+html.lg[data-theme='dark'] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select) {
+  background-color: rgba(0, 0, 0, 0.22) !important;
+  color: var(--lg-ink) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html.lg[data-theme='dark'] :is(input, textarea)::placeholder { color: #6c8085 !important; }
+html.lg[data-theme='dark'] ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); }
+html.lg[data-theme='dark'] .ci-card {
+  --ci-surface: #22323a; --ci-surface-2: #2a3f46; --ci-line: rgba(255, 255, 255, 0.09); --ci-line-strong: rgba(255, 255, 255, 0.15);
+  --ci-ink: #f2f6f5; --ci-ink-2: #cfdadb; --ci-ink-3: #a3b5b8;
+}
+
+/* ── Выделение — как в Domus work (владелец 05.12.2026: «полностью скопируй стиль и выделение без
+   анимаций выделения ртути»): выбранный пункт — неподвижная плашка светлого стекла (.lg-sel в work),
+   значок — фирменный зелёный (в work — акцент), наведение — лёгкая подложка. Скругление 12 px, как
+   rounded-xl в work. Одно и то же в боковом меню, переключателе филиала и нижней панели телефона. ── */
+html.lg { --lg-sel-icon: #2a6a70; }
+html.lg[data-theme='dark'] { --lg-sel-icon: #8cb9bd; }
+html.lg:not(#_) .lg-glass :is(.dsb.act, .lg-seg-btn.is-on, .mob-tab.is-act) {
+  color: var(--lg-sel-ink) !important;
+  background: linear-gradient(180deg, var(--lg-sel-top), var(--lg-sel-bottom)) !important;
+  box-shadow: 0 2px 8px -3px var(--lg-sel-drop), inset 0 1px 0 var(--lg-sel-rim), inset 0 0 0 1px var(--lg-sel-border) !important;
+  border-radius: 12px !important;
+}
+html.lg:not(#_) .lg-glass :is(.dsb.act, .mob-tab.is-act) :is(span, div) { color: var(--lg-sel-ink) !important; }
+html.lg:not(#_) .lg-glass :is(.dsb.act, .mob-tab.is-act) svg { color: var(--lg-sel-icon) !important; }
+/* вкладка телефона: подпись («Календарь») должна целиком помещаться в плашку */
+.lg-glass .mob-tab { min-width: 0; padding: 0 3px; }
+.lg-glass .mob-tab > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -0.01em; }
+html.lg:not(#_) .lg-glass .mob-tab.is-act { margin: 5px 1px; }
+.lg-glass .mob-ind { display: none; }
+/* Переключатель филиала — дорожка как поле в work, сегменты прямоугольные */
+html.lg .lg-seg { border-radius: 14px; padding: 3px; gap: 2px; background: var(--lg-track); border: 1px solid var(--lg-border); box-shadow: none; }
+html.lg .lg-seg.lg-seg-sm { border-radius: 12px; }
+html.lg .lg-seg .lg-seg-btn { border-radius: 11px; font-weight: 600; color: var(--lg-muted); transition: background-color .15s, color .15s; }
+html.lg .lg-seg-sm .lg-seg-btn { border-radius: 9px; padding: 0 12px; }
+html.lg:not(#_) .lg-glass .lg-seg-sm .lg-seg-btn.is-on { border-radius: 9px !important; }
+html.lg .lg-seg .lg-seg-btn:not(.is-on):hover { color: var(--lg-ink); background: var(--lg-hover); }
+html.lg .lg-seg .lg-seg-btn.is-on { color: var(--lg-sel-ink); }
+html.lg .lg-top .lg-seg { background: var(--lg-track) !important; }
+
+/* ── Значки — один стиль (владелец 05.12.2026: «все иконки в едином стиле») ──
+   Все значки — линейные lucide одной толщины, со скруглёнными концами; цвет — от текста. */
+html.lg svg.lucide { stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── Матовое стекло всплывающих панелей — .lg-pop из Domus work (владелец 05.12.2026: «профиль не
+   стеклянный, сделай оптимизированное стекло с матом, так же меню в мобильном и вкладка „Ещё“»).
+   Плотная подложка 86 % — текст читается над чем угодно — и размытие 16 px. Размытие только у этих
+   панелей (они маленькие и появляются ненадолго) и у шапки; карточки и окна — без него. ── */
+html.lg { --lg-menu: rgba(255, 255, 255, 0.86); --lg-pop-shadow: 0 16px 40px -18px rgba(30, 32, 28, 0.24), 0 2px 6px rgba(30, 32, 28, 0.05); }
+html.lg[data-theme='dark'] { --lg-menu: rgba(34, 50, 58, 0.84); --lg-pop-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.65); }
+html.lg .lg-glass.lg-pop, html.lg .lg-glass.lg-mob {
+  background: var(--lg-menu) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow: var(--lg-pop-shadow), inset 0 1px 0 var(--lg-rim-top) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+}
+html.lg .lg-glass.lg-sheet { border-bottom: none !important; border-left: none !important; border-right: none !important; }
+html.lg .lg-glass.lg-mob { border-left: none !important; border-right: none !important; border-bottom: none !important; }
+/* разделители внутри всплывающих панелей — волосяная линия */
+html.lg .lg-pop [style*="border-color: rgba(255, 255, 255"] { border-color: var(--lg-border) !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(246, 173, 107)"] { color: #cc7128 !important; }
+html.lg:not([data-theme='dark']) .lg-glass [style*="color: rgb(94, 234, 212)"] { color: #276a70 !important; }
+
+/* Шторка «Ещё» — тот же прозрачный мат, что у шапки и нижней панели (владелец 05.12.2026) */
+html.lg .lg-glass.lg-pop.lg-sheet { background: var(--lg-bar) !important; }
+
+/* ── Скелетоны загрузки (UI/Skeleton.jsx). Блик — слой ::after, едет через transform:
+   без перерисовки, на слабых кассах не тормозит. ── */
+html.lg, :root { --sk-base: rgba(30, 32, 28, 0.07); --sk-shine: rgba(255, 255, 255, 0.55); }
+html.lg[data-theme='dark'], [data-theme='dark'] { --sk-base: rgba(255, 255, 255, 0.06); --sk-shine: rgba(255, 255, 255, 0.06); }
+.sk { position: relative; overflow: hidden; background: var(--sk-base); }
+.sk::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--sk-shine), transparent); animation: sk-shine 1.3s ease-in-out infinite; }
+@keyframes sk-shine { to { transform: translateX(100%); } }
+.sk-card { border: 1px solid var(--lg-border, rgba(30, 32, 28, 0.09)); background: linear-gradient(180deg, var(--lg-tint-top, #fff), var(--lg-tint-bottom, #fff)); box-shadow: var(--lg-rim, none); }
+@media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
+
+/* ── Зелёные контуры и мелкие детали (владелец 05.12.2026: «обведи зелёным некоторые места типа
+   выбора филиалов, чтобы не сливалось всё, добавь мелкие детали»). Контур — тонкий фирменный
+   зелёный, не заливка: выделяет управляющие элементы на светлом стекле. ── */
+html.lg { --lg-outline: rgba(47, 122, 128, 0.34); --lg-outline-strong: rgba(47, 122, 128, 0.55); }
+html.lg[data-theme='dark'] { --lg-outline: rgba(140, 185, 189, 0.26); --lg-outline-strong: rgba(140, 185, 189, 0.45); }
+/* выбор филиала: зелёная рамка дорожки, у выбранного — зелёный контур */
+html.lg .lg-seg { border-color: var(--lg-outline) !important; }
+html.lg:not(#_) .lg-glass .lg-seg-btn.is-on,
+html.lg:not(#_) .lg-glass :is(.dsb.act, .mob-tab.is-act) {
+  box-shadow: 0 2px 8px -3px var(--lg-sel-drop), inset 0 1px 0 var(--lg-sel-rim), inset 0 0 0 1px var(--lg-outline-strong) !important;
+}
+/* заголовки разделов меню — маленькая зелёная черта перед названием */
+html.lg .nav-sec-head { display: flex; align-items: center; gap: 7px; }
+html.lg .nav-sec-head::before { content: ''; width: 10px; height: 2px; border-radius: 2px; background: var(--lg-outline-strong); flex-shrink: 0; }
+/* поля ввода в фокусе — зелёный контур вместо синего */
+html.lg :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus {
+  border-color: var(--lg-outline-strong) !important; box-shadow: 0 0 0 3px rgba(47, 122, 128, 0.12) !important; outline: none;
+}
+/* поиск в шапке и кнопки окна — тонкий контур при наведении */
+html.lg .lg-top .tb-win:hover { box-shadow: inset 0 0 0 1px var(--lg-outline); }
+/* версия в шапке — маленькая зелёная капсула */
+html.lg .lg-top .tb-ver { border: 1px solid var(--lg-outline); }
+
+/* Шторка «Ещё» — прозрачнее (владелец 05.12.2026: «у меню ещё сделай более прозрачность») */
+html.lg { --lg-sheet: rgba(255, 255, 255, 0.74); }
+html.lg[data-theme='dark'] { --lg-sheet: rgba(34, 50, 58, 0.8); }
+html.lg .lg-glass.lg-pop.lg-sheet { background: var(--lg-sheet) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important; -webkit-backdrop-filter: blur(18px) saturate(160%) !important; }
+
+/* ── Выбор филиала — без тяжёлой дорожки и рамки (владелец 05.12.2026: «мне это не нравится»).
+   Просто ряд: невыбранные — приглушённый текст, выбранный — лёгкая зелёная плашка с тонким
+   зелёным контуром и зелёным текстом. ── */
+html.lg .lg-seg, html.lg .lg-top .lg-seg, html.lg[data-theme='dark'] .lg-top .lg-seg {
+  background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; gap: 4px !important;
+}
+html.lg .lg-seg .lg-seg-btn { color: var(--lg-muted); font-weight: 600; border-radius: 10px; }
+html.lg .lg-seg .lg-seg-btn:not(.is-on):hover { background: var(--lg-hover); color: var(--lg-ink); }
+html.lg:not(#_) .lg-glass .lg-seg-btn.is-on, html.lg:not(#_) .lg-seg-btn.is-on {
+  color: var(--lg-sel-icon) !important; font-weight: 700;
+  background: rgba(47, 122, 128, 0.09) !important;
+  box-shadow: inset 0 0 0 1px var(--lg-outline) !important;
+  border-radius: 10px !important;
+}
+html.lg[data-theme='dark']:not(#_) .lg-seg-btn.is-on { background: rgba(140, 185, 189, 0.1) !important; }
+html.lg:not(#_) .lg-glass .lg-seg-sm .lg-seg-btn.is-on { border-radius: 9px !important; }
+
+/* ── Профиль (Layout/ProfileCard.jsx) ── */
+.pf-avatar { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 999px; font-weight: 800; color: #fff;
+  background: linear-gradient(180deg, #3f8a90, #2a6a70 55%, #235a5f);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 0 0 2px var(--lg-solid, #fff), 0 0 0 3px var(--lg-outline, rgba(47,122,128,.34)); }
+.pf { display: flex; flex-direction: column; padding: 6px; gap: 4px; color: var(--lg-ink); }
+.pf-head { display: flex; align-items: center; gap: 12px; padding: 12px 10px 12px; }
+.pf-name { font-size: 14px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--lg-ink); }
+.pf-role { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+  color: var(--lg-sel-icon); border: 1px solid var(--lg-outline); background: rgba(47, 122, 128, 0.07); }
+.pf-group { display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: 12px; background: var(--lg-track); }
+.pf-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px 6px 10px; min-height: 40px; }
+.pf-label { font-size: 13px; font-weight: 600; color: var(--lg-ink); }
+.pf-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--lg-track); }
+.pf-seg button { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 7px; border: none;
+  font-size: 11.5px; font-weight: 700; color: var(--lg-muted); background: transparent; cursor: pointer; transition: background-color .15s, color .15s; }
+.pf-seg button:hover:not(.is-on) { color: var(--lg-ink); }
+.pf-seg button.is-on { color: var(--lg-sel-ink); background: linear-gradient(180deg, var(--lg-sel-top), var(--lg-sel-bottom));
+  box-shadow: 0 1px 4px -1px var(--lg-sel-drop), inset 0 0 0 1px var(--lg-outline); }
+.pf-seg button.is-on svg { color: var(--lg-sel-icon); }
+.pf-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 10px 6px 6px; border-radius: 10px;
+  border: none; background: transparent; font-size: 13px; font-weight: 600; color: var(--lg-ink); text-align: left; cursor: pointer; transition: background-color .15s; }
+.pf-item:hover { background: var(--lg-hover); }
+.pf-ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+  color: var(--lg-sel-icon); background: rgba(47, 122, 128, 0.1); }
+.pf-chev { color: var(--lg-muted); opacity: .7; flex-shrink: 0; }
+.pf-out { color: #b53636; margin-top: 2px; }
+.pf-out .pf-ico { color: #b53636; background: rgba(204, 70, 70, 0.1); }
+.pf-out:hover { background: rgba(204, 70, 70, 0.08); }
+html.lg[data-theme='dark'] .pf-out, html.lg[data-theme='dark'] .pf-out .pf-ico { color: #eb9595; }
+/* кнопка профиля внизу меню */
+.pf-btn:hover, .pf-btn.is-open { background: var(--lg-hover) !important; }
+.pf-btn-name { font-size: 13px; font-weight: 700; color: var(--lg-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-btn-role { font-size: 11px; color: var(--lg-muted); margin-top: 1px; }
+
+/* ── Карточка гостя при наведении (календарь) — без «светофора»: стекло, тёмный текст, один зелёный акцент ── */
+html.lg .gt { width: 300px; padding: 16px; border-radius: 18px; color: var(--lg-ink, #1f2328); display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+.gt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--lg-border); }
+.gt-name { font-weight: 900; font-size: 16px; letter-spacing: -.01em; line-height: 1.2; overflow-wrap: anywhere; }
+.gt-sub { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--lg-muted); }
+.gt-chip { display: inline-flex; align-items: center; gap: 4px; }
+.gt-status { flex-shrink: 0; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; color: var(--lg-sel-icon); box-shadow: inset 0 0 0 1px var(--lg-outline-strong); }
+.gt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.gt-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--lg-muted); }
+.gt-label b { color: var(--lg-ink, #1f2328); text-transform: none; letter-spacing: 0; }
+.gt-val { font-weight: 800; margin-top: 2px; }
+.gt-money, .gt-prog { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--lg-border); }
+.gt-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.gt-num { font-weight: 800; font-variant-numeric: tabular-nums; }
+.gt-total { font-weight: 900; font-size: 14px; padding-top: 4px; }
+.gt-total .gt-num { font-size: 17px; font-weight: 900; }
+.gt-ok { color: var(--lg-sel-icon); font-size: 12px; }
+.gt-track { height: 6px; border-radius: 999px; background: var(--lg-track); overflow: hidden; }
+.gt-fill { height: 100%; background: var(--lg-sel-icon); transform-origin: left; }
+.gt-bonus { padding-top: 12px; border-top: 1px solid var(--lg-border); font-size: 12px; }
+
+/* ── Уведомления — матовое стекло, один акцент; ошибка отличается словом и значком, не цветом заливки ── */
+.nt { position: relative; pointer-events: auto; display: flex; align-items: center; gap: 10px; min-width: 260px; max-width: 380px; padding: 11px 12px 13px; border-radius: 14px; overflow: hidden;
+  background: var(--lg-menu, rgba(255,255,255,.92)); color: var(--lg-ink, #1f2328); box-shadow: 0 10px 30px rgba(15,23,42,.14), inset 0 0 0 1px var(--lg-border, rgba(0,0,0,.08)); font-size: 13px; font-weight: 700;
+  animation: nt-in .22s ease-out; }
+html.lg:not(#_) .nt { -webkit-backdrop-filter: blur(16px) saturate(150%) !important; backdrop-filter: blur(16px) saturate(150%) !important; }
+.nt-ico { flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--lg-sel-icon, #2f7a80); box-shadow: inset 0 0 0 1px var(--lg-outline, rgba(47,122,128,.3)); }
+.nt-msg { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.nt-x { flex-shrink: 0; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--lg-muted, #64748b); background: transparent; border: none; cursor: pointer; }
+.nt-x:hover { background: var(--lg-hover, rgba(0,0,0,.05)); }
+.nt-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--lg-sel-icon, #2f7a80); opacity: .55; transform-origin: left; animation-name: nt-bar; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes nt-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes nt-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .nt { animation: none; } .nt-bar { display: none; } }
+
+/* ── Мобильное меню (владелец 05.12.2026: «полностью переработай») — капсула над низом экрана ── */
+.mm-dock { background: var(--lg-bar); -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%); border-top: 1px solid var(--lg-border); }
+html.lg:not(#_) .mm-dock { -webkit-backdrop-filter: blur(16px) saturate(150%) !important; backdrop-filter: blur(16px) saturate(150%) !important; }
+/* во всю ширину (владелец 05.12.2026); фон и размытие — у внешней полосы, чтобы и отступ «домой» был стеклом */
+html.lg:not(#_) .lg-glass.mm-bar { background: transparent !important; box-shadow: none !important; border: none !important; border-radius: 0; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.mm-hostels { padding: 6px 6px 0; }
+.mm-tabs { display: flex; align-items: stretch; height: 58px; padding: 0 4px; }
+.mm-tabs .mob-tab { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--lg-muted); background: none; border: none; border-radius: 14px; }
+.lg-glass .mm-tabs .mob-tab > span.relative { overflow: visible; }
+.mob-tab-label { font-size: 10px; font-weight: 700; }
+html.lg:not(#_) .lg-glass .mm-tabs .mob-tab.is-act { margin: 6px 2px; }
+/* значки филиалов — одним цветом, без «светофора» */
+html.lg .lg-seg-btn svg { color: currentColor !important; }
+
+.mm-badge { position: absolute; top: -5px; right: -9px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; display: grid; place-items: center;
+  font-size: 9px; font-weight: 900; line-height: 1; color: #fff; background: var(--lg-accent, #c2560c); box-shadow: 0 0 0 2px var(--lg-solid); }
+
+.mm-scrim { background: var(--lg-scrim, rgba(14,24,28,.36)); }
+html.lg .lg-glass.mm-sheet { max-height: 80vh; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; border: 1px solid var(--lg-border) !important; border-bottom: none !important; }
+.mm-handle { width: 38px; height: 4px; border-radius: 4px; margin: 10px auto 2px; background: var(--lg-border); }
+.mm-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 18px 10px; font-size: 17px; font-weight: 900; color: var(--lg-ink); }
+.mm-x { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--lg-muted); background: var(--lg-hover); border: none; }
+.mm-sec { padding: 10px 14px 4px; }
+.mm-sec-title { display: flex; align-items: center; gap: 6px; margin: 0 4px 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--lg-muted); }
+.mm-sec-title::before { content: ''; width: 10px; height: 2px; border-radius: 2px; background: var(--lg-outline-strong); }
+.mm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mm-tile { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 6px 10px; border-radius: 16px; color: var(--lg-ink);
+  background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)); box-shadow: inset 0 0 0 1px var(--lg-border); border: none; }
+.mm-tile:active, .mm-btn:active, .mm-fab-opt:active { transform: scale(.97); }
+.mm-tile.is-on { box-shadow: inset 0 0 0 1.5px var(--lg-outline-strong); background: linear-gradient(180deg, var(--lg-sel-top), var(--lg-sel-bottom)); }
+.mm-ico { position: relative; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: var(--lg-sel-icon); box-shadow: inset 0 0 0 1px var(--lg-outline); background: rgba(47, 122, 128, .06); }
+.mm-tile.is-on .mm-ico { background: var(--lg-sel-icon); color: #fff; box-shadow: none; }
+.mm-label { font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.mm-btn { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 11px 10px; border-radius: 14px; font-size: 12.5px; font-weight: 800; color: var(--lg-ink);
+  background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)); box-shadow: inset 0 0 0 1px var(--lg-border); border: none; }
+.mm-btn svg { color: var(--lg-sel-icon); }
+.mm-fab { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; color: #fff; border: none;
+  background: linear-gradient(180deg, #3a8a90, #2a6a70); box-shadow: 0 10px 24px -8px rgba(42, 106, 112, .6), inset 0 1px 0 rgba(255,255,255,.25); }
+.mm-fab.is-open { background: var(--lg-solid); color: var(--lg-ink); box-shadow: 0 10px 24px -10px rgba(0,0,0,.35), inset 0 0 0 1px var(--lg-border); }
+html.lg .lg-glass.mm-fab-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 76px; padding: 10px 8px; border-radius: 16px; position: relative; }
+/* профиль в шторке — в стиле плиток меню */
+.mm-me { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 12px; border-radius: 16px; background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)); box-shadow: inset 0 0 0 1px var(--lg-border); }
+.mm-me-name { font-size: 14px; font-weight: 800; color: var(--lg-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-me-role { font-size: 11.5px; font-weight: 600; color: var(--lg-muted); margin-top: 1px; }
+.mm-out { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 11px; border: none; font-size: 12px; font-weight: 800; color: var(--lg-ink); background: var(--lg-hover); flex-shrink: 0; }
+.mm-out svg { color: var(--lg-muted); }
+.mm-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 16px; background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)); box-shadow: inset 0 0 0 1px var(--lg-border); }
+.mm-opt-label { font-size: 12px; font-weight: 700; color: var(--lg-ink); }
+.mm-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--lg-track); }
+.mm-seg button { min-width: 34px; height: 28px; padding: 0 8px; border-radius: 8px; border: none; background: none; display: inline-grid; place-items: center; font-size: 11.5px; font-weight: 800; color: var(--lg-muted); }
+.mm-seg button.is-on { color: var(--lg-sel-ink); background: linear-gradient(180deg, var(--lg-sel-top), var(--lg-sel-bottom)); box-shadow: 0 1px 3px var(--lg-sel-drop), inset 0 0 0 1px var(--lg-outline-strong); }
+.mm-seg button.is-on svg { color: var(--lg-sel-icon); }
+
+/* Дашборд: большие суммы помещаются — размер цифры по ширине карточки (владелец 05.12.2026) */
+.dash-card { container-type: inline-size; }
+.dash-val { font-size: clamp(15px, 11.5cqi, 24px); line-height: 1.15; }
+.dash-val-sm { font-size: clamp(14px, 10cqi, 20px); }
+
+/* ── Воздух между блоками (владелец 05.12.2026: «обязательно дай воздуха везде между друг другом») ── */
+@media (min-width: 768px) {
+  html.lg .app-content-scroll :is(.space-y-3, .space-y-4) > :not([hidden]) ~ :not([hidden]) { margin-top: 18px !important; }
+  html.lg .app-content-scroll .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 22px !important; }
+  html.lg .app-content-scroll :is(.grid, .flex).gap-3 { gap: 16px; }
+  html.lg .app-content-scroll :is(.grid, .flex).gap-4 { gap: 18px; }
+}
+@media (max-width: 767px) {
+  html.lg .app-content-scroll :is(.space-y-3, .space-y-4) > :not([hidden]) ~ :not([hidden]) { margin-top: 14px !important; }
+  html.lg .app-content-scroll :is(.grid, .flex).gap-3 { gap: 12px; }
+}
+
+/* ── Шапка экрана, вкладки и плитки — общие для экранов настроек ── */
+.pg-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.pg-tile { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0; color: #fff;
+  background: linear-gradient(180deg, #3f8a90, #2a6a70 55%, #235a5f); box-shadow: inset 0 1px 1px rgba(255,255,255,.3), 0 4px 12px -4px rgba(26,60,64,.45); }
+.pg-title { font-size: 20px; font-weight: 900; letter-spacing: -.01em; color: var(--lg-ink); line-height: 1.2; }
+.pg-sub { font-size: 12px; color: var(--lg-muted); margin-top: 2px; }
+.pg-ink { color: var(--lg-sel-icon); }
+.pg-primary { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 12px; border: none; color: #fff; font-size: 13.5px; font-weight: 800; cursor: pointer;
+  background: linear-gradient(180deg, #3a8a90, #2a6a70); box-shadow: 0 6px 16px -8px rgba(42,106,112,.6), inset 0 1px 0 rgba(255,255,255,.22); }
+.pg-primary:disabled { opacity: .6; cursor: default; }
+.pg-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: var(--lg-track); box-shadow: inset 0 0 0 1px var(--lg-border); width: fit-content; max-width: 100%; }
+.pg-tabs button { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 10px; border: none; background: transparent; white-space: nowrap;
+  font-size: 13px; font-weight: 700; color: var(--lg-muted); cursor: pointer; transition: background-color .15s, color .15s; }
+.pg-tabs button:hover:not(.is-on) { color: var(--lg-ink); background: var(--lg-hover); }
+.pg-tabs button.is-on { color: var(--lg-sel-ink); background: linear-gradient(180deg, var(--lg-sel-top), var(--lg-sel-bottom)); box-shadow: 0 1px 4px -1px var(--lg-sel-drop), inset 0 0 0 1px var(--lg-outline-strong); }
+.pg-tabs button.is-on svg { color: var(--lg-sel-icon); }
+@media (max-width: 767px) {
+  .pg-tabs { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; }
+  .pg-tabs::-webkit-scrollbar { display: none; }
+  .pg-head .pg-primary { width: 100%; justify-content: center; }
+}
+.pg-stat { padding: 12px; border-radius: 14px; color: var(--lg-ink); background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)); box-shadow: inset 0 0 0 1px var(--lg-border); }
+.tg-ico { display: inline-flex; vertical-align: -2px; color: #2f7a80; }
+html[data-theme="dark"] .tg-ico { color: #9fd3d0; }
+.tg-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #fff; background: #2f7a80; margin-left: 6px; }
+
+/* Шале внутри программы: своя страница — скруглённая панель с теми же полями 14 px, а не
+   прямоугольник впритык к меню (владелец 05.12.2026: «всё слипшееся и квадратное»). Дизайн шале не меняем. */
+@media (min-width: 768px) {
+  html.lg .app-content-scroll .chl-page { margin: 0 8px 0 14px; height: calc(100% - 14px); border-radius: 22px; border: 1px solid var(--lg-border); box-shadow: var(--lg-drop); }
+}
+/* цифры в плитках шале — по ширине плитки, чтобы «10 000 000» не обрезалось на телефоне */
+.chl-val { font-size: clamp(13px, 13cqi, 20px); }
+/* Отчёты: суммы в плитках подстраиваются под ширину (на телефоне «+14 000 000» не обрезается) */
+.rep-val { font-size: clamp(16px, 12.5cqi, 30px); }
+.rep-val-sm { font-size: clamp(15px, 11.5cqi, 24px); }
+
+/* ── Кнопки кассира внизу бокового меню (владелец 05.12.2026: «полностью переделай под новый вид») ── */
+.nav-acts { display: flex; gap: 8px; padding: 10px; flex-shrink: 0; border-top: 1px solid var(--lg-border); }
+.nav-acts.is-compact { flex-direction: column; }
+.nav-acts.is-horiz { align-items: center; padding: 0 14px; border-top: none; border-left: 1px solid var(--lg-border); height: 100%; }
+.nav-act { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 9px 4px 8px; border-radius: 14px; border: none; cursor: pointer;
+  color: var(--lg-ink); background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)); box-shadow: inset 0 0 0 1px var(--lg-border), 0 1px 2px rgba(0,0,0,.04);
+  transition: background-color .15s, box-shadow .15s, transform .1s; }
+.nav-act svg { color: var(--lg-sel-icon); }
+.nav-act span { font-size: 10.5px; font-weight: 800; letter-spacing: .01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-act:hover { background: var(--lg-hover); box-shadow: inset 0 0 0 1px var(--lg-outline); }
+.nav-act:active { transform: scale(.97); }
+.nav-act.is-primary { flex-grow: 1.35; color: #fff; background: linear-gradient(180deg, #3f8a90, #2a6a70 55%, #235a5f); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 14px -8px rgba(26,60,64,.6); }
+.nav-act.is-primary svg { color: #fff; }
+.nav-act.is-primary:hover { background: linear-gradient(180deg, #46949a, #2f7378 55%, #276064); }
+.nav-act.is-primary.is-open { box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), 0 6px 14px -8px rgba(26,60,64,.6); }
+.nav-acts.is-compact .nav-act { padding: 10px 0; }
+.nav-acts.is-horiz .nav-act { flex: 0 0 auto; width: 76px; height: 42px; padding: 3px 6px; }
+.nav-pop { width: 220px; padding: 6px; border-radius: 16px; }
+.nav-pop-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 11px; border: none; background: transparent; cursor: pointer; text-align: left;
+  font-size: 13px; font-weight: 700; color: var(--lg-ink); }
+.nav-pop-item:hover { background: var(--lg-hover); }
+.nav-pop-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0; color: var(--lg-sel-icon); background: rgba(47,122,128,.08); box-shadow: inset 0 0 0 1px var(--lg-outline); }

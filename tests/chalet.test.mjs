@@ -109,6 +109,10 @@ test('заселение дома: счёт у главного, спутник�
   assert.ok(src.includes('выселение главного выселяет весь дом'));
   assert.ok(src.includes('продление дома — спутники'));
   const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-  assert.ok(app.includes("['registrations', 'pricePerms']"), 'меню шале без e-mehmon и понижения цены');
+  assert.ok(/CHALET_HIDDEN_NAV = \['registrations', 'pricePerms'/.test(app), 'меню шале без e-mehmon и понижения цены');
+  // Короткое меню шале (владелец 05.12.2026): хостельные разделы и «Группа / Аренда / Лист» скрыты
+  for (const id of ['manualstay', 'referrals', 'bookings', 'clients', 'debts', 'act:group', 'act:rental', 'act:sheet']) {
+    assert.ok(app.includes(`'${id}'`), `в шале скрыт раздел ${id}`);
+  }
   assert.ok(app.includes('<ChaletCheckInModal'));
 });

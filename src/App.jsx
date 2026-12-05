@@ -63,7 +63,6 @@ import {
   Download,
   XCircle,
   UserCog,
-  Loader2,
   Split, 
   ArrowLeftRight,
   ArrowRight,
@@ -111,7 +110,9 @@ import Notification from './components/UI/Notification';
 import ConfirmDialog from './components/UI/ConfirmDialog';
 import ShiftBlockScreen from './components/UI/ShiftBlockScreen';
 import TopBar from './components/Layout/TopBar';
-import Navigation from './components/Layout/Navigation';
+import Navigation, { canOpenTab } from './components/Layout/Navigation';
+import { DraftScope, setDraftOwner, clearDraft } from './hooks/useFormDraft';
+import { captureLink, takeLink, findLinked, savePlace, loadPlace, clearPlace, modalPlace } from './utils/cashierPlace';
 import MobileNavigation from './components/Layout/MobileNavigation';
 import GlobalSearch from './components/Search/GlobalSearch';
 import ChangePasswordModal from './components/Modals/ChangePasswordModal';
@@ -125,6 +126,8 @@ import TaskManager from './components/Views/TasksView';
 import DebtsView from './components/Views/DebtsView';
 import ExpensesView from './components/Views/ExpensesView';
 import RoomsView from './components/Views/RoomsView';
+import ChaletBoardView from './components/Chalet/ChaletBoardView';
+import ChaletGuestModal from './components/Chalet/ChaletGuestModal';
 import CalendarView from './components/Views/CalendarView';
 import ClientsView from './components/Views/ClientsView';
 import ShiftsView from './components/Views/ShiftsView';
@@ -154,6 +157,7 @@ import { kadReasonText } from './components/UI/KadastrStages';
 import { planKadastrSync } from './utils/kadastrSync';
 import { HISTORY_TABS } from './utils/historyWindow';
 import ScreenLoading from './components/UI/ScreenLoading';
+import { ScreenSkeleton } from './components/UI/Skeleton';
 import { KeepAliveTab, lazyScreen } from './components/UI/screenTabs';
 // Экраны, которым нужен журнал действий (подписка только пока они открыты)
 const AUDIT_TABS = new Set(['auditlog', 'timeline', 'guesthistory']);
@@ -293,11 +297,19 @@ const ClientVersionsView = lazyScreen(() => import('./components/Views/ClientVer
 const ErrorsView = lazyScreen(() => import('./components/Views/ErrorsView'));
 const CashierTimelineView = lazyScreen(() => import('./components/Views/CashierTimelineView'));
 const PricePermissionsView = lazyScreen(() => import('./components/Views/PricePermissionsView'));
+const ChaletGuestsView = lazyScreen(() => import('./components/Chalet/ChaletGuestsView'));
 // Экраны, на которые постоянно возвращаются: остаются построенными (UI/screenTabs)
 const KEEP_ALIVE_TABS = new Set(['rooms', 'dashboard']);
 
 // Сколько экран ждёт полную историю, прежде чем показать то, что уже загружено
 const HISTORY_WAIT_MS = 15000;
+
+// Разделы и быстрые действия, скрытые в шале (см. chaletMode в App)
+const CHALET_HIDDEN_NAV = ['registrations', 'pricePerms', 'manualstay', 'referrals', 'bookings', 'clients', 'clientdupes',
+  'debts', 'promos', 'guesthistory', 'act:group', 'act:rental', 'act:sheet'];
+
+// Ссылка в программу (?booking=КОД, ?guest=, ?tab=, ?hostel=) — запоминаем до входа, адрес чистим
+captureLink();
 
 function App() {
   // ── Dev preview: вычисляем ДО хуков, но не делаем ранний return — иначе нарушение Rules of Hooks
@@ -962,6 +974,8 @@ function App() {
   
   const handleLogout = () => {
     if (currentUser) {
+      // Вышел сам — место не восстанавливаем (оно только для перезагрузки и обновления)
+      clearPlace(currentUser.login);
       logAction(currentUser, 'logout', {});
       closeSession(); // async, не блокируем UX
     }
@@ -1818,10 +1832,12 @@ const filterByHostel = (items) => {
     setTelegramHostel(picked || (currentUser?.role === 'cashier' ? currentUser?.hostelId : null));
   }, [currentUser?.id, currentUser?.role, currentUser?.hostelId, selectedHostelFilter]);
 
-  // Шале (hostel3): своё меню — без e-mehmon и понижения цены (владелец 05.12.2026;
-  // кадастр остаётся — регистрация шале будет через кадастр, какой — укажет владелец)
+  // Шале (hostel3): своё короткое меню (владелец 05.12.2026) — только нужное шале: Номера (там же
+  // уборка «Убрано»), Календарь, Задачи, Услуги и товары, Кадастр; управление — у администратора.
+  // Хостельные разделы (e-mehmon, ручной учёт, бонусы, брони сайта, клиенты, долги, понижение цены,
+  // промокоды) и быстрые действия «Группа», «Аренда», «Лист в бухгалтерию» в шале не показываются.
   const chaletMode = isChaletHostel(selectedHostelFilter && selectedHostelFilter !== 'all' ? selectedHostelFilter : currentUser?.hostelId);
-  const hiddenNavItems = useMemo(() => (chaletMode ? ['registrations', 'pricePerms'] : []), [chaletMode]);
+  const hiddenNavItems = useMemo(() => (chaletMode ? CHALET_HIDDEN_NAV : ['chaletguests']), [chaletMode]);
   useEffect(() => { if (hiddenNavItems.includes(activeTab)) setActiveTab('rooms'); }, [hiddenNavItems, activeTab]);
 
   const [navPrefs, saveNavPrefs] = useNavPrefs(currentUser?.id, currentUser?.role);
@@ -1871,8 +1887,10 @@ const filterByHostel = (items) => {
           return;
       }
       // Шале: бронь дома — сразу в заселение; спутник — открываем главного (счёт у него)
-      if (guest && guest.status === 'booking' && isChaletHostel(guest.hostelId) && !guest.chaletGroupId) {
-          handleAcceptBookingRef.current?.(guest);
+      // (и кассирская бронь с chaletGroupId тоже: раньше она открывалась хостельным окном гостя)
+      if (guest && guest.status === 'booking' && isChaletHostel(guest.hostelId)) {
+          const bMain = guest.chaletCompanion && guest.chaletMainId ? (guestsRef.current.find(x => x.id === guest.chaletMainId) || guest) : guest;
+          handleAcceptBookingRef.current?.(bMain);
           return;
       }
       if (guest?.chaletCompanion && guest.chaletMainId) {
@@ -1907,6 +1925,122 @@ const filterByHostel = (items) => {
       client: booking,
     });
   };
+
+  // ─── Место кассира и ссылки в программу (utils/cashierPlace.js, владелец 05.12.2026) ───
+  // После входа и первой загрузки: ссылка (если пришли по ней) или запомненное место —
+  // раздел, филиал, открытое окно (его поля вернёт черновик, hooks/useFormDraft).
+  useEffect(() => { setDraftOwner(currentUser?.login || ''); }, [currentUser?.login]);
+  const placeDoneRef = useRef('');
+  const lt = (k) => TRANSLATIONS[lang]?.[k] || TRANSLATIONS.ru[k] || k;
+  const isStaffAdmin = currentUser?.role === 'admin' || currentUser?.role === 'super';
+  const hostelAllowed = (hid) => !hid || isStaffAdmin || hid === currentUser?.hostelId;
+  const openLinkedGuest = (g, code) => {
+    if (isStaffAdmin && g.hostelId) setSelectedHostelFilter(g.hostelId);
+    if (g.status === 'booking') { handleAcceptBooking(g); return; }
+    if (g.status === 'cancelled') showNotification(lt('linkCancelled').replace('{x}', g.bookingCode || code || ''), 'info');
+    const main = g.chaletCompanion && g.chaletMainId ? (guests.find(x => x.id === g.chaletMainId) || g) : g;
+    setGuestDetailsModal({ open: true, guest: main, initialView: 'dashboard' });
+  };
+  // Данные приходят частями: ссылка или окно ждут свою запись до 15 с, потом — «не найдено»
+  const pendingPlaceRef = useRef(null);
+  const tryPending = () => {
+    const pd = pendingPlaceRef.current;
+    if (!pd) return;
+    const late = Date.now() > pd.until;
+    if (pd.link) {
+      const link = pd.link;
+      if (!pd.started) {
+        pd.started = true;
+        if (link.hostel && isStaffAdmin && /^hostel\d+$/.test(link.hostel)) setSelectedHostelFilter(link.hostel);
+        if (link.hostel && !hostelAllowed(link.hostel)) showNotification(lt('linkNoAccess'), 'error');
+        if (link.tab) {
+          if (canOpenTab(currentUser, link.tab, hiddenNavItems)) setActiveTab(link.tab);
+          else showNotification(lt('linkNotFound').replace('{x}', link.tab), 'error');
+        }
+      }
+      const want = link.booking || link.guest;
+      if (!want) { pendingPlaceRef.current = null; return; }
+      const g = findLinked(guests, want);
+      if (!g) {
+        if (late) { pendingPlaceRef.current = null; showNotification(lt('linkNotFound').replace('{x}', want), 'error'); }
+        return;
+      }
+      pendingPlaceRef.current = null;
+      if (!hostelAllowed(g.hostelId)) { showNotification(lt('linkNoAccess'), 'error'); return; }
+      if (!link.tab) setActiveTab('rooms');
+      openLinkedGuest(g, want);
+      return;
+    }
+    const p = pd.place;
+    if (!pd.started) {
+      pd.started = true;
+      if (p.hostel && isStaffAdmin && p.hostel !== 'all') setSelectedHostelFilter(p.hostel);
+      if (p.tab && canOpenTab(currentUser, p.tab, hiddenNavItems)) setActiveTab(p.tab);
+    }
+    const m = p.modal;
+    if (!m) { pendingPlaceRef.current = null; return; }
+    const done = () => { pendingPlaceRef.current = null; };
+    if (m.type === 'checkin') {
+      if (m.bookingId) {
+        const b = guests.find(x => x.id === m.bookingId);
+        if (!b) { if (late) done(); return; }
+        done();
+        if (b.status === 'booking' && hostelAllowed(b.hostelId)) handleAcceptBooking(b);
+        return;
+      }
+      if (!canPerformActions || isStaffAdmin) { done(); return; }
+      const room = m.roomId ? rooms.find(r => r.id === m.roomId) : null;
+      if (m.roomId && !room) { if (late) done(); return; }
+      done();
+      setCheckInModal({ open: true, room, bedId: m.bedId || null, date: m.date || null, bookingId: null });
+    } else if (m.type === 'guest') {
+      const g = guests.find(x => x.id === m.guestId);
+      if (!g) { if (late) done(); return; }
+      done();
+      setGuestDetailsModal({ open: true, guest: g, initialView: m.view || 'dashboard' });
+    } else if (m.type === 'expense') {
+      done();
+      setExpenseModalCategory(m.category || '');
+      setExpenseModal(true);
+    } else if (m.type === 'group') {
+      done();
+      if (canPerformActions && !isStaffAdmin) setGroupCheckInModal(true);
+    } else done();
+  };
+  const tryPendingRef = useRef(tryPending);
+  tryPendingRef.current = tryPending;
+  useEffect(() => {
+    if (!currentUser?.login || hostelPickerPending || !isDataReady) return undefined;
+    if (placeDoneRef.current === currentUser.login) return undefined;
+    placeDoneRef.current = currentUser.login;
+    const link = takeLink();
+    const p = link ? null : loadPlace(currentUser.login);
+    if (!link && !p) return undefined;
+    pendingPlaceRef.current = { link, place: p, until: Date.now() + 15000 };
+    tryPendingRef.current();
+    const tm = setTimeout(() => tryPendingRef.current(), 15500);
+    return () => clearTimeout(tm);
+  }, [currentUser?.login, hostelPickerPending, isDataReady]);
+  useEffect(() => { tryPendingRef.current(); }, [guests, rooms]);
+  // Запоминать место — только после восстановления (иначе первая отрисовка затрёт запомненное)
+  useEffect(() => {
+    if (!currentUser?.login || placeDoneRef.current !== currentUser.login) return;
+    if (pendingPlaceRef.current?.place) return; // окно ещё восстанавливается — не затирать
+    savePlace(currentUser.login, {
+      tab: activeTab, hostel: selectedHostelFilter,
+      modal: modalPlace({ checkInModal, guestDetailsModal, expenseModal, expenseModalCategory, groupCheckInModal }),
+    });
+  }, [currentUser?.login, activeTab, selectedHostelFilter, checkInModal, guestDetailsModal, expenseModal, expenseModalCategory, groupCheckInModal]);
+  // Окно закрыли (крестик, «Отмена», сохранили) — его черновик больше не нужен
+  const openFlagsRef = useRef({});
+  useEffect(() => {
+    const now = { checkin: !!checkInModal.open, group: !!groupCheckInModal, expense: !!expenseModal };
+    const was = openFlagsRef.current;
+    if (was.checkin && !now.checkin) { clearDraft('checkin'); clearDraft('chalet'); }
+    if (was.group && !now.group) clearDraft('group');
+    if (was.expense && !now.expense) clearDraft('expense');
+    openFlagsRef.current = now;
+  }, [checkInModal.open, groupCheckInModal, expenseModal]);
 
   const handleCreateRoom = async (d) => { 
     setAddRoomModal(false); 
@@ -2249,9 +2383,7 @@ const filterByHostel = (items) => {
     showNotification("Task Deleted"); 
   };
 if (isLoadingAuth) return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="animate-spin text-indigo-600" size={40}/>
-    </div>
+    <div className="min-h-screen bg-slate-50 p-6"><ScreenSkeleton /></div>
 );
 
 if (versionBlocked) return (
@@ -2410,7 +2542,7 @@ return (
             registrationsAlertCount={registrationsAlertCount}
         />
 
-        <div className="fixed top-12 right-4 z-[60] flex flex-col gap-2 pointer-events-none">
+        <div className="fixed top-3 md:top-[78px] right-3 md:right-4 z-[60] flex flex-col items-end gap-2 pointer-events-none">
             {notifications.map(n => (
                 <Notification key={n.id} message={n.message} type={n.type}
                     onClose={() => setNotifications(prev => prev.filter(x => x.id !== n.id))} />
@@ -2418,7 +2550,7 @@ return (
         </div>
 
         {/* Below top nav: sidebar + content */}
-        <div className={`flex flex-1 overflow-hidden ${
+        <div className={`flex flex-1 overflow-hidden ${navPos === 'top' || navPos === 'bottom' ? '' : 'app-body-under'} ${
             navPos === 'right'  ? 'flex-row-reverse' :
             navPos === 'top'    ? 'flex-col' :
             navPos === 'bottom' ? 'flex-col-reverse' :
@@ -2506,7 +2638,17 @@ return (
                 </KeepAliveTab>
 
                 <KeepAliveTab active={viewTab === 'rooms'}>
-                {(
+                {chaletMode ? (
+                    <ChaletBoardView
+                        rooms={filteredRooms}
+                        guests={filteredGuests}
+                        currentUser={currentUser}
+                        lang={lang}
+                        onCheckIn={(room) => handleBedClick(room, '1', null, false)}
+                        onOpenGuest={(g) => setGuestDetailsModal({ open: true, guest: g })}
+                        onOpenBooking={(b) => handleAcceptBooking(b)}
+                    />
+                ) : (
                     <RoomsView
                         filteredRooms={filteredRooms}
                         guestsByRoom={guestsByRoom}
@@ -2873,6 +3015,10 @@ return (
                     />
                 )}
 
+                {viewTab === 'chaletguests' && chaletMode && (
+                    <ChaletGuestsView guests={filteredGuests} lang={lang} notify={showNotification}
+                        onOpenGuest={(g) => setGuestDetailsModal({ open: true, guest: g })} />
+                )}
                 {viewTab === 'guesthistory' && (currentUser.role === 'admin' || currentUser.role === 'super') && (
                     <GuestHistoryView
                         guests={guests}
@@ -2969,6 +3115,7 @@ return (
         )}
 
         {groupCheckInModal && (
+            <DraftScope kind="group" ctx={{ hostel: selectedHostelFilter }}>
             <GroupCheckInModal
                 allRooms={filteredRooms}
                 guests={guests}
@@ -2980,6 +3127,7 @@ return (
                 checkInHour={currentCheckInHour}
                 checkOutHour={currentCheckOutHour}
             />
+            </DraftScope>
         )}
 
         {roomRentalModal && (
@@ -3087,6 +3235,7 @@ return (
 
         {/* Шале (hostel3): дом целиком, до 6 человек с паспортами, один счёт */}
         {checkInModal.open && isChaletCheckIn && (
+            <DraftScope kind="chalet" ctx={{ roomId: checkInModal.room?.id || '', bookingId: checkInModal.bookingId || '' }}>
             <ChaletCheckInModal
                 room={checkInModal.room}
                 rooms={rooms.filter(r => isChaletHostel(r.hostelId))}
@@ -3103,8 +3252,10 @@ return (
                 checkInHour={hostelConfig?.hostel3?.checkInHour ?? 15}
                 checkOutHour={hostelConfig?.hostel3?.checkOutHour ?? 12}
             />
+            </DraftScope>
         )}
         {checkInModal.open && !isChaletCheckIn && (
+            <DraftScope kind="checkin" ctx={{ roomId: checkInModal.room?.id || '', bedId: String(checkInModal.bedId || ''), bookingId: checkInModal.bookingId || '' }}>
             <CheckInModal
                 initialRoom={checkInModal.room}
                 preSelectedBedId={checkInModal.bedId}
@@ -3126,11 +3277,34 @@ return (
                 checkInHour={currentCheckInHour}
                 checkOutHour={currentCheckOutHour}
             />
+            </DraftScope>
         )}
         
         {guestDetailsModal.open && (() => {
             // Берём живые данные гостя из Firebase-массива (kppRegistered обновляется сразу)
             const liveGuest = guests.find(g => g.id === guestDetailsModal.guest?.id) || guestDetailsModal.guest;
+            // Шале — своё окно гостя; «Полная карточка» открывает обычное (classic).
+            if (isChaletHostel(liveGuest?.hostelId) && !guestDetailsModal.classic) return (
+            <ChaletGuestModal
+                guest={liveGuest}
+                guests={filteredGuests}
+                rooms={rooms}
+                payments={filteredPayments}
+                hostelConfig={hostelConfig}
+                currentUser={currentUser}
+                lang={lang}
+                initialView={guestDetailsModal.initialView}
+                checkOutHour={hostelConfig?.hostel3?.checkOutHour ?? 12}
+                onClose={() => setGuestDetailsModal({ open: false, guest: null })}
+                onPayment={handlePayment}
+                onExtend={handleExtendGuest}
+                onCheckOut={handleCheckOut}
+                onUpdate={handleGuestUpdate}
+                onOpenSale={(g) => setSaleModal({ open: true, guest: g })}
+                onOpenClassic={(g) => setGuestDetailsModal({ open: true, guest: g, classic: true })}
+                notify={showNotification}
+            />
+            );
             return (
             <GuestDetailsModal 
                 guest={liveGuest} 
@@ -3206,8 +3380,8 @@ return (
         )}
         
         {expenseModal && (canPerformActions || currentUser?.login === 'fazliddin') && (
+            <DraftScope key={expenseModalCategory} kind="expense" ctx={{ category: expenseModalCategory, hostel: selectedHostelFilter }}>
             <ExpenseModal
-                key={expenseModalCategory}
                 onClose={() => { setExpenseModal(false); setExpenseModalCategory(''); }}
                 onSubmit={handleAddExpense}
                 lang={lang}
@@ -3216,6 +3390,7 @@ return (
                 usersList={activeUsersList}
                 selectedHostelFilter={selectedHostelFilter}
             />
+            </DraftScope>
         )}
         
         {addRoomModal && (

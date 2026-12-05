@@ -23,6 +23,7 @@ import { chargeOf } from '../../utils/shop';
 import { stableView } from '../UI/stableView';
 import { nextTashkentMidnightIso, rateOn, tashkentYmd } from '../../utils/contractWorkers';
 import { noRegistration } from '../../constants/hostels.js';
+import { useFormDraft, useDraftSave, DraftResetButton } from '../../hooks/useFormDraft';
 
 // --- Helpers ---
 /**
@@ -187,6 +188,9 @@ const cyrToLat = (str) => str.toUpperCase().split('').map(ch => {
 // --- Main Component ---
 const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClient, isFromBooking = false, allRooms = [], guests = [], clients = [], clientsDb = [], onClose, onSubmit, onCheckinPriceRequest, priceWhitelist = [], notify, lang, currentUser, checkInHour = 14, checkOutHour = 12, contractGroups = [] }) => {
     const t = (k) => TRANSLATIONS[lang][k];
+    // Черновик: окно переживает перезагрузку программы (DraftScope в App)
+    const draft = useFormDraft();
+    const d0 = draft.initial || {};
 
     /**
      * Бронь с сайта/бота открывается без явной комнаты (handleAcceptBooking
@@ -217,7 +221,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
      * а не нажатием на койку в сетке комнат. Во втором случае место уже
      * известно, и держать под него треть окна незачем.
      */
-    const [bedPickerOpen, setBedPickerOpen] = useState(!initialBedId);
+    const [bedPickerOpen, setBedPickerOpen] = useState(!initialBedId && !d0.formData?.bedId);
     /** Время открытия окна — для подписи в подвале. */
     const [openedAt] = useState(() => new Date());
 
@@ -253,7 +257,8 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
         paidTransfer: '',
         paidBalance: 0,
         passportPhoto: '',
-        status: 'active'
+        status: 'active',
+        ...(d0.formData || {}),
     });
 
     // ── Динамические тарифы: минимум и пакет по комнате/филиалу/дате заезда ──
@@ -263,9 +268,9 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
     // ── Рабочий по договору (utils/contractWorkers.js, 20.11.2026) ──
     // Цены и оплаты нет: сутки идут в договор по его ставке, продлевается сам
     // в 00:00, выселяют во вкладке договора «Рабочие».
-    const [worker, setWorker] = useState(false);
-    const [workerContractId, setWorkerContractId] = useState('');
-    const [specialty, setSpecialty] = useState('');
+    const [worker, setWorker] = useState(!!d0.worker);
+    const [workerContractId, setWorkerContractId] = useState(d0.workerContractId || '');
+    const [specialty, setSpecialty] = useState(d0.specialty || '');
     const workerContracts = useMemo(() => (contractGroups || [])
         .filter(g => g && !g.closed && !g.completed && (!g.hostelId || g.hostelId === 'all' || g.hostelId === _roomHostel))
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))),
@@ -284,7 +289,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
     // Предлагается, но включает кассир сам (решение владельца 30.10.2026: раньше
     // включался сам после 23:00 и ставил ночную цену тем, кто ночным не был).
     // Бронь — не ночной заезд.
-    const [nightPicked, setNightPicked] = useState(false);
+    const [nightPicked, setNightPicked] = useState(!!d0.nightPicked);
     const _todayStr = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
     const _todayOrEve = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
     const nightOffer = (!isFromBooking && (formData.checkInDate === _todayStr || formData.checkInDate === _todayOrEve))
@@ -309,10 +314,15 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
     const [priceReqSending, setPriceReqSending] = useState(false);
     const [blacklistWarning, setBlacklistWarning] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    // Двойное-тройное нажатие: состояние ещё не обновилось, ref — уже да
+    const submittingRef = useRef(false);
     const [submitConflict, setSubmitConflict] = useState(null); // { maxDays, guestName, guestDate, alternatives }
-    const [currencyMode, setCurrencyMode] = useState('UZS'); // 'UZS' | 'USD'
-    const [usdInputs, setUsdInputs] = useState({ paidCash: '', paidCard: '', paidQR: '' });
-    const [manualRate, setManualRate] = useState('');
+    const [currencyMode, setCurrencyMode] = useState(d0.currencyMode || 'UZS'); // 'UZS' | 'USD'
+    const [usdInputs, setUsdInputs] = useState(() => ({ paidCash: '', paidCard: '', paidQR: '', ...(d0.usdInputs || {}) }));
+    const [manualRate, setManualRate] = useState(d0.manualRate || '');
+    // Фото паспорта в черновик не кладём (тяжёлое) — остальное поле за полем
+    const { passportPhoto: _photo, ...draftForm } = formData;
+    useDraftSave(draft, { formData: draftForm, worker, workerContractId, specialty, nightPicked, currencyMode, usdInputs, manualRate }, !isSubmitting);
     const [clientBalance, setClientBalance] = useState(0);
     /**
      * Карточка клиента целиком — ради истории визитов.
@@ -947,7 +957,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
     }, [allRooms, otherGuests, formData.roomId, formData.bedId, formData.checkInDate, formData.days]);
 
     const handleSubmit = async (status) => {
-        if (isSubmitting) return;
+        if (isSubmitting || submittingRef.current) return;
         if (!formData.bedId) { notify(t('selectBedFirst'), 'error'); return; }
         const errs = validate(status);
         if (Object.keys(errs).length > 0) {
@@ -1010,7 +1020,8 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
             notify(t('enterValidCheckInDate'), 'error');
             return;
         }
-        setIsSubmitting(true);
+        setIsSubmitting(true); submittingRef.current = true;
+        draft.drop();
         if (worker) {
             try {
                 const now = new Date();
@@ -1033,7 +1044,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                 console.error('[checkin worker]', e);
                 notify(t('checkinError').replace('{msg}', (e?.message || e)), 'error');
             } finally {
-                setIsSubmitting(false);
+                setIsSubmitting(false); submittingRef.current = false;
             }
             return;
         }
@@ -1076,7 +1087,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
             console.error('[checkin]', e);
             notify(t('checkinError').replace('{msg}', (e?.message || e)), 'error');
         } finally {
-            setIsSubmitting(false);
+            setIsSubmitting(false); submittingRef.current = false;
         }
     };
 
@@ -1109,10 +1120,13 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                 && <> · {t('cashDeskShort')} {currentUser.name || currentUser.login}</>}
                         </div>
                     </div>
-                    <button onClick={onClose} aria-label={t('close')}
-                        className="ci-x ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
-                        <X size={15}/>
-                    </button>
+                    <div className="ml-auto flex items-center gap-2 shrink-0">
+                        <DraftResetButton draft={draft} label={t('draftClear')} className="text-xs font-bold rounded-lg px-2.5 py-1 border border-current opacity-70 hover:opacity-100"/>
+                        <button onClick={onClose} aria-label={t('close')}
+                            className="ci-x flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
+                            <X size={15}/>
+                        </button>
+                    </div>
                 </div>
 
                 {/* ── ПОЛОСА МЕСТА ────────────────────────────────────────

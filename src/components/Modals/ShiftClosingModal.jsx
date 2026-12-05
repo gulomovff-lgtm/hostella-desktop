@@ -143,6 +143,8 @@ const ShiftClosingModal = ({
         </div>
     );
 
+    // Способы оплаты — каждый своим цветом (владелец 05.12.2026); расход, возврат и передача смены — одним зелёным акцентом.
+    const acc = { color: isDark ? '#9fd3d0' : '#2f7a80', bg: isDark ? 'rgba(47,122,128,0.12)' : '#f3f8f7', border: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(47,122,128,0.16)' };
     const incomeRows = [
         { key: 'cash', icon: <DollarSign size={13}/>, label: t('cash'), value: income.cash, color: '#0f9688', bg: isDark ? 'rgba(15,150,136,0.15)' : '#f0fdfa', border: '#0f968822' },
         { key: 'card', icon: <CreditCard size={13}/>, label: t('card'), value: income.card, color: isDark ? '#60a5fa' : '#2563eb', bg: isDark ? 'rgba(37,99,235,0.15)' : '#eff6ff', border: isDark ? '#60a5fa22' : '#3b82f622' },
@@ -151,9 +153,9 @@ const ShiftClosingModal = ({
 
     const transferEntries = Object.entries(income.transferByEntity || {});
     const transferStyle = {
-        color: isDark ? '#5eead4' : '#0f766e',
-        bg: isDark ? 'rgba(20,184,166,0.12)' : '#f0fdfa',
-        border: isDark ? 'rgba(20,184,166,0.2)' : 'rgba(94,234,212,0.3)',
+        color: isDark ? '#fbbf24' : '#b45309',
+        bg: isDark ? 'rgba(245,158,11,0.12)' : '#fffbeb',
+        border: isDark ? 'rgba(245,158,11,0.22)' : 'rgba(217,119,6,0.18)',
     };
 
     const sectionLabel = (text) => (
@@ -175,12 +177,12 @@ const ShiftClosingModal = ({
 
             {(totalRefunds > 0 || otherExpenses > 0) && sectionLabel(t('scmDeductions'))}
             {totalRefunds > 0 && (
-                <Row icon={<RotateCcw size={13} color="#f97316"/>} label={t('refund')} value={totalRefunds} sign="−"
-                    color="#ea580c" bg={isDark ? 'rgba(249,115,22,0.12)' : '#fff7ed'} border={isDark ? 'rgba(249,115,22,0.2)' : 'rgba(253,186,116,0.3)'} />
+                <Row icon={<RotateCcw size={13}/>} label={t('refund')} value={totalRefunds} sign="−"
+                    color={acc.color} bg={acc.bg} border={acc.border} />
             )}
             {otherExpenses > 0 && (
-                <Row icon={<LogOut size={13} color="#ef4444"/>} label={t('expense')} value={otherExpenses} sign="−"
-                    color="#ef4444" bg={isDark ? 'rgba(239,68,68,0.12)' : '#fff5f5'} border={isDark ? 'rgba(239,68,68,0.2)' : 'rgba(254,202,202,0.3)'} />
+                <Row icon={<LogOut size={13}/>} label={t('expense')} value={otherExpenses} sign="−"
+                    color={acc.color} bg={acc.bg} border={acc.border} />
             )}
 
             <div style={{
@@ -240,10 +242,10 @@ const ShiftClosingModal = ({
             })}
             {(byMethod.expenses.length > 0 || (parseInt(carried.expenses) || 0) > 0) && (
                 <div style={{ marginBottom: 10 }}>
-                    <Row icon={<LogOut size={13} color="#ef4444"/>} label={t('scmExpensesTitle')} value={cashboxExpenses} sign="−"
-                        color="#ef4444" bg={isDark ? 'rgba(239,68,68,0.12)' : '#fff5f5'} border={isDark ? 'rgba(239,68,68,0.2)' : 'rgba(254,202,202,0.3)'} />
-                    {(parseInt(carried.expenses) || 0) > 0 && detailRow({ id: 'carry_exp', text: t('scmCarriedRow').replace('{name}', openingFrom || '—'), amount: parseInt(carried.expenses) || 0 }, '−', '#dc2626')}
-                    {byMethod.expenses.map(r => detailRow(r, '−', '#dc2626'))}
+                    <Row icon={<LogOut size={13}/>} label={t('scmExpensesTitle')} value={cashboxExpenses} sign="−"
+                        color={acc.color} bg={acc.bg} border={acc.border} />
+                    {(parseInt(carried.expenses) || 0) > 0 && detailRow({ id: 'carry_exp', text: t('scmCarriedRow').replace('{name}', openingFrom || '—'), amount: parseInt(carried.expenses) || 0 }, '−', acc.color)}
+                    {byMethod.expenses.map(r => detailRow(r, '−', acc.color))}
                 </div>
             )}
             {!['cash', 'card', 'qr', 'transfer'].some(k => byMethod.groups[k].length) && !byMethod.expenses.length && (
@@ -269,25 +271,25 @@ const ShiftClosingModal = ({
         <div style={{
             padding: isPhone ? '14px 16px 18px' : '16px 24px 22px',
             borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.07)' : '#f1f5f9'}`,
-            background: isDark ? 'rgba(99,102,241,0.08)' : '#eef2ff',
+            background: isDark ? 'rgba(47,122,128,0.08)' : '#f3f8f7',
             display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0,
         }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <button onClick={() => setTransferTo(null)} aria-label={t('back')}
-                    style={{ background: 'transparent', border: 'none', padding: 2, cursor: 'pointer', color: isDark ? '#a5b4fc' : '#4f46e5', display: 'flex' }}>
+                    style={{ background: 'transparent', border: 'none', padding: 2, cursor: 'pointer', color: acc.color, display: 'flex' }}>
                     <ChevronLeft size={18}/>
                 </button>
-                <div style={{ fontSize: 13, fontWeight: 800, color: isDark ? '#c7d2fe' : '#3730a3' }}>{t('scmTransferShift')}</div>
+                <div style={{ fontSize: 13, fontWeight: 800, color: acc.color }}>{t('scmTransferShift')}</div>
             </div>
 
             {!transferTarget ? (
                 <>
-                    <div style={{ fontSize: 12, color: isDark ? '#a5b4fc' : '#4338ca', lineHeight: 1.5 }}>{t('scmWhoContinues')}</div>
+                    <div style={{ fontSize: 12, color: acc.color, lineHeight: 1.5 }}>{t('scmWhoContinues')}</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto' }}>
                         {cashiersForTransfer.map(u => (
                             <button key={u.id} onClick={() => setTransferTo(u.id)}
                                 style={{ padding: isPhone ? '13px 14px' : '11px 14px', borderRadius: 12, textAlign: 'left', cursor: 'pointer',
-                                    background: isDark ? '#1e3a3e' : '#fff', border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : '#c7d2fe'}`,
+                                    background: isDark ? '#22323a' : '#fff', border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : acc.border}`,
                                     color: isDark ? '#e2f7f8' : '#0f172a', fontWeight: 700, fontSize: 13 }}>
                                 {u.name || u.login}
                             </button>
@@ -296,14 +298,14 @@ const ShiftClosingModal = ({
                 </>
             ) : (
                 <>
-                    <div style={{ fontSize: 12.5, color: isDark ? '#c7d2fe' : '#3730a3', lineHeight: 1.55 }}>
+                    <div style={{ fontSize: 12.5, color: acc.color, lineHeight: 1.55 }}>
                         {t('scmContinuePre')}<b>{transferTarget.name || transferTarget.login}</b>{t('scmContinueMid')}<b>50/50</b>{t('scmContinueMid2')}<b>{money(cashInHand)}</b>{t('scmContinuePost')}
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
                         <button onClick={() => setTransferTo(cashiersForTransfer.length === 1 ? null : '')} disabled={submitting}
                             style={{ ...ghostBtn, flex: 1, background: isDark ? '#1e3a3e' : '#fff', opacity: submitting ? 0.5 : 1, cursor: submitting ? 'default' : 'pointer' }}>{t('back')}</button>
                         <button onClick={handleTransfer} disabled={submitting}
-                            style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#4f46e5,#4338ca)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(79,70,229,0.35)' }}>
+                            style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#3a8c92,#2f7a80)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(79,70,229,0.35)' }}>
                             <ArrowRightLeft size={14}/> {submitting ? t('scmClosing') : t('scmTransfer5050')}
                         </button>
                     </div>
@@ -333,7 +335,7 @@ const ShiftClosingModal = ({
             <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={() => setConfirming(false)} disabled={submitting} style={{ ...ghostBtn, flex: 1, background: isDark ? '#1e3a3e' : '#fff', opacity: submitting ? 0.5 : 1, cursor: submitting ? 'default' : 'pointer' }}>{t('cancel')}</button>
                 <button onClick={handleEndShiftWithNotify} disabled={submitting}
-                    style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#dc2626,#b91c1c)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(220,38,38,0.3)' }}>
+                    style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#3a8c92,#2f7a80)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(220,38,38,0.3)' }}>
                     <LogOut size={14}/> {submitting ? t('scmClosing') : t('scmYesClose')}
                 </button>
             </div>
@@ -356,7 +358,7 @@ const ShiftClosingModal = ({
                     <button onClick={openTransfer}
                         title={t('scmTransferHint')}
                         style={{ ...ghostBtn, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: isPhone ? '12px' : '10px',
-                            background: isDark ? 'rgba(99,102,241,0.15)' : '#eef2ff', border: `1px solid ${isDark ? 'rgba(129,140,248,0.3)' : '#c7d2fe'}`, color: isDark ? '#c7d2fe' : '#4338ca' }}>
+                            background: acc.bg, border: `1px solid ${acc.border}`, color: acc.color }}>
                         <ArrowRightLeft size={14}/> {t('scmTransfer')}
                     </button>
                 )}

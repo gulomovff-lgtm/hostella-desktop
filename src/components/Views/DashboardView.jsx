@@ -353,18 +353,17 @@ const DashboardView = ({ rooms, guests, payments, expenses, lang, currentHostelI
     };
 
     const StatCard = ({ label, value, sub, icon: Icon, color, suffix, onClick }) => {
-        const cfg = {
-            emerald: { ring: 'ring-emerald-200', bg: 'bg-emerald-50', text: 'text-emerald-600', icon: 'bg-emerald-100' },
-            rose:    { ring: 'ring-rose-200',    bg: 'bg-rose-50',    text: 'text-rose-600',    icon: 'bg-rose-100' },
-            indigo:  { ring: 'ring-indigo-200',  bg: 'bg-indigo-50',  text: 'text-indigo-600',  icon: 'bg-indigo-100' },
-            amber:   { ring: 'ring-amber-200',   bg: 'bg-amber-50',   text: 'text-amber-600',   icon: 'bg-amber-100' },
-            slate:   { ring: 'ring-slate-200',   bg: 'bg-slate-50',   text: 'text-slate-700',   icon: 'bg-slate-100' },
-            purple:  { ring: 'ring-purple-200',  bg: 'bg-purple-50',  text: 'text-purple-600',  icon: 'bg-purple-100' },
-        }[color] || { ring: 'ring-slate-200', bg: 'bg-white', text: 'text-slate-800', icon: 'bg-slate-100' };
+        // Один зелёный акцент без «светофора» (владелец 05.12.2026); slate — нейтральная карточка,
+        // долги — всегда красные (владелец 05.12.2026)
+        const cfg = color === 'slate'
+            ? { ring: 'ring-slate-200', bg: 'bg-slate-50', text: 'text-slate-700', icon: 'bg-slate-100' }
+            : color === 'debt'
+            ? { ring: 'ring-rose-200', bg: 'bg-rose-50', text: 'text-rose-600', icon: 'bg-rose-100' }
+            : { ring: 'ring-emerald-200', bg: 'bg-emerald-50', text: 'text-emerald-600', icon: 'bg-emerald-100' };
         return (
             <div role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} title={onClick ? t('ddClickHint') : undefined}
                 onClick={onClick} onKeyDown={onClick ? (e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }) : undefined}
-                className={`relative overflow-hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${onClick ? 'cursor-pointer hover:ring-2 hover:ring-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-300' : ''}`}>
+                className={`dash-card relative overflow-hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${onClick ? 'cursor-pointer hover:ring-2 hover:ring-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-300' : ''}`}>
                 <div className={`absolute -right-5 -top-5 w-20 h-20 rounded-full ${cfg.bg}`} />
                 <div className="relative">
                     <div className="flex items-start justify-between mb-3">
@@ -373,7 +372,7 @@ const DashboardView = ({ rooms, guests, payments, expenses, lang, currentHostelI
                         </div>
                         {sub && <span className="text-[10px] font-bold text-slate-500 bg-white/80 border border-slate-100 px-2 py-0.5 rounded-full">{sub}</span>}
                     </div>
-                    <div className={`text-2xl font-black ${cfg.text}`}>{value}{suffix && <span className="text-sm font-semibold ml-0.5">{suffix}</span>}</div>
+                    <div className={`dash-val font-black tabular-nums whitespace-nowrap ${cfg.text}`}>{value}{suffix && <span className="text-sm font-semibold ml-0.5">{suffix}</span>}</div>
                     <div className="text-xs font-semibold text-slate-400 mt-0.5 uppercase tracking-wide flex items-center gap-1">{label}{onClick && <ChevronRight size={12} className="text-slate-300" />}</div>
                 </div>
             </div>
@@ -382,22 +381,18 @@ const DashboardView = ({ rooms, guests, payments, expenses, lang, currentHostelI
 
     // Компактная плитка для вкладок — плоская и тонированная, чтобы НЕ сливаться с верхними KPI
     const TabStat = ({ label, value, sub, icon: Icon, color, suffix }) => {
-        const cfg = {
-            emerald: { bg: 'bg-emerald-50', br: 'border-emerald-100', icon: 'bg-emerald-100', text: 'text-emerald-600' },
-            rose:    { bg: 'bg-rose-50',    br: 'border-rose-100',    icon: 'bg-rose-100',    text: 'text-rose-600' },
-            indigo:  { bg: 'bg-indigo-50',  br: 'border-indigo-100',  icon: 'bg-indigo-100',  text: 'text-indigo-600' },
-            amber:   { bg: 'bg-amber-50',   br: 'border-amber-100',   icon: 'bg-amber-100',   text: 'text-amber-600' },
-            slate:   { bg: 'bg-slate-100',  br: 'border-slate-200',   icon: 'bg-white',       text: 'text-slate-700' },
-            purple:  { bg: 'bg-purple-50',  br: 'border-purple-100',  icon: 'bg-purple-100',  text: 'text-purple-600' },
-            sky:     { bg: 'bg-sky-50',     br: 'border-sky-100',     icon: 'bg-sky-100',     text: 'text-sky-600' },
-        }[color] || { bg: 'bg-slate-50', br: 'border-slate-200', icon: 'bg-white', text: 'text-slate-700' };
+        const cfg = color === 'slate'
+            ? { bg: 'bg-slate-100', br: 'border-slate-200', icon: 'bg-white', text: 'text-slate-700' }
+            : color === 'debt'
+            ? { bg: 'bg-rose-50', br: 'border-rose-100', icon: 'bg-rose-100', text: 'text-rose-600' }
+            : { bg: 'bg-emerald-50', br: 'border-emerald-100', icon: 'bg-emerald-100', text: 'text-emerald-600' };
         return (
             <div className={`flex items-center gap-3 rounded-2xl border ${cfg.br} ${cfg.bg} px-4 py-3 transition-transform hover:scale-[1.015]`}>
                 <div className={`w-11 h-11 rounded-xl ${cfg.icon} flex items-center justify-center shrink-0 shadow-sm`}>
                     <Icon size={18} className={cfg.text} />
                 </div>
-                <div className="min-w-0">
-                    <div className={`text-xl font-black ${cfg.text} leading-none`}>{value}{suffix && <span className="text-sm font-semibold ml-0.5">{suffix}</span>}</div>
+                <div className="dash-card min-w-0 flex-1">
+                    <div className={`dash-val dash-val-sm font-black tabular-nums whitespace-nowrap ${cfg.text} leading-none`}>{value}{suffix && <span className="text-sm font-semibold ml-0.5">{suffix}</span>}</div>
                     <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide truncate mt-1">{label}{sub ? <span className="text-slate-400 normal-case font-semibold"> · {sub}</span> : ''}</div>
                 </div>
             </div>
@@ -443,7 +438,7 @@ const DashboardView = ({ rooms, guests, payments, expenses, lang, currentHostelI
         { detail: 'guests', label: t('guestsNow'), value: data.activeGuests.length, suffix: '', icon: Users, color: 'indigo', sub: `+${data.arrivalsToday.length} ${t('todayShort')}` },
         { detail: 'occupancy', label: t('occupancy'), value: data.isOverCapacity ? `${data.occupancyRaw}` : data.occupancyPct, suffix: '%', icon: BedDouble, color: data.isOverCapacity ? 'rose' : data.occupancyPct >= 80 ? 'emerald' : data.occupancyPct >= 50 ? 'amber' : 'rose', sub: `${data.occupiedBeds}/${data.totalBeds}${data.isOverCapacity ? ' ⚠' : ''}` },
         { detail: 'incomeToday', label: t('incomeToday'), value: data.incomeToday.toLocaleString(), suffix: '', icon: TrendingUp, color: 'emerald', sub: 'UZS' },
-        { detail: 'debts', label: t('debts'), value: data.totalDebt.toLocaleString(), suffix: '', icon: Wallet, color: data.totalDebt > 0 ? 'rose' : 'slate', sub: data.totalRentalDebt > 0 ? `${data.debtors.length} (${t('rentLower')} ${data.totalRentalDebt.toLocaleString()})` : `${data.debtors.length} ${t('debtorsShort')}` },
+        { detail: 'debts', label: t('debts'), value: data.totalDebt.toLocaleString(), suffix: '', icon: Wallet, color: 'debt', sub: data.totalRentalDebt > 0 ? `${data.debtors.length} (${t('rentLower')} ${data.totalRentalDebt.toLocaleString()})` : `${data.debtors.length} ${t('debtorsShort')}` },
         { detail: 'overdue', label: t('overdueCount'), value: expired.length, suffix: '', icon: AlertCircle, color: expired.length > 0 ? 'amber' : 'slate', sub: t('notEvicted') },
         { detail: 'free', label: t('freeBedsLabel'), value: data.freeBeds, suffix: '', icon: Plus, color: 'purple', sub: `${t('ofLabel')} ${data.totalBeds}${data.bookedToday ? ` · ${t('ddBookedToday').replace('{n}', data.bookedToday)}` : ''}${data.rentedBeds ? ` · ${t('rentLower')} ${data.rentedBeds}` : ''}` },
     ];
@@ -1107,8 +1102,8 @@ const DashboardView = ({ rooms, guests, payments, expenses, lang, currentHostelI
             {tab === 'debts' && (
                 <div className="space-y-4">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <TabStat label={t('totalDebt')} value={data.totalDebt.toLocaleString()} icon={Wallet} color="rose" sub="UZS" />
-                        <TabStat label={t('rentalDebt')} value={data.totalRentalDebt.toLocaleString()} icon={Wallet} color={data.totalRentalDebt > 0 ? 'amber' : 'slate'} sub="UZS" />
+                        <TabStat label={t('totalDebt')} value={data.totalDebt.toLocaleString()} icon={Wallet} color="debt" sub="UZS" />
+                        <TabStat label={t('rentalDebt')} value={data.totalRentalDebt.toLocaleString()} icon={Wallet} color="debt" sub="UZS" />
                         <TabStat label={t('debtorsCount')} value={data.debtors.length} icon={Users} color="amber" />
                         <TabStat label={t('overdueCount')} value={expired.length} icon={AlertCircle} color={expired.length > 0 ? 'rose' : 'slate'} />
                     </div>

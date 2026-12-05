@@ -453,17 +453,17 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                 {[
                     { label: t('income'),  Icon: TrendingUp,   grad: 'from-emerald-500 to-teal-600',  shadow: 'rgba(16,185,129,0.35)', val: `+${totalIncome.toLocaleString()}`,  count: filteredData.filter(x=>x.type==='income').length },
-                    { label: t('expense'),  Icon: TrendingDown, grad: 'from-rose-500 to-pink-600',     shadow: 'rgba(244,63,94,0.35)',  val: `-${totalExpense.toLocaleString()}`, count: filteredData.filter(x=>x.type==='expense'&&x.category!=='Возврат').length },
-                    { label: t('refund'), Icon: TrendingDown, grad: 'from-amber-500 to-orange-600',  shadow: 'rgba(245,158,11,0.35)', val: `-${totalRefund.toLocaleString()}`,  count: filteredData.filter(x=>x.type==='expense'&&x.category==='Возврат').length },
-                    { label: t('balance'),  Icon: Wallet,       grad: net >= 0 ? 'from-indigo-500 to-purple-600' : 'from-slate-600 to-slate-700', shadow: 'rgba(99,102,241,0.35)', val: `${net >= 0 ? '+' : ''}${net.toLocaleString()}`, count: `${filteredData.length} ${t('allTotalWord')}` },
+                    { label: t('expense'),  Icon: TrendingDown, grad: 'from-emerald-500 to-teal-600',  shadow: 'rgba(16,185,129,0.35)',  val: `-${totalExpense.toLocaleString()}`, count: filteredData.filter(x=>x.type==='expense'&&x.category!=='Возврат').length },
+                    { label: t('refund'), Icon: TrendingDown, grad: 'from-emerald-500 to-teal-600',  shadow: 'rgba(16,185,129,0.35)', val: `-${totalRefund.toLocaleString()}`,  count: filteredData.filter(x=>x.type==='expense'&&x.category==='Возврат').length },
+                    { label: t('balance'),  Icon: Wallet,       grad: net >= 0 ? 'from-emerald-500 to-teal-600' : 'from-slate-600 to-slate-700', shadow: 'rgba(16,185,129,0.35)', val: `${net >= 0 ? '+' : ''}${net.toLocaleString()}`, count: `${filteredData.length} ${t('allTotalWord')}` },
                 ].map(({ label, Icon, grad, shadow, val, count }) => (
-                    <div key={label} className={`relative overflow-hidden rounded-3xl p-5 text-white bg-gradient-to-br ${grad}`} style={{ boxShadow: `0 12px 28px -8px ${shadow}` }}>
+                    <div key={label} className={`dash-card relative overflow-hidden rounded-3xl p-4 sm:p-5 text-white bg-gradient-to-br ${grad}`} style={{ boxShadow: `0 12px 28px -8px ${shadow}` }}>
                         <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
                         <div className="relative flex items-center gap-2 mb-3">
                             <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center"><Icon size={18}/></div>
                             <span className="text-xs font-black uppercase tracking-wider opacity-90">{label}</span>
                         </div>
-                        <div className="relative text-2xl sm:text-3xl font-black tracking-tight tabular-nums leading-none">{val}</div>
+                        <div className="rep-val relative font-black tracking-tight tabular-nums leading-none whitespace-nowrap">{val}</div>
                         <div className="relative inline-block text-[10px] font-bold mt-2.5 px-2 py-0.5 rounded-full bg-white/15">{typeof count === 'number' ? `${count} ${t('operationsCount')}` : count}</div>
                     </div>
                 ))}

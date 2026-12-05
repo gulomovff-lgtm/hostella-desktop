@@ -5,48 +5,15 @@ import { db, PUBLIC_DATA_PATH } from '../firebase';
 const KEY = (uid) => `nav_prefs_v1_${uid}`;
 const fsDocRef = (uid) => doc(db, ...PUBLIC_DATA_PATH, 'userPrefs', uid);
 
-// Default folders — auto-grouping by purpose (for admins)
-export const DEFAULT_FOLDERS = [
-    {
-        id: 'guests',
-        label: 'Гости',
-        emoji: '🛏️',
-        items: ['rooms', 'calendar', 'debts', 'clients', 'clientdupes', 'bookings', 'registrations', 'cadastre'],
-        open: true,
-    },
-    {
-        id: 'finance',
-        label: 'Финансы',
-        emoji: '💰',
-        items: ['expenses', 'reports', 'timeline', 'analytics'],
-        open: false,
-    },
-    {
-        id: 'management',
-        label: 'Управление',
-        emoji: '⚙️',
-        items: ['staff', 'shifts', 'telegram', 'promos', 'hostelconfig', 'auditlog', 'sessions', 'errors'],
-        open: false,
-    },
-];
+// Папки и свой порядок убраны (владелец 05.12.2026): меню разложено по постоянным категориям
+// (Navigation.jsx, NAV_SECTIONS); из настроек остались скрытые пункты, место и ширина меню.
+const DEFAULTS = { position: 'left', hidden: [],
+    // Владелец 05.12.2026: меню как в Domus work — широкое (значок + подпись), сворачивается до значков.
+    // Новый ключ, чтобы у всех, у кого сохранено старое 'compact', открылось широкое.
+    navMenu: 'wide' };
 
-// Default for cashiers: rooms/calendar/debts standalone first, rest in "Прочее"
-export const DEFAULT_CASHIER_FOLDERS = [
-    {
-        id: 'misc',
-        label: 'Прочее',
-        items: ['clients', 'bookings', 'registrations', 'cadastre', 'tasks', 'referrals', 'guesthistory'],
-        open: false,
-    },
-];
-export const DEFAULT_CASHIER_ORDER = ['item:rooms', 'item:calendar', 'item:debts', 'item:shop', 'folder:misc'];
-
-const DEFAULTS = { position: 'left', hidden: [], order: [], folders: null, navOrder: null, openFolders: {}, navStyle: 'compact' };
-
-const getRoleDefaults = (role) => ({
-    ...DEFAULTS,
-    ...(role === 'cashier' ? { folders: DEFAULT_CASHIER_FOLDERS, navOrder: DEFAULT_CASHIER_ORDER } : {}),
-});
+// eslint-disable-next-line no-unused-vars -- роль оставлена в подписи: так зовут хук
+const getRoleDefaults = (role) => ({ ...DEFAULTS });
 
 export function useNavPrefs(userId, role) {
     const [prefs, setPrefs] = useState(() => {

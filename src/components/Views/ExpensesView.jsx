@@ -1,14 +1,11 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { saveExpenseCats } from '../../utils/expenseCats';
 import {
-    Download, Plus, Search, Trash2, ToggleLeft, ToggleRight, Play,
-    ChevronDown, ChevronUp, Pencil, X, Check, LayoutGrid, List,
-    ArrowRightLeft, FileText, Save, Loader2, Archive, ArchiveRestore, Wallet,
-    Home, Lightbulb, Briefcase, Coins, ShoppingCart, Landmark, ClipboardList,
-    Globe, Megaphone, Flame, Zap, Droplets, Wrench, Package, RotateCcw,
-    Calendar, CalendarDays, Banknote, Wand2, ChevronLeft, ChevronRight,
+    Download, Plus, Search, Trash2, ToggleLeft, ToggleRight, Play, ChevronDown, ChevronUp, Pencil, X, Check, LayoutGrid, List, ArrowRightLeft, FileText, Save, Loader2, Archive, ArchiveRestore, Wallet, ClipboardList, Calendar, CalendarDays, Banknote, Wand2, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
+import { uniformCat, GREEN } from '../../constants/brandPalette';
+import CategoryIcon from '../../utils/categoryIcon';
 import { HOSTEL_IDS, hostelName } from '../../constants/hostels';
 import { getConfig } from '../../utils/appConfig';
 import { stableView } from '../UI/stableView';
@@ -38,10 +35,12 @@ const CAT_META = [
     { key: 'Хозтовары',           icon: '🧴', bg: '#e0f2fe', text: '#0369a1', bar: '#0ea5e9', darkBg: 'rgba(14,165,233,0.2)',  darkText: '#7dd3fc' },
     { key: 'Другое',              icon: '📦', bg: '#f8fafc', text: '#64748b', bar: '#94a3b8', darkBg: 'rgba(100,116,139,0.2)', darkText: '#94a3b8' },
 ];
+// Единый стиль (владелец 05.12.2026): все категории в фирменном зелёном, графики — оттенками зелёного
+CAT_META.forEach((m, i) => Object.assign(m, uniformCat(m, i)));
 // Разделы, которые кассиры раньше писали в «Другое» (02.11.2026): видны всегда,
 // даже пока в них нет ни одного расхода.
 const NEW_BUILTIN_CATS = ['Завтрак', 'Яндекс (рабочие)', 'Хозтовары', 'Вода для кулера'];
-const CAT_FALLBACK = { icon: '📦', bg: '#f8fafc', text: '#64748b', bar: '#94a3b8', darkBg: 'rgba(100,116,139,0.2)', darkText: '#94a3b8' };
+const CAT_FALLBACK = uniformCat({ icon: '📦' }, 2);
 
 const ymdLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -59,57 +58,11 @@ const getCat = (c) => {
 const CATS = ['Аренда', 'Коммунальные услуги', 'Зарплата', 'Продукты', 'Налоги', 'Регистрация', 'Интернет', 'Реклама', 'Другое'];
 const fmt = n => Number(n).toLocaleString('ru');
 
-// ─── Векторные иконки категорий (под бренд) ───────────────────────────────────
-// Известные категории → чёткая lucide-иконка в фирменном цвете категории.
-// Кастомные/неизвестные категории откатываются на выбранный emoji.
-const CAT_ICON_MAP = {
-    'Аренда': Home,
-    'Коммунальные услуги': Lightbulb,
-    'Зарплата': Briefcase,
-    'Аванс': Coins,
-    'Продукты': ShoppingCart,
-    'Налоги': Landmark,
-    'Регистрация': ClipboardList,
-    'Интернет': Globe,
-    'Реклама': Megaphone,
-    'Газ': Flame,
-    'Электричество': Zap,
-    'Вода': Droplets,
-    'Ремонт': Wrench,
-    'Другое': Package,
-    'Возврат': RotateCcw,
-};
-// Иконки под лого (public/icons/<file>). Значение = имя файла с расширением.
-// Ключи — нормализованные имена категорий (в т.ч. кастомные вроде «Свет»).
-const CAT_FILE = {
-    'коммунальные услуги': 'utilities.png',
-    'электричество':       'electricity.svg',
-    'свет':                'electricity.svg',
-    'другое':              'box.svg',
-};
-const ICON_BASE = import.meta.env.BASE_URL;
-const normCatName = (c) => (c || '').trim().toLowerCase().replace(/ё/g, 'е');
-const CatIcon = ({ cat, emoji, size = 18, color }) => {
-    const meta = getCat(cat);
-    const key = meta && meta.key;
-    const file = CAT_FILE[normCatName(cat)] || (key ? CAT_FILE[normCatName(key)] : null);
-    const [imgFailed, setImgFailed] = useState(false);
-    if (file && !imgFailed) {
-        const isSvg = file.endsWith('.svg');
-        return (
-            <span style={{ display: 'inline-flex', width: size + 4, height: size + 4, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 6, flexShrink: 0 }}>
-                <img src={`${ICON_BASE}icons/${file}`} alt="" draggable={false}
-                     onError={() => setImgFailed(true)}
-                     style={{ width: '100%', height: '100%', objectFit: isSvg ? 'contain' : 'cover' }} />
-            </span>
-        );
-    }
-    const Icon = key ? CAT_ICON_MAP[key] : null;
-    if (Icon) {
-        return <Icon size={size} strokeWidth={2.2} style={{ color: color || meta.bar || '#0f9688' }} />;
-    }
-    return <span style={{ fontSize: Math.round(size * 0.95), lineHeight: 1 }}>{emoji ?? (meta && meta.icon) ?? '📦'}</span>;
-};
+// Единый стиль значков (владелец 05.12.2026): всегда линейный значок lucide в фирменном зелёном —
+// без картинок и эмодзи; для своих категорий значок подбирается по названию (utils/categoryIcon).
+const CatIcon = ({ cat, emoji, size = 18, color }) => (
+    <CategoryIcon cat={cat} emoji={emoji} size={size} color={color || GREEN[600]} />
+);
 
 const guessIcon = (name) => {
     const n = (name || '').toLowerCase().replace(/ё/g, 'е');

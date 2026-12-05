@@ -764,7 +764,7 @@ const RegistrationsView = ({
                                     </div>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                                 {onSyncEmehmon && (
                                     <button onClick={onSyncEmehmon} disabled={emehmonSyncing}
                                         className="flex items-center gap-2 px-4 py-3 rounded-xl bg-white border-2 border-slate-200 hover:border-indigo-300 text-slate-600 text-sm font-black shadow-sm transition-all active:scale-95 disabled:opacity-50">

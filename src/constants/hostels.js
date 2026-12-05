@@ -11,7 +11,7 @@ export const HOSTEL_IDS = ['hostel1', 'hostel2', 'hostel3'];
 export const HOSTEL_INFO = {
   hostel1: { name: 'Хостел №1', nameUz: 'Xostel №1', short: '№1', address: 'Ташкент, улица Ниёзбек Йули, 43', registration: true, kind: 'hostel', color: '#14b8a6' },
   hostel2: { name: 'Хостел №2', nameUz: 'Xostel №2', short: '№2', address: 'Ташкент, 6-й пр. Ниёзбек Йули, 39', registration: true, kind: 'hostel', color: '#6366f1' },
-  hostel3: { name: 'Шале', nameUz: 'Shale', short: 'Шале', address: '', registration: false, kind: 'chalet', color: '#b45309' },
+  hostel3: { name: 'Шале', nameUz: 'Shale', short: 'Шале', address: '', registration: false, kind: 'chalet', color: '#34675C' },
 };
 
 /** Имя филиала на языке интерфейса; неизвестный id — как есть. */

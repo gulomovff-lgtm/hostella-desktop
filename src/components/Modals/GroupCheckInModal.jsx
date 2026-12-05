@@ -5,6 +5,7 @@ import { fmtSum, parseSum } from '../../utils/helpers';
 import { sourceOptions, DEFAULT_SOURCE } from '../../utils/guestSource';
 import { getConfig } from '../../utils/appConfig';
 import { planConfig, planPrice, PLAN_FULL, PLAN_ROOM } from '../../utils/stayPlans';
+import { useFormDraft, useDraftSave, DraftResetButton } from '../../hooks/useFormDraft';
 
 const MODAL_STYLE = `
     @keyframes gci-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
@@ -43,20 +44,25 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
     const t = (k) => TRANSLATIONS[lang]?.[k] || k;
 
     const today = new Date().toISOString().split('T')[0];
+    // Черновик: окно переживает перезагрузку программы (DraftScope в App)
+    const draft = useFormDraft();
+    const d0 = draft.initial || {};
 
-    const [selectedRoomId, setSelectedRoomId] = useState(allRooms[0]?.id || '');
-    const [checkInDate, setCheckInDate]         = useState(today);
-    const [days, setDays]                       = useState(1);
-    const [commonPrice, setCommonPrice]         = useState(''); // единая цена для всех
-    const [source, setSource]                   = useState(DEFAULT_SOURCE); // откуда гости — один на всю группу
+    const [selectedRoomId, setSelectedRoomId] = useState(d0.selectedRoomId || allRooms[0]?.id || '');
+    const [checkInDate, setCheckInDate]         = useState(d0.checkInDate || today);
+    const [days, setDays]                       = useState(d0.days || 1);
+    const [commonPrice, setCommonPrice]         = useState(d0.commonPrice || ''); // единая цена для всех
+    const [source, setSource]                   = useState(d0.source || DEFAULT_SOURCE); // откуда гости — один на всю группу
     const srcOptions = useMemo(() => sourceOptions(getConfig().guestSources, lang), [lang]);
-    const [guestList, setGuestList]             = useState([{ ...EMPTY_GUEST, id: Date.now() }]);
+    const [guestList, setGuestList]             = useState(() => (Array.isArray(d0.guestList) && d0.guestList.length ? d0.guestList : [{ ...EMPTY_GUEST, id: Date.now() }]));
     const [submitting, setSubmitting]           = useState(false);
 
     const room = allRooms.find(r => r.id === selectedRoomId);
     // Тарифы с завтраком (второй хостел с 01.10): один тариф на группу, цена —
     // по стране каждого гостя. Единая цена, если задана, по-прежнему главнее.
-    const [plan, setPlan] = useState(PLAN_ROOM);
+    const [plan, setPlan] = useState(d0.plan || PLAN_ROOM);
+    useDraftSave(draft, { selectedRoomId, checkInDate, days, commonPrice, source, plan,
+        guestList: guestList.map(({ passportPhoto: _p, ...g }) => g) }, !submitting);
     const planDate = new Date((checkInDate || today) + 'T12:00:00');
     const plansOn = !!(room && planConfig(room.hostelId, planDate, getConfig()));
 
@@ -142,6 +148,8 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
             return;
         }
         setSubmitting(true);
+        // Запись началась — черновик стираем: перезагрузка посреди записи не повторит уже заселённых
+        draft.drop();
         try {
             const nowTs = new Date();
             for (const g of guestList) {
@@ -214,9 +222,12 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                             </div>
                         </div>
                     </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <DraftResetButton draft={draft} label={t('draftClear')} className="text-xs font-bold rounded-lg px-2.5 py-1 border border-teal-300/30 text-teal-200 hover:text-white"/>
                     <button onClick={onClose} style={{ background: 'rgba(94,234,212,0.1)', border: '1px solid rgba(94,234,212,0.15)', borderRadius: 8, padding: 8, cursor: 'pointer', color: '#5eead4', display: 'flex' }}>
                         <X size={16}/>
                     </button>
+                    </div>
                 </div>
 
                 {/* Common settings */}

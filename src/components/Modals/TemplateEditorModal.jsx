@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { RowsSkeleton } from '../UI/Skeleton';
 import {
     X, FileText, Save, Printer, Eye, Code2, RefreshCw, Columns,
     Search, Copy, Download, ZoomIn, ZoomOut, Check, Plus, Receipt, Contact,
@@ -567,8 +568,8 @@ const TemplateEditorModal = ({ onClose, notify, lang = 'ru' }) => {
             )}
 
             {loading && (
-                <div className="absolute inset-0 flex items-center justify-center bg-white/60">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-600"/>
+                <div className="absolute inset-0 bg-white/80 p-6">
+                    <RowsSkeleton rows={5} />
                 </div>
             )}
         </div>

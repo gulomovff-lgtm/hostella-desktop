@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { RowsSkeleton } from '../UI/Skeleton';
 import {
     Settings, Upload, Save, RefreshCw, Download, Database, Image as ImageIcon,
     Building2, Phone, MapPin, Globe, Shield, CheckCircle2, AlertTriangle, X, Info, FileText, Link, Clock,
@@ -26,7 +27,7 @@ const inputClass = "w-full px-4 py-2.5 bg-white border border-slate-300 rounded-
 const labelClass = "block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wide";
 
 // Фирменный зелёный приложения
-const BRAND = '#0f9688';
+const BRAND = '#2f7a80';
 
 // Lite-версия SDK: прямой запрос к серверу мимо локального кэша. Обычный getDocs
 // без связи молча вернул бы кэш (то же окно истории), а getDocsFromServer гонит
@@ -40,7 +41,7 @@ const readWholeCollection = async (name) => {
 const Toggle = ({ on, onClick }) => (
     <button type="button" onClick={onClick}
         className="w-11 h-6 rounded-full flex items-center px-0.5 shrink-0 transition-colors"
-        style={{ background: on ? BRAND : '#cbd5e1', justifyContent: on ? 'flex-end' : 'flex-start' }}>
+        style={{ background: on ? BRAND : 'var(--lg-track-strong, rgba(110,124,122,.3))', justifyContent: on ? 'flex-end' : 'flex-start' }}>
         <span className="w-5 h-5 bg-white rounded-full shadow-sm" />
     </button>
 );
@@ -52,25 +53,25 @@ const HOSTEL_META = {
     hostel3: { display: 'Шале', color: 'amber' },
 };
 
-const HostelBlock = ({ hostelId, s, uploadingLogo, fileRef, onLogoClick, onChange, t }) => {
+const HostelBlock = ({ hostelId, s, uploadingLogo, fileRef, onLogoClick, onChange, t, headerAction = null }) => {
     const meta = HOSTEL_META[hostelId];
     const displayName = hostelId === 'hostel3' ? meta.display : (t(hostelId === 'hostel1' ? 'hsHostel1' : 'hsHostel2') || meta.display);
-    const accent = hostelId === 'hostel1' ? '#6366f1' : hostelId === 'hostel3' ? '#b45309' : '#0f9688';
-    const tint   = hostelId === 'hostel1' ? 'rgba(99,102,241,0.08)' : hostelId === 'hostel3' ? 'rgba(180,83,9,0.08)' : 'rgba(15,150,136,0.08)';
+    // Один цвет для всех филиалов (владелец 05.12.2026: «не делай светофор»)
+    const accent = BRAND;
     const secLabel = "text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5";
     const Divider = () => <div className="h-px bg-slate-100" />;
     return (
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             {/* Шапка */}
-            <div className="flex items-center gap-3 px-5 py-4" style={{ background: tint }}>
+            <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-100">
                 <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                     {s.logoUrl ? <img src={s.logoUrl} alt="logo" className="w-full h-full object-contain"/> : <Building2 size={22} style={{ color: accent }}/>}
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="font-black text-slate-800 text-base truncate">{s.name || displayName}</div>
-                    <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: accent }}>{displayName}</div>
+                    {(s.name || displayName) !== displayName && <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: accent }}>{displayName}</div>}
                 </div>
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: accent }}/>
+                {headerAction}
             </div>
 
             <div className="p-5 space-y-4">
@@ -473,64 +474,58 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
     // Внутренний компонент HostelBlock удалён - он вынесен в модуль
 
     if (loadingSettings) return (
-        <div className="flex items-center justify-center h-40">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"/>
-        </div>
+        <div className="p-2"><RowsSkeleton rows={4} /></div>
+    );
+
+    const saveButton = (
+        <button onClick={handleSave} disabled={saving} className="pg-primary">
+            {saved ? <CheckCircle2 size={16}/> : <Save size={16}/>}
+            {saving ? t('hsSaving') : saved ? t('hsSavedBang') : t('save')}
+        </button>
     );
 
     return (
         <div className="space-y-5 animate-in fade-in">
-            {/* ── Header ── */}
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'rgba(15,150,136,0.12)' }}>
-                        <Settings size={20} style={{ color: BRAND }}/>
-                    </div>
-                    <div>
-                        <h2 className="text-xl font-black text-slate-800">{t('hsTitle')}</h2>
-                        <p className="text-xs text-slate-400 mt-0.5">{t('hsSubtitle')}</p>
+            {/* ── Шапка экрана — как на остальных экранах (плитка, заголовок, действие справа).
+                 У шале одна вкладка: шапки и вкладок нет, «Сохранить» — в карточке напротив названия (владелец 05.12.2026) ── */}
+            {!chaletMode && <>
+            <div className="pg-head">
+                <div className="flex items-center gap-3 min-w-0">
+                    <span className="pg-tile"><Settings size={20}/></span>
+                    <div className="min-w-0">
+                        <h2 className="pg-title">{t('hsTitle')}</h2>
+                        <p className="pg-sub">{t('hsSubtitle')}</p>
                     </div>
                 </div>
-                <button
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="flex items-center gap-2 px-5 py-2.5 text-white rounded-xl font-bold shadow transition-opacity hover:opacity-90 disabled:opacity-60"
-                    style={{ background: BRAND }}
-                >
-                    {saved ? <CheckCircle2 size={16}/> : <Save size={16}/>}
-                    {saving ? t('hsSaving') : saved ? t('hsSavedBang') : t('save')}
-                </button>
+                {saveButton}
             </div>
 
-            {/* ── Tabs ── */}
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide -mx-1 px-1">
+            {/* ── Вкладки: значки вместо смайликов; на компьютере переносятся, на телефоне листаются ── */}
+            <div className="pg-tabs" role="tablist">
                 {[
-                    { id: 'hostels',  label: '🏨 ' + t('hsTabHostels') },
-                    { id: 'general',  label: '⚙️ ' + t('hsTabGeneral') },
-                    { id: 'finance',  label: '💰 ' + t('hsTabFinance') },
-                    { id: 'pricing',  label: '💵 ' + t('hsTabPricing') },
-                    { id: 'notify',   label: '🔔 ' + t('hsTabNotify') },
-                    { id: 'templates', label: '📄 ' + t('hsTabTemplates') },
-                    { id: 'data',     label: '💾 ' + t('hsTabData') },
-                    { id: 'rates',    label: '💱 ' + t('hsTabRates') },
-                    { id: 'security', label: '🛡️ ' + t('hsTabSecurity') },
+                    { id: 'hostels',  Icon: Building2,     label: t('hsTabHostels') },
+                    { id: 'general',  Icon: Palette,       label: t('hsTabGeneral') },
+                    { id: 'finance',  Icon: Wallet,        label: t('hsTabFinance') },
+                    { id: 'pricing',  Icon: Tags,          label: t('hsTabPricing') },
+                    { id: 'notify',   Icon: Bell,          label: t('hsTabNotify') },
+                    { id: 'templates', Icon: FileText,     label: t('hsTabTemplates') },
+                    { id: 'data',     Icon: Database,      label: t('hsTabData') },
+                    { id: 'rates',    Icon: DollarSign,    label: t('hsTabRates') },
+                    { id: 'security', Icon: Shield,        label: t('hsTabSecurity') },
                 // Шале (hostel3): только свои настройки — общие вкладки программы скрыты
-                ].filter(tb => !chaletMode || tb.id === 'hostels').map(tb => (
-                    <button key={tb.id} onClick={() => requestTab(tb.id)}
-                        className="shrink-0 px-4 py-2 rounded-xl text-sm font-bold transition-all active:scale-95"
-                        style={tab === tb.id
-                            ? { background: BRAND, color: '#fff', boxShadow: '0 4px 12px -4px rgba(15,150,136,0.5)' }
-                            : { background: '#fff', color: '#64748b', border: '1px solid #e2e8f0' }}>
-                        {tb.label}
+                ].filter(tb => !chaletMode || tb.id === 'hostels').map(({ id, Icon, label }) => (
+                    <button key={id} role="tab" aria-selected={tab === id} onClick={() => requestTab(id)} className={tab === id ? 'is-on' : ''}>
+                        <Icon size={15}/> {label}
                     </button>
                 ))}
             </div>
+            </>}
 
             {/* ── Hostel Cards ── */}
             {tab === 'hostels' && (
             chaletMode ? (
             <div className="grid grid-cols-1 gap-4">
-                <HostelBlock hostelId="hostel3" s={settings.hostel3} uploadingLogo={uploadingLogo.hostel3} fileRef={fileRef3} onLogoClick={handleLogoUpload} onChange={handleChange} t={t}/>
+                <HostelBlock hostelId="hostel3" s={settings.hostel3} uploadingLogo={uploadingLogo.hostel3} fileRef={fileRef3} onLogoClick={handleLogoUpload} onChange={handleChange} t={t} headerAction={saveButton}/>
                 <ChaletSettingsPanel s={settings.hostel3} onChange={(f, v) => handleChange('hostel3', f, v)}/>
                 <ShaleBotPanel notify={notify}/>
             </div>
@@ -545,7 +540,7 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
             {tab === 'general' && (
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 max-w-2xl">
                     <div className="flex items-center gap-3 mb-1">
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(15,150,136,0.12)' }}><Palette size={18} style={{ color: BRAND }}/></div>
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(47,122,128,0.12)' }}><Palette size={18} style={{ color: BRAND }}/></div>
                         <div><div className="font-black text-slate-800">{t('hsGeneral')}</div><div className="text-xs text-slate-400">{t('hsGeneralDesc')}</div></div>
                     </div>
                     <div>
@@ -845,13 +840,13 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
                 {backupProgress && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {[
-                        { label: t('hsStatGuests'),   coll: 'guests',   emoji: '👤', color: 'bg-blue-50 text-blue-700' },
-                        { label: t('hsStatRooms'),    coll: 'rooms',    emoji: '🛏️', color: 'bg-purple-50 text-purple-700' },
-                        { label: t('hsStatExpenses'), coll: 'expenses', emoji: '💸', color: 'bg-rose-50 text-rose-700' },
-                        { label: t('hsStatPayments'), coll: 'payments', emoji: '💰', color: 'bg-emerald-50 text-emerald-700' },
+                        { label: t('hsStatGuests'),   coll: 'guests',   Icon: Building2 },
+                        { label: t('hsStatRooms'),    coll: 'rooms',    Icon: ListChecks },
+                        { label: t('hsStatExpenses'), coll: 'expenses', Icon: Receipt },
+                        { label: t('hsStatPayments'), coll: 'payments', Icon: Banknote },
                     ].map(d => (
-                        <div key={d.label} className={`rounded-xl p-3 text-center ${d.color}`}>
-                            <div className="text-xl mb-1">{d.emoji}</div>
+                        <div key={d.label} className="pg-stat text-center">
+                            <div className="flex justify-center mb-1"><d.Icon size={18} className="pg-ink"/></div>
                             <div className="font-black text-lg tabular-nums">{backupProgress.counts[d.coll] ?? '…'}</div>
                             <div className="text-[10px] font-bold uppercase tracking-wide opacity-70">{d.label}</div>
                         </div>
@@ -946,9 +941,7 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
                         ))}
                     </div>
                 ) : (
-                    <div className="flex justify-center py-6">
-                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-amber-500"/>
-                    </div>
+                    <RowsSkeleton rows={2} className="py-3" />
                 )}
             </div>
             )}
@@ -964,12 +957,12 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {[
-                            { label: t('hsVersion'),    val: 'v' + APP_VERSION, color: 'bg-indigo-50 text-indigo-700' },
-                            { label: t('hsPlatform'), val: /electron/i.test(navigator.userAgent) ? t('hsDesktop') : t('hsWeb'), color: 'bg-violet-50 text-violet-700' },
-                            { label: t('hsNetwork'),      val: navigator.onLine ? t('hsOnline') : t('hsOffline'), color: navigator.onLine ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' },
-                            { label: t('hsRole'),      val: currentUser?.role || '—', color: 'bg-amber-50 text-amber-700' },
+                            { label: t('hsVersion'),    val: 'v' + APP_VERSION },
+                            { label: t('hsPlatform'), val: /electron/i.test(navigator.userAgent) ? t('hsDesktop') : t('hsWeb') },
+                            { label: t('hsNetwork'),      val: navigator.onLine ? t('hsOnline') : t('hsOffline') },
+                            { label: t('hsRole'),      val: currentUser?.role || '—' },
                         ].map(d => (
-                            <div key={d.label} className={`rounded-xl p-3 ${d.color}`}>
+                            <div key={d.label} className="pg-stat">
                                 <div className="font-black text-sm truncate">{d.val}</div>
                                 <div className="text-[10px] font-bold uppercase tracking-wide opacity-70">{d.label}</div>
                             </div>
@@ -1049,7 +1042,7 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
                 {/* Принципы безопасности */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                     <div className="flex items-center gap-3 mb-3">
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(15,150,136,0.12)' }}><CheckCircle2 size={18} style={{ color: BRAND }}/></div>
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(47,122,128,0.12)' }}><CheckCircle2 size={18} style={{ color: BRAND }}/></div>
                         <div className="font-black text-slate-800">{t('hsDataProtection')}</div>
                     </div>
                     <div className="space-y-2">

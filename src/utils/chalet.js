@@ -141,7 +141,7 @@ export const extrasQuote = (extrasCfg, ids, guestsCount, nightsCount) => {
     if (!x) continue;
     const price = parseInt(x.price) || 0;
     const amount = x.per === 'guestNight' ? price * g * n : price;
-    lines.push({ id, label: x.per === 'guestNight' ? `${x.name}: ${g} гост. × ${n} ноч. × ${price}` : x.name, amount });
+    lines.push({ id, label: x.per === 'guestNight' ? `${x.name}: ${g} гост. × ${n} ноч. × ${Number(price).toLocaleString('ru-RU')}` : x.name, amount });
   }
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0) };
 };

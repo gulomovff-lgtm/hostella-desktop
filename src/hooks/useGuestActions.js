@@ -44,6 +44,7 @@ import { changeStamp, bumpRev } from '../utils/collectionStore';
 import { isOldGuest, historyCutoffIso } from '../utils/historyWindow';
 import { isContractWorker, workerCheckoutPatch } from '../utils/contractWorkers';
 import { extraToFreedBed } from '../utils/roomBeds';
+import { recordChaletStay, recordChaletSpent } from '../utils/chaletClients';
 
 export function useGuestActions(ctx) {
   const {
@@ -513,7 +514,12 @@ export function useGuestActions(ctx) {
       }
 
       // Sync to clients collection on checkout (don't increment visits — already counted on check-in)
-      await upsertClient({ ...guest, checkOutDate: finalCheckOutDate }, { incrementVisits: false });
+      // Шале: своя база — в «потрачено» уходит оплаченное за дом (минус возврат наличными)
+      if (isChaletHostel(guest.hostelId)) {
+        if (!guest.chaletCompanion) recordChaletSpent(guest, paidTotal - cashPart);
+      } else {
+        await upsertClient({ ...guest, checkOutDate: finalCheckOutDate }, { incrementVisits: false });
+      }
 
       const r = rooms.find(i => i.id === guest.roomId);
       if (r) await updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'rooms', r.id), { occupied: increment(-1) });
@@ -1683,10 +1689,13 @@ export function useGuestActions(ctx) {
     try {
       // Шале: бронь не стираем — «отменена» (её код в боте показывает «отменена», история остаётся)
       if (isChaletHostel(booking.hostelId)) {
-        await updateDoc(doc(db, ...PUBLIC_DATA_PATH, 'guests', booking.id), {
-          status: 'cancelled', cancelReason: 'rejected', cancelledAt: new Date().toISOString(),
-          cancelledBy: currentUser.login || '', ...changeStamp(),
-        });
+        const cb = writeBatch(db);
+        const cancel = { status: 'cancelled', cancelReason: 'rejected', cancelledAt: new Date().toISOString(), cancelledBy: currentUser.login || '' };
+        cb.update(doc(db, ...PUBLIC_DATA_PATH, 'guests', booking.id), { ...cancel, ...changeStamp() });
+        // Спутники брони отдельными записями (брони до 0.15.84) — отменяются вместе с ней
+        if (booking.chaletGroupId) guests.filter(x => x.chaletGroupId === booking.chaletGroupId && x.id !== booking.id && x.status === 'booking')
+          .forEach(x => cb.update(doc(db, ...PUBLIC_DATA_PATH, 'guests', x.id), { ...cancel, ...changeStamp() }));
+        await commitNow(cb);
         showNotification(t('gaBookingRejected'));
         logAction(currentUser, 'booking_reject', { guestId: booking.id, guestName: booking.fullName, roomNumber: booking.roomNumber, chalet: true });
         return;
@@ -1737,9 +1746,11 @@ export function useGuestActions(ctx) {
       // Залог, внесённый по брони, переходит главному гостю (платёж уже записан)
       const dep = booking && !booking.depositMoved ? {
         cash: Number(booking.paidCash) || 0, card: Number(booking.paidCard) || 0, qr: Number(booking.paidQR) || 0,
-      } : { cash: 0, card: 0, qr: 0 };
-      const pay = { cash: Math.max(0, parseInt(d.paidCash) || 0), card: Math.max(0, parseInt(d.paidCard) || 0), qr: Math.max(0, parseInt(d.paidQR) || 0) };
-      const paidNow = pay.cash + pay.card + pay.qr;
+        // Предоплата переводом — подтверждённая в боте шале по чеку (платёж уже записан на смену)
+        transfer: Number(booking.paidTransfer) || 0,
+      } : { cash: 0, card: 0, qr: 0, transfer: 0 };
+      const pay = { cash: Math.max(0, parseInt(d.paidCash) || 0), card: Math.max(0, parseInt(d.paidCard) || 0), qr: Math.max(0, parseInt(d.paidQR) || 0), transfer: Math.max(0, parseInt(d.paidTransfer) || 0) };
+      const paidNow = pay.cash + pay.card + pay.qr + pay.transfer;
       const common = {
         hostelId, roomId: room.id, roomNumber: room.number, kind: 'chalet', status,
         checkInDate: d.checkInDate, checkOutDate: d.checkOutDate, days,
@@ -1755,12 +1766,13 @@ export function useGuestActions(ctx) {
         ...common, ...person(people[0]), bedId: '1',
         totalPrice: total, pricePerNight: Math.round(total / days),
         paidCash: dep.cash + pay.cash, paidCard: dep.card + pay.card, paidQR: dep.qr + pay.qr,
-        amountPaid: dep.cash + dep.card + dep.qr + paidNow,
+        ...(dep.transfer + pay.transfer ? { paidTransfer: dep.transfer + pay.transfer } : {}),
+        amountPaid: dep.cash + dep.card + dep.qr + dep.transfer + paidNow,
         comment: String(d.comment || '').slice(0, 500),
         ...(booking ? {
           source: booking.source || 'shaleuz', bookingCode: booking.bookingCode || '', fromWebsite: !!booking.bookingCode,
           priceLines: booking.priceLines || null, extras: booking.extras || null,
-          depositPlanned: booking.depositPlanned || 0, ...(dep.cash + dep.card + dep.qr ? { depositFromBooking: dep.cash + dep.card + dep.qr } : {}),
+          depositPlanned: booking.depositPlanned || 0, ...(dep.cash + dep.card + dep.qr + dep.transfer ? { depositFromBooking: dep.cash + dep.card + dep.qr + dep.transfer } : {}),
         } : {}),
       };
       if (!main.phone && booking?.phone) main.phone = booking.phone;
@@ -1772,9 +1784,12 @@ export function useGuestActions(ctx) {
         main.chaletBreakfast = d.extras.includes('bf') ? headCount : 0;
         if (Array.isArray(d.priceLines) && d.priceLines.length) main.priceLines = d.priceLines;
       }
+      // Бронь: остальные гости — в самой брони (bookingPeople), отдельных записей нет — иначе после
+      // заселения или отмены брони оставались «висящие» брони спутников. При заселении окно их подставит.
+      if (status === 'booking' && people.length > 1) main.bookingPeople = people.slice(1).map(person);
       batch.set(mainRef, main);
       const ids = [mainRef.id];
-      people.slice(1).forEach((p, i) => {
+      (status === 'active' ? people.slice(1) : []).forEach((p, i) => {
         const r = doc(collection(db, ...PUBLIC_DATA_PATH, 'guests'));
         ids.push(r.id);
         batch.set(r, {
@@ -1784,21 +1799,26 @@ export function useGuestActions(ctx) {
       });
       let paymentIds = [];
       if (paidNow > 0) {
-        const parts = [pay.cash, pay.card, pay.qr].filter(v => v > 0).length;
+        const parts = [pay.cash, pay.card, pay.qr, pay.transfer].filter(v => v > 0).length;
         const pRef = doc(collection(db, ...PUBLIC_DATA_PATH, 'payments'));
         batch.set(pRef, {
           guestId: mainRef.id, staffId: safeStaffId, guestName: main.fullName,
           roomId: room.id, roomNumber: room.number, amount: paidNow,
-          cash: pay.cash, card: pay.card, qr: pay.qr, transfer: 0, balance: 0, date: now,
+          cash: pay.cash, card: pay.card, qr: pay.qr, transfer: pay.transfer, balance: 0, date: now,
           type: 'income', category: 'accommodation', comment: main.fullName,
           purpose: status === 'booking' ? 'booking' : 'checkin', days, untilDate: d.checkOutDate,
           hostelId, admin: currentUser.login || 'admin',
-          method: parts > 1 ? 'split' : pay.cash ? 'cash' : pay.card ? 'card' : 'qr',
+          method: parts > 1 ? 'split' : pay.cash ? 'cash' : pay.card ? 'card' : pay.qr ? 'qr' : 'transfer',
         });
         paymentIds = [pRef.id];
       }
       if (status === 'active') batch.update(doc(db, ...PUBLIC_DATA_PATH, 'rooms', room.id), { occupied: increment(people.length) });
-      if (d.bookingId) batch.delete(gRef(d.bookingId));
+      if (d.bookingId) {
+        batch.delete(gRef(d.bookingId));
+        // Брони до 0.15.84 могли хранить спутников отдельными записями — убираем и их
+        const gid = booking?.chaletGroupId;
+        if (gid) guests.filter(x => x.chaletGroupId === gid && x.id !== d.bookingId && x.status === 'booking').forEach(x => batch.delete(gRef(x.id)));
+      }
       const nights = nightsOf(chaletDay(d.checkInDate), chaletDay(d.checkOutDate));
       const busy = await runTransaction(db, async (tx) => {
         const lock = await lockHouse(tx, room.id, nights, [d.bookingId]);
@@ -1811,7 +1831,8 @@ export function useGuestActions(ctx) {
         showNotification(t('chlBusy').replace('{name}', busy.fullName || '—'), 'error');
         return false;
       }
-      for (const p of people) await upsertClient(person(p));
+      // Шале — своя база гостей (utils/chaletClients.js), в клиентов хостелов не пишем. Визит — при заселении.
+      if (status === 'active') recordChaletStay(people.map(person), { nights: days, houseName: room.number });
 
       const total2 = main.amountPaid;
       const msg = [
@@ -1848,8 +1869,8 @@ export function useGuestActions(ctx) {
       const b = d.booking;
       const room = d.room;
       if (!b?.id || !room) return false;
-      const pay = { cash: Math.max(0, parseInt(d.paidCash) || 0), card: Math.max(0, parseInt(d.paidCard) || 0), qr: Math.max(0, parseInt(d.paidQR) || 0) };
-      const paidNow = pay.cash + pay.card + pay.qr;
+      const pay = { cash: Math.max(0, parseInt(d.paidCash) || 0), card: Math.max(0, parseInt(d.paidCard) || 0), qr: Math.max(0, parseInt(d.paidQR) || 0), transfer: Math.max(0, parseInt(d.paidTransfer) || 0) };
+      const paidNow = pay.cash + pay.card + pay.qr + pay.transfer;
       if (paidNow <= 0) { showNotification(t('chlNeedPrepay'), 'error'); return false; }
       const hostelId = room.hostelId || 'hostel3';
       const safeStaffId = currentUser.id || currentUser.login || 'unknown';
@@ -1859,7 +1880,7 @@ export function useGuestActions(ctx) {
       const nights = nightsOf(chaletDay(d.checkInDate), chaletDay(d.checkOutDate));
       const bRef = doc(db, ...PUBLIC_DATA_PATH, 'guests', b.id);
       const pRef = doc(collection(db, ...PUBLIC_DATA_PATH, 'payments'));
-      const parts = [pay.cash, pay.card, pay.qr].filter(v => v > 0).length;
+      const parts = [pay.cash, pay.card, pay.qr, pay.transfer].filter(v => v > 0).length;
       const res = await runTransaction(db, async (tx) => {
         const cur = await tx.get(bRef);
         const g = cur.exists() ? cur.data() : null;
@@ -1876,16 +1897,17 @@ export function useGuestActions(ctx) {
           ...(Array.isArray(d.extras) ? { extras: d.extras, chaletBreakfast: d.extras.includes('bf') ? guestsCount : 0 } : {}),
           ...(Array.isArray(d.priceLines) && d.priceLines.length ? { priceLines: d.priceLines } : {}),
           paidCash: (Number(g.paidCash) || 0) + pay.cash, paidCard: (Number(g.paidCard) || 0) + pay.card,
-          paidQR: (Number(g.paidQR) || 0) + pay.qr, amountPaid: (Number(g.amountPaid) || 0) + paidNow,
+          paidQR: (Number(g.paidQR) || 0) + pay.qr, ...(pay.transfer ? { paidTransfer: (Number(g.paidTransfer) || 0) + pay.transfer } : {}),
+          amountPaid: (Number(g.amountPaid) || 0) + paidNow,
           ...(d.comment !== undefined ? { comment: String(d.comment || '').slice(0, 500) } : {}),
           ...changeStamp(),
         });
         tx.set(pRef, {
           guestId: b.id, staffId: safeStaffId, guestName: g.fullName || '', roomId: room.id, roomNumber: room.number,
-          amount: paidNow, cash: pay.cash, card: pay.card, qr: pay.qr, transfer: 0, balance: 0, date: now,
+          amount: paidNow, cash: pay.cash, card: pay.card, qr: pay.qr, transfer: pay.transfer, balance: 0, date: now,
           type: 'income', category: 'accommodation', comment: g.fullName || '', purpose: 'booking', days,
           untilDate: d.checkOutDate, hostelId, admin: currentUser.login || 'admin',
-          method: parts > 1 ? 'split' : pay.cash ? 'cash' : pay.card ? 'card' : 'qr',
+          method: parts > 1 ? 'split' : pay.cash ? 'cash' : pay.card ? 'card' : pay.qr ? 'qr' : 'transfer',
         });
         writeLock(tx, lock, { [b.id]: nights });
         return { g };
@@ -1958,6 +1980,15 @@ export function useGuestActions(ctx) {
       });
       if (res.gone) { showNotification(t('chlBookingGone'), 'error'); return false; }
       if (res.busy) { showNotification(t('chlBusy').replace('{name}', res.busy.fullName || '—'), 'error'); return false; }
+      // Спутники брони отдельными записями (брони до 0.15.84) — переезжают вместе с ней
+      const comp = b.chaletGroupId ? guests.filter(x => x.chaletGroupId === b.chaletGroupId && x.id !== b.id && x.status === 'booking') : [];
+      if (comp.length) {
+        const cb = writeBatch(db);
+        comp.forEach(x => cb.update(doc(db, ...PUBLIC_DATA_PATH, 'guests', x.id), {
+          roomId: room.id, roomNumber: room.number, checkInDate: d.checkInDate, checkOutDate: d.checkOutDate, days, ...changeStamp(),
+        }));
+        await commitNow(cb).catch(() => {});
+      }
       const dd = (iso) => (iso ? new Date(iso).toLocaleDateString('ru-RU') : '—');
       sendTelegramMessage([
         '🔁 <b>Бронь дома перенесена</b>',

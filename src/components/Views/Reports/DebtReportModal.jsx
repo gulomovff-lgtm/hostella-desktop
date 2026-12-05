@@ -78,14 +78,14 @@ const DebtReportModal = ({
                     {/* Итоги */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                         {CARDS.map(({ label, val, sub, Icon, grad, shadow }) => (
-                            <div key={label} className={`relative overflow-hidden rounded-3xl p-4 text-white bg-gradient-to-br ${grad}`}
+                            <div key={label} className={`dash-card relative overflow-hidden rounded-3xl p-4 text-white bg-gradient-to-br ${grad}`}
                                 style={{ boxShadow: `0 12px 28px -8px ${shadow}` }}>
                                 <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
                                 <div className="relative flex items-center gap-2 mb-2.5">
                                     <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center"><Icon size={16} /></div>
                                     <span className="text-[11px] font-black uppercase tracking-wider opacity-90">{label}</span>
                                 </div>
-                                <div className="relative text-xl sm:text-2xl font-black tracking-tight tabular-nums leading-none">{val}</div>
+                                <div className="rep-val-sm relative font-black tracking-tight tabular-nums leading-none whitespace-nowrap">{val}</div>
                                 <div className="relative inline-block text-[10px] font-bold mt-2 px-2 py-0.5 rounded-full bg-white/15">{sub}</div>
                             </div>
                         ))}

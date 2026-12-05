@@ -95,7 +95,7 @@ test('поле бланка в тёмной теме не превращаетс
 });
 
 test('место — строка, а не шаг', () => {
-  assert.match(code, /const \[bedPickerOpen, setBedPickerOpen\] = useState\(!initialBedId\);/);
+  assert.match(code, /const \[bedPickerOpen, setBedPickerOpen\] = useState\(!initialBedId( && !d0\.formData\?\.bedId)?\);/);
   const hits = (code.match(/setBedPickerOpen\(false\)/g) || []).length;
   assert.ok(hits >= 2, `сворачивание стоит в ${hits} местах из двух (койка и «на полу»)`);
   assert.ok(code.indexOf('className="ci-bed ') < code.indexOf('className="ci-sheet3'),

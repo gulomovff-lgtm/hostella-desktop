@@ -1,6 +1,7 @@
 import React, { useState, useRef, useMemo, useCallback } from 'react';
 import { X, Camera, Trash2, ChevronLeft, CalendarClock, Plus, Banknote } from 'lucide-react';
 import CategoryIcon from '../../utils/categoryIcon';
+import { uniformCat } from '../../constants/brandPalette';
 import { fmtSum } from '../../utils/helpers';
 import { evalExpr, hasOperator } from '../../utils/expenseCalc';
 import { getConfig } from '../../utils/appConfig';
@@ -8,6 +9,7 @@ import TRANSLATIONS from '../../constants/translations';
 import { HOSTEL_IDS } from '../../constants/hostels';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { storage } from '../../firebase';
+import { useFormDraft, useDraftSave, DraftResetButton } from '../../hooks/useFormDraft';
 
 // Встроенные категории — тот же набор, что в разделе «Расходы» (ExpensesView.CAT_META,
 // кроме служебных «Аванс»/«Возврат» — они создаются своими потоками).
@@ -35,6 +37,8 @@ const BUILTIN_CATS = [
     { key: 'Сервисы',             icon: '💻', bg: '#ecfeff', text: '#0e7490', adminOnly: true },
     { key: 'Другое',              icon: '📦', bg: '#f8fafc', text: '#64748b' },
 ];
+// Единый стиль (владелец 05.12.2026): все плитки в фирменном зелёном
+BUILTIN_CATS.forEach((m, i) => Object.assign(m, uniformCat(m, i)));
 
 // Карта перевода ДИСПЛЕЯ встроенных категорий. Ключ — то, что хранится в БД
 // (не менять!), значение — ключ словаря для показа. Пользовательские категории
@@ -60,11 +64,7 @@ const CAT_LABEL_KEY = {
 };
 
 // Палитра для пользовательских категорий (циклично)
-const CUSTOM_PALETTE = [
-    { bg: '#ede9fe', text: '#6d28d9' }, { bg: '#e0f2fe', text: '#0369a1' },
-    { bg: '#dcfce7', text: '#15803d' }, { bg: '#ffedd5', text: '#c2410c' },
-    { bg: '#fce7f3', text: '#be185d' }, { bg: '#ccfbf1', text: '#0f766e' },
-];
+const CUSTOM_PALETTE = [uniformCat({})];
 
 // Подбор иконки по названию (копия эвристики раздела «Расходы»)
 const guessIcon = (name) => {
@@ -159,18 +159,23 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
         return `${y}-${m}-${d}T${hh}:${mm}`;
     };
 
-    const [step, setStep] = useState(initialCategory ? 2 : 1); // 1 = категория, 2 = сумма и детали
+    // Черновик: окно переживает перезагрузку программы (DraftScope в App)
+    const draft = useFormDraft();
+    const d0 = draft.initial || {};
+    const [step, setStep] = useState(d0.step || (initialCategory ? 2 : 1)); // 1 = категория, 2 = сумма и детали
     const [stepDir, setStepDir] = useState('fwd');
-    const [category, setCategory] = useState(initialCategory);
-    const [targetStaffId, setTargetStaffId] = useState('');
-    const [amount, setAmount] = useState('');
-    const [comment, setComment] = useState('');
+    const [category, setCategory] = useState(d0.category || initialCategory);
+    const [targetStaffId, setTargetStaffId] = useState(d0.targetStaffId || '');
+    const [amount, setAmount] = useState(d0.amount || '');
+    const [comment, setComment] = useState(d0.comment || '');
     const [expenseDate, setExpenseDate] = useState(() => getLocalDateTimeValue());
-    const [currency, setCurrency] = useState('uzs'); // 'uzs' | 'usd'
-    const [usdAmount, setUsdAmount] = useState('');
-    const [usdRate, setUsdRate] = useState(() => getConfig().defaultUsdRate || '');
-    const [skipCashbox, setSkipCashbox] = useState(false);
+    const [currency, setCurrency] = useState(d0.currency || 'uzs'); // 'uzs' | 'usd'
+    const [usdAmount, setUsdAmount] = useState(d0.usdAmount || '');
+    const [usdRate, setUsdRate] = useState(() => d0.usdRate || getConfig().defaultUsdRate || '');
+    const [skipCashbox, setSkipCashbox] = useState(!!d0.skipCashbox);
     const [loading, setLoading] = useState(false);
+    // Фото чека в черновик не попадает — его выбирают заново
+    useDraftSave(draft, { step, category, targetStaffId, amount, comment, currency, usdAmount, usdRate, skipCashbox }, !loading);
     const [photoFile, setPhotoFile] = useState(null);
     const [photoPreview, setPhotoPreview] = useState(null);
     const [photoUploading, setPhotoUploading] = useState(false);
@@ -265,6 +270,7 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
             return;
         }
         setLoading(true);
+        draft.drop();
         try {
             let photoUrl = null;
             if (photoFile) {
@@ -352,6 +358,7 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                         background: s === step ? '#5eead4' : 'rgba(94,234,212,0.25)' }}/>
                                 ))}
                             </div>
+                            <DraftResetButton draft={draft} label={t('draftClear')} className="text-xs font-bold rounded-lg px-2.5 py-1 border border-teal-300/30 text-teal-200 hover:text-white"/>
                             <button onClick={onClose} style={{ background: 'rgba(255,255,255,0.07)', border: 'none', borderRadius: 9, padding: 8, cursor: 'pointer', color: '#9ecdd0', display: 'flex', transition: 'background .15s' }}
                                 onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.12)'}
                                 onMouseLeave={e => e.currentTarget.style.background='rgba(255,255,255,0.07)'}>

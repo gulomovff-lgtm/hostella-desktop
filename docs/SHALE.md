@@ -141,3 +141,11 @@ cancel {code, chatId} — только своя бронь, до заезда и
 chaletId}`, персоналу просьба (тип reschedule). Администратор в окне брони: плашка «Гость просит перенос» →
 «Подставить» → «Перенести» (handleChaletMoveBooking, без оплаты, замок старого и нового дома в одной транзакции);
 гостю бот пишет «Бронь перенесена» (chaletBookingWatch, movedAt).
+
+**Кнопки под чеком и оплата переводом** (0.15.84, владелец 05.12.2026). notifyStaff.buttons — ряды inline_keyboard
+(callback_data ≤ 64 байт или https-ссылка). Действия персонала из бота (staffChatId — из получателей шале, иначе forbidden):
+`confirmPayment {code, staffChatId, staffName, amount?}` — «пусть записывает на открытую смену»: оплата ПЕРЕВОДОМ
+(method 'transfer', paidTransfer) на кассира открытой смены шале (settings/shiftLocks.hostel3 → shifts без endTime),
+бронь confirmedAt; нет смены — no_open_shift. `staffCancel {code, staffChatId, staffName, reason?}` → {ok, paid} — как
+«Отменить бронь» в программе. `bookingLink` — ссылка на программу (прямой ссылки на бронь нет).
+В окне заселения/брони шале способ «На карту» (transfer); предоплата переводом засчитывается при заселении.

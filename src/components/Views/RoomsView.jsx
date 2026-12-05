@@ -414,6 +414,9 @@ const ChaletRow = React.memo(({ room, allGuests = [], onBedClick, lang = 'ru', c
     const bookings = allGuests.filter(g => g.roomId === room.id && g.status === 'booking' && !g.chaletCompanion && !chaletHoldExpired(g))
         .sort((a, b) => String(a.checkInDate).localeCompare(String(b.checkInDate))).slice(0, 3);
     const d = (iso) => iso ? new Date(iso).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) : '—';
+    // Свободен, но бронь заезжает сегодня (или опаздывает) — не «свободен», чтобы не заселили чужого
+    const todayDay = tashkentDay(new Date().toISOString());
+    const arriving = !main && bookings.find(b => tashkentDay(b.checkInDate) <= todayDay);
     const debt = main ? Math.max(0, (Number(main.totalPrice) || 0) + (Number(main.servicesTotal) || 0) - (Number(main.amountPaid) || 0)) : 0;
     const dirty = room.cleanStatus === 'dirty';
     const [cleaning, setCleaning] = useState(false);
@@ -434,8 +437,8 @@ const ChaletRow = React.memo(({ room, allGuests = [], onBedClick, lang = 'ru', c
             <div className="flex-1 p-4 flex flex-col md:flex-row md:items-center gap-3">
                 <div className="md:w-48 shrink-0">
                     <div className="text-lg font-black text-slate-800">🏡 {room.number}</div>
-                    <span className={`text-[10.5px] font-black px-2 py-0.5 rounded-full ${main ? 'bg-teal-50 text-teal-700' : 'bg-emerald-50 text-emerald-600'}`}>
-                        {main ? t('chlBusyNow').replace('{n}', people.length) : t('chlFree')}
+                    <span className={`text-[10.5px] font-black px-2 py-0.5 rounded-full ${main ? 'bg-teal-50 text-teal-700' : arriving ? 'bg-indigo-50 text-indigo-600' : 'bg-emerald-50 text-emerald-600'}`}>
+                        {main ? t('chlBusyNow').replace('{n}', people.length) : arriving ? t('chlArrivingToday') : t('chlFree')}
                     </span>
                     {dirty && <span className="ml-1 text-[10.5px] font-black px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">🧹 {t('chlDirty')}</span>}
                 </div>
@@ -989,7 +992,7 @@ const RoomsView = ({
         <div className="flex flex-col h-full bg-[#f6f8fc] overflow-hidden">
 
             {/* ══ ШАПКА ════════════════════════════════════════════════════ */}
-            <div className="shrink-0 border-b border-slate-200/80 bg-white/80 backdrop-blur-sm overflow-hidden">
+            <div className="shrink-0 mx-4 md:ml-[14px] md:mr-[8px] rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
 
                 {/* Строка 1: фильтры (прокручиваемая полоса) */}
                 <div className="overflow-x-auto scrollbar-hide px-3 md:px-5 pt-3">
@@ -1105,7 +1108,7 @@ const RoomsView = ({
                 )}
             </div>
             {/* ══ СПИСОК КОМНАТ ══════════════════════════════════════════════ */}
-            <div className="flex-1 overflow-y-auto px-4 md:px-6 py-5 space-y-4 pb-24 scrollbar-hide">
+            <div className="flex-1 overflow-y-auto px-4 md:pl-[14px] md:pr-[8px] pt-4 py-5 space-y-4 pb-24 scrollbar-hide">
                 {chaletBf && (
                     <div className="bg-white rounded-2xl border border-amber-200 px-4 py-3 text-sm flex flex-wrap items-center gap-x-4 gap-y-1">
                         <span className="font-black text-amber-800">☕ {t('chlBfToday')}{chaletBf.total ? `: ${chaletBf.total} ${t('chlPersons')}` : ''}</span>

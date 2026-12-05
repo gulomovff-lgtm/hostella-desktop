@@ -4,7 +4,9 @@ import {
     Bell, BellOff, User, Users, RefreshCw, Copy,
     ChevronDown, ChevronUp, MessageSquare, Settings,
     ToggleLeft, ToggleRight, Sparkles, AlertTriangle,
-    Clock, TestTube2, History, BookTemplate, Zap
+    Clock, TestTube2, History, BookTemplate, Zap,
+    LogIn, LogOut, AlarmClock, CalendarPlus, UserX, Contact, UserMinus, Landmark, MapPin, CalendarCheck,
+    CheckCircle2, XCircle, Banknote, Coins, BadgeCheck, Undo2, Receipt, Play, Square, BarChart3, BedDouble, Wallet, Inbox, Upload
 } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
 
@@ -12,42 +14,48 @@ import TRANSLATIONS from '../../constants/translations';
 // label — translation key resolved via t() at render sites
 export const NOTIFICATION_TYPES = {
     // ── Гости ──────────────────────────────────────────────────────────────
-    checkin:         { label: 'tgNtCheckin',            icon: '🏨', category: 'guests',  color: '#10b981' },
-    checkout:        { label: 'tgNtCheckout',           icon: '🚪', category: 'guests',  color: '#6366f1' },
-    autoCheckout:    { label: 'tgNtAutoCheckout',       icon: '⏰', category: 'guests',  color: '#f59e0b' },
-    guestExtended:   { label: 'tgNtGuestExtended',      icon: '📅', category: 'guests',  color: '#3b82f6' },
-    deleteGuest:     { label: 'tgNtDeleteGuest',        icon: '🚫', category: 'guests',  color: '#ef4444' },
-    deleteBooking:   { label: 'tgNtDeleteBooking',      icon: '🗑️', category: 'guests',  color: '#f97316' },
-    registration:       { label: 'tgNtRegistration',       icon: '🪪', category: 'guests',  color: '#6366f1' },
-    registrationExtend: { label: 'tgNtRegistrationExtend', icon: '🔄', category: 'guests',  color: '#8b5cf6' },
-    registrationRemove: { label: 'tgNtRegistrationRemove', icon: '🔴', category: 'guests',  color: '#94a3b8' },
-    cadastreNew:        { label: 'tgNtCadastreNew',        icon: '🏠', category: 'guests', color: '#6366f1' },
-    cadastreExpiring:   { label: 'tgNtCadastreExpiring',   icon: '⚠️', category: 'guests', color: '#f59e0b' },
-    kppAlert:           { label: 'tgNtKppAlert',           icon: '📍', category: 'guests', color: '#ef4444' },
+    checkin:         { label: 'tgNtCheckin',            icon: LogIn, category: 'guests',   },
+    checkout:        { label: 'tgNtCheckout',           icon: LogOut, category: 'guests',   },
+    autoCheckout:    { label: 'tgNtAutoCheckout',       icon: AlarmClock, category: 'guests',   },
+    guestExtended:   { label: 'tgNtGuestExtended',      icon: CalendarPlus, category: 'guests',   },
+    deleteGuest:     { label: 'tgNtDeleteGuest',        icon: UserX, category: 'guests',   },
+    deleteBooking:   { label: 'tgNtDeleteBooking',      icon: Trash2, category: 'guests',   },
+    registration:       { label: 'tgNtRegistration',       icon: Contact, category: 'guests',   },
+    registrationExtend: { label: 'tgNtRegistrationExtend', icon: RefreshCw, category: 'guests',   },
+    registrationRemove: { label: 'tgNtRegistrationRemove', icon: UserMinus, category: 'guests',   },
+    cadastreNew:        { label: 'tgNtCadastreNew',        icon: Landmark, category: 'guests',  },
+    cadastreExpiring:   { label: 'tgNtCadastreExpiring',   icon: AlertTriangle, category: 'guests',  },
+    kppAlert:           { label: 'tgNtKppAlert',           icon: MapPin, category: 'guests',  },
     // ── Бронирование ───────────────────────────────────────────────────────
-    newBooking:      { label: 'tgNtNewBooking',         icon: '📋', category: 'booking', color: '#8b5cf6' },
-    bookingAccepted: { label: 'tgNtBookingAccepted',    icon: '✅', category: 'booking', color: '#10b981' },
-    bookingRejected: { label: 'tgNtBookingRejected',    icon: '❌', category: 'booking', color: '#ef4444' },
+    newBooking:      { label: 'tgNtNewBooking',         icon: CalendarCheck, category: 'booking',  },
+    bookingAccepted: { label: 'tgNtBookingAccepted',    icon: CheckCircle2, category: 'booking',  },
+    bookingRejected: { label: 'tgNtBookingRejected',    icon: XCircle, category: 'booking',  },
     // ── Финансы ────────────────────────────────────────────────────────────
-    paymentAdded:    { label: 'tgNtPaymentAdded',       icon: '💵', category: 'finance', color: '#10b981' },
-    debtAlert:       { label: 'tgNtDebtAlert',          icon: '⚠️', category: 'finance', color: '#ef4444' },
-    debtPaid:        { label: 'tgNtDebtPaid',           icon: '💰', category: 'finance', color: '#10b981' },
-    refund:          { label: 'tgNtRefund',             icon: '💸', category: 'finance', color: '#f59e0b' },
-    expenseAdded:    { label: 'tgNtExpenseAdded',       icon: '💳', category: 'finance', color: '#f59e0b' },
-    deleteRecord:    { label: 'tgNtDeleteRecord',       icon: '🗑', category: 'finance', color: '#94a3b8' },
+    paymentAdded:    { label: 'tgNtPaymentAdded',       icon: Banknote, category: 'finance',  },
+    debtAlert:       { label: 'tgNtDebtAlert',          icon: Coins, category: 'finance',  },
+    debtPaid:        { label: 'tgNtDebtPaid',           icon: BadgeCheck, category: 'finance',  },
+    refund:          { label: 'tgNtRefund',             icon: Undo2, category: 'finance',  },
+    expenseAdded:    { label: 'tgNtExpenseAdded',       icon: Receipt, category: 'finance',  },
+    deleteRecord:    { label: 'tgNtDeleteRecord',       icon: Trash2, category: 'finance',  },
     // ── Персонал ────────────────────────────────────────────────────────────
-    shiftStart:      { label: 'tgNtShiftStart',         icon: '🟢', category: 'staff',   color: '#10b981' },
-    shiftEnd:        { label: 'tgNtShiftEnd',           icon: '🔴', category: 'staff',   color: '#6366f1' },
+    shiftStart:      { label: 'tgNtShiftStart',         icon: Play, category: 'staff',    },
+    shiftEnd:        { label: 'tgNtShiftEnd',           icon: Square, category: 'staff',    },
     // ── Отчёты ──────────────────────────────────────────────────────────────
-    dailyReport:     { label: 'tgNtDailyReport',        icon: '📊', category: 'reports', color: '#3b82f6' },
+    dailyReport:     { label: 'tgNtDailyReport',        icon: BarChart3, category: 'reports',  },
 };
 
+// Значок типа: у встроенных — lucide (одним цветом, без «светофора»), у своих типов — символ, введённый владельцем
+const ico = (icon, size = 15) => !icon ? null : typeof icon === 'string'
+    ? <span className="tg-ico">{icon}</span>
+    : <span className="tg-ico">{React.createElement(icon, { size })}</span>;
+const icoText = (icon) => (typeof icon === 'string' ? icon + ' ' : '');
+
 const CATEGORIES = {
-    guests:  { label: 'tgCatGuests',  icon: '🏨' },
-    booking: { label: 'tgCatBooking', icon: '📋' },
-    finance: { label: 'tgCatFinance', icon: '💰' },
-    staff:   { label: 'tgCatStaff',   icon: '👥' },
-    reports: { label: 'tgCatReports', icon: '📊' },
+    guests:  { label: 'tgCatGuests',  icon: BedDouble },
+    booking: { label: 'tgCatBooking', icon: CalendarCheck },
+    finance: { label: 'tgCatFinance', icon: Wallet },
+    staff:   { label: 'tgCatStaff',   icon: Users },
+    reports: { label: 'tgCatReports', icon: BarChart3 },
 };
 
 // ─── Default templates ────────────────────────────────────────────────────────
@@ -267,12 +275,12 @@ const RecipientModal = ({ recipient, onSave, onClose, t = (k) => k }) => {
                                 return (
                                     <div key={catKey} className="border border-slate-100 rounded-xl overflow-hidden">
                                         <div className="bg-slate-50 px-3 py-1.5 text-xs font-black text-slate-500 uppercase tracking-wide">
-                                            {cat.icon} {t(cat.label)}
+                                            {ico(cat.icon)} {t(cat.label)}
                                         </div>
                                         <div className="divide-y divide-slate-50">
                                             {types.map(([typeKey, type]) => (
                                                 <div key={typeKey} className="flex items-center justify-between px-3 py-2">
-                                                    <span className="text-sm text-slate-700">{type.icon} {t(type.label)}</span>
+                                                    <span className="text-sm text-slate-700">{ico(type.icon)} {t(type.label)}</span>
                                                     <Toggle val={form.notifications?.[typeKey] ?? true} onChange={v => setNotif(typeKey, v)}/>
                                                 </div>
                                             ))}
@@ -326,7 +334,7 @@ const TemplateEditor = ({ typeKey, template, onSave, onClose, t = (k) => k }) =>
                 <div className="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between">
                     <div>
                         <div className="font-black text-lg text-slate-800">
-                            {type?.icon} {t('tgTemplateLabel')} {type ? t(type.label) : ''}
+                            {ico(type?.icon)} {t('tgTemplateLabel')} {type ? t(type.label) : ''}
                         </div>
                         <div className="text-xs text-slate-400 mt-0.5">{t('tgHtmlFormatting')} &lt;b&gt; &lt;i&gt; &lt;code&gt;</div>
                     </div>
@@ -444,7 +452,7 @@ const CustomTypeModal = ({ onSave, onClose, t = (k) => k }) => {
                         <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{t('category')}</label>
                         <select className={inp} value={form.category} onChange={e => set('category', e.target.value)}>
                             {Object.entries(CATEGORIES).map(([k, v]) => (
-                                <option key={k} value={k}>{v.icon} {t(v.label)}</option>
+                                <option key={k} value={k}>{icoText(v.icon)}{t(v.label)}</option>
                             ))}
                         </select>
                     </div>
@@ -539,7 +547,7 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
     };
 
     const handleAddCustomType = async (data) => {
-        await saveSettings({ customTypes: { ...(settings?.customTypes || {}), [data.id]: { label: data.label, icon: data.icon, category: data.category, color: '#6366f1' } } });
+        await saveSettings({ customTypes: { ...(settings?.customTypes || {}), [data.id]: { label: data.label, icon: data.icon, category: data.category, } } });
         setShowCustomTypeModal(false);
     };
 
@@ -603,38 +611,31 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
 
     return (
         <div className="space-y-4">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-xl font-black text-slate-800 flex items-center gap-2">
-                        <span className="text-2xl">📱</span> {t('tgTitle')}
-                    </h1>
-                    <p className="text-sm text-slate-500 mt-0.5">
-                        {t('tgHeaderStats').replace('{a}', activeCount).replace('{b}', totalNotifEnabled)}
-                    </p>
+            {/* Шапка экрана — как в настройках */}
+            <div className="pg-head">
+                <div className="flex items-center gap-3 min-w-0">
+                    <span className="pg-tile"><Send size={19}/></span>
+                    <div className="min-w-0">
+                        <h1 className="pg-title">{t('tgTitle')}</h1>
+                        <p className="pg-sub">{t('tgHeaderStats').replace('{a}', activeCount).replace('{b}', totalNotifEnabled)}</p>
+                    </div>
                 </div>
                 {saving && (
-                    <div className="flex items-center gap-2 text-sm text-slate-500 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                    <div className="flex items-center gap-2 text-sm text-slate-500 px-3 py-1.5 rounded-xl border border-slate-200">
                         <RefreshCw size={13} className="animate-spin"/>
                         {t('tgSaving')}
                     </div>
                 )}
             </div>
 
-            {/* Tabs */}
-            <div className="flex gap-1 bg-slate-100 rounded-2xl p-1">
-                {tabList.map(t => {
-                    const Icon = t.icon;
+            <div className="pg-tabs" role="tablist">
+                {tabList.map(tb => {
+                    const Icon = tb.icon;
                     return (
-                        <button key={t.id} onClick={() => setTab(t.id)}
-                            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-bold transition-all ${
-                                tab === t.id ? 'bg-white shadow-sm text-slate-800' : 'text-slate-500 hover:text-slate-700'
-                            }`}>
+                        <button key={tb.id} role="tab" aria-selected={tab === tb.id} onClick={() => setTab(tb.id)} className={tab === tb.id ? 'is-on' : ''}>
                             <Icon size={15}/>
-                            {t.label}
-                            {t.badge > 0 && (
-                                <span className="w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] font-black flex items-center justify-center">{t.badge}</span>
-                            )}
+                            {tb.label}
+                            {tb.badge > 0 && <span className="tg-badge">{tb.badge}</span>}
                         </button>
                     );
                 })}
@@ -643,8 +644,8 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
             {/* ── TAB: RECIPIENTS ── */}
             {tab === 'recipients' && (
                 <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                        <div className="text-sm text-slate-500">
+                    <div className="flex items-center justify-between flex-wrap gap-3">
+                        <div className="text-sm text-slate-500 min-w-0 flex-1">
                             {recipients.length === 0 && t('tgNoRecipientsAddFirst')}
                         </div>
                         <button onClick={() => { setEditRecipient(null); setRecipientModal(true); }}
@@ -655,7 +656,7 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
 
                     {recipients.length === 0 ? (
                         <div className={`${card} p-8 text-center`}>
-                            <div className="text-5xl mb-3">📭</div>
+                            <div className="flex justify-center mb-3"><span className="pg-tile"><Inbox size={20}/></span></div>
                             <div className="text-lg font-black text-slate-700 mb-1">{t('tgRecipientsEmpty')}</div>
                             <div className="text-sm text-slate-400 mb-5">{t('tgRecipientsEmptyDesc1')}<br/>{t('tgRecipientsEmptyDesc2')}</div>
                             <button onClick={() => { setEditRecipient(null); setRecipientModal(true); }}
@@ -672,7 +673,7 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
                                     ];
                                     await saveSettings({ recipients: defaults });
                                 }} className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-xl font-bold text-sm hover:bg-slate-200 transition-colors">
-                                    ⬆️ {t('tgImport3Preset')}
+                                    <Upload size={14}/> {t('tgImport3Preset')}
                                 </button>
                             </div>
                         </div>
@@ -735,14 +736,14 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
                                                     if (!types.length) return null;
                                                     return (
                                                         <div key={catKey}>
-                                                            <div className="text-[10px] font-black text-slate-400 uppercase mb-1.5">{cat.icon} {t(cat.label)}</div>
+                                                            <div className="text-[10px] font-black text-slate-400 uppercase mb-1.5">{ico(cat.icon)} {t(cat.label)}</div>
                                                             <div className="grid grid-cols-2 gap-1">
                                                                 {types.map(([typeKey, type]) => {
                                                                     const on = r.notifications?.[typeKey] ?? true;
                                                                     return (
                                                                         <div key={typeKey} className="flex items-center gap-2 text-xs text-slate-600">
                                                                             <span className={on ? 'text-emerald-500' : 'text-slate-300'}>●</span>
-                                                                            <span className={on ? '' : 'text-slate-400 line-through'}>{type.icon} {t(type.label)}</span>
+                                                                            <span className={on ? '' : 'text-slate-400 line-through'}>{ico(type.icon)} {t(type.label)}</span>
                                                                         </div>
                                                                     );
                                                                 })}
@@ -777,7 +778,7 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
                         return (
                             <div key={catKey} className={card}>
                                 <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2">
-                                    <span className="text-base">{cat.icon}</span>
+                                    <span className="text-base">{ico(cat.icon)}</span>
                                     <span className="font-black text-slate-700 text-sm uppercase tracking-wide">{t(cat.label)}</span>
                                 </div>
                                 <div className="divide-y divide-slate-50">
@@ -789,7 +790,7 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
 
                                         return (
                                             <div key={typeKey} className={`flex items-center gap-3 px-4 py-3 ${isDisabled ? 'opacity-50' : ''}`}>
-                                                <span className="text-xl shrink-0">{type.icon}</span>
+                                                <span className="text-xl shrink-0">{ico(type.icon)}</span>
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-sm font-bold text-slate-700">{t(type.label)}</span>
@@ -871,7 +872,7 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
                         {/* Получатели КПП-бота */}
                         {kppRecipients.length === 0 ? (
                             <div className="px-5 py-8 text-center">
-                                <div className="text-4xl mb-2">📭</div>
+                                <div className="flex justify-center mb-2"><span className="pg-tile"><Inbox size={20}/></span></div>
                                 <div className="text-sm font-bold text-slate-600 mb-1">{t('tgNoRecipients')}</div>
                                 <div className="text-xs text-slate-400 mb-4">{t('tgKppEmptyDesc')}</div>
                                 <button onClick={() => { setKppEditRecipient(null); setKppRecipientModal(true); }}
@@ -930,14 +931,14 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
                                                         if (!types.length) return null;
                                                         return (
                                                             <div key={catKey}>
-                                                                <div className="text-[10px] font-black text-slate-400 uppercase mb-1">{cat.icon} {t(cat.label)}</div>
+                                                                <div className="text-[10px] font-black text-slate-400 uppercase mb-1">{ico(cat.icon)} {t(cat.label)}</div>
                                                                 <div className="grid grid-cols-2 gap-1">
                                                                     {types.map(([typeKey, type]) => {
                                                                         const on = r.notifications?.[typeKey] ?? true;
                                                                         return (
                                                                             <div key={typeKey} className="flex items-center gap-1.5 text-xs text-slate-600">
                                                                                 <span className={on ? 'text-indigo-500' : 'text-slate-300'}>●</span>
-                                                                                <span className={on ? '' : 'text-slate-400 line-through'}>{type.icon} {t(type.label)}</span>
+                                                                                <span className={on ? '' : 'text-slate-400 line-through'}>{ico(type.icon)} {t(type.label)}</span>
                                                                             </div>
                                                                         );
                                                                     })}
@@ -969,7 +970,7 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
                                 <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase">{t('tgNotifType')}</label>
                                 <select className={inp} value={testType} onChange={e => setTestType(e.target.value)}>
                                     {Object.entries(allTypes).map(([k, v]) => (
-                                        <option key={k} value={k}>{v.icon} {t(v.label)}</option>
+                                        <option key={k} value={k}>{icoText(v.icon)}{t(v.label)}</option>
                                     ))}
                                 </select>
                             </div>

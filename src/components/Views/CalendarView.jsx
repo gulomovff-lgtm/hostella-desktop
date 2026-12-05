@@ -247,72 +247,48 @@ const GuestTooltip = ({ guest, room, mousePos, lang, clients = [] }) => {
     if (y + tooltipHeight > window.innerHeight) y = mousePos.y - tooltipHeight - offset;
     if (x < 10) x = 10;
     if (y < 10) y = 10;
+    // Без «светофора» (владелец 05.12.2026): одно матовое стекло, тёмный текст,
+    // единственный акцент — зелёный; состояние гостя — словом в пилюле, долг — весом цифры.
+    const statusText = guest.status==='booking'?t('booking'):guest.status==='checked_out'?t('calCheckedOutLabel'):isBonus?t('bonusBadge'):isExpired?t('calOverdueLabel'):debt>0?t('debt'):t('paid');
+    const pct = daysTotal > 0 ? Math.min(100, (daysStayed / daysTotal) * 100) : 0;
     return (
-        <div className="fixed z-[100] bg-slate-900 text-white rounded-2xl shadow-2xl p-5 min-w-[320px] animate-in fade-in zoom-in-95 duration-200 pointer-events-none border border-slate-700/50"
-            style={{ left:`${x}px`, top:`${y}px` }}>
-            <div className="border-b border-white/10 pb-4 mb-4">
-                <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1">
-                        <h4 className="font-black text-xl text-white mb-1 tracking-tight">{guest.fullName}</h4>
-                        <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-                            <span className="flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded"><User size={10}/> {guest.passport || t('noPassport')}</span>
-                            <span>{guest.country}</span>
-                        </div>
-                    </div>
-                    <div className={`px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm ${
-                        guest.status==='booking'?'bg-amber-500 text-white':
-                        guest.status==='checked_out'?'bg-slate-600 text-slate-200':
-                        isBonus?'bg-orange-400 text-white':
-                        isExpired?'bg-rose-500 text-white':
-                        debt>0?'bg-orange-500 text-white':'bg-emerald-500 text-white'}`}>
-                        {guest.status==='booking'?t('booking'):guest.status==='checked_out'?t('calCheckedOutLabel'):isBonus?t('bonusBadge'):isExpired?t('calOverdueLabel'):debt>0?t('debt'):t('paid')}
+        <div className="gt lg-glass lg-pop fixed z-[100] pointer-events-none" style={{ left:`${x}px`, top:`${y}px` }}>
+            <div className="gt-head">
+                <div className="min-w-0">
+                    <div className="gt-name">{guest.fullName}</div>
+                    <div className="gt-sub">
+                        <span className="gt-chip"><User size={11}/> {guest.passport || t('noPassport')}</span>
+                        {guest.country && <span>{guest.country}</span>}
                     </div>
                 </div>
+                <span className="gt-status">{statusText}</span>
             </div>
-            <div className="grid grid-cols-2 gap-3 mb-4">
-                {[[t('room'),`№${guest.roomNumber} / ${t('bed2')} ${guest.bedId}`],[t('period'),`${guest.days} ${t('daysShort')}`],
-                  [t('arrivalLabel'),new Date(guest.checkInDate).toLocaleDateString()],[t('checkoutDate'),checkOut.toLocaleDateString()]
+            <div className="gt-grid">
+                {[[t('room'),`№${guest.roomNumber} · ${t('bed2')} ${guest.bedId}`],[t('period'),`${guest.days} ${t('daysShort')}`],
+                  [t('arrivalLabel'),new Date(guest.checkInDate).toLocaleDateString('ru-RU')],[t('checkoutDate'),checkOut.toLocaleDateString('ru-RU')]
                 ].map(([l,v])=>(
-                    <div key={l} className="bg-slate-800/50 rounded-xl p-3 border border-white/5">
-                        <div className="text-[10px] text-slate-400 uppercase font-bold mb-1">{l}</div>
-                        <div className="text-sm font-bold text-white">{v}</div>
-                    </div>
+                    <div key={l} className="gt-cell"><div className="gt-label">{l}</div><div className="gt-val">{v}</div></div>
                 ))}
             </div>
             {guest.status !== 'booking' && (
-                <div className="bg-slate-800/50 rounded-xl p-4 mb-4 border border-white/5">
-                    <div className="flex justify-between items-center mb-2"><span className="text-xs font-bold text-slate-400 uppercase">{t('totalDue')}</span><span className="font-bold text-lg">{guest.totalPrice?.toLocaleString()}</span></div>
-                    <div className="flex justify-between items-center mb-2 pb-2 border-b border-white/10"><span className="text-xs font-bold text-slate-400 uppercase">{t('paid')}</span><span className="font-bold text-emerald-400 text-lg">{totalPaid.toLocaleString()}</span></div>
+                <div className="gt-money">
+                    <div className="gt-line"><span className="gt-label">{t('totalDue')}</span><span className="gt-num">{(guest.totalPrice||0).toLocaleString('ru-RU')}</span></div>
+                    <div className="gt-line"><span className="gt-label">{t('paid')}</span><span className="gt-num">{totalPaid.toLocaleString('ru-RU')}</span></div>
                     {debt > 0
-                        ? <div className="flex justify-between items-center pt-1"><span className="text-xs font-bold text-rose-400 uppercase">{t('debtRemaining')}</span><span className="font-black text-rose-400 text-xl">-{debt.toLocaleString()}</span></div>
-                        : <div className="text-center text-xs font-bold text-emerald-500 uppercase pt-1">{t('allPaid')}</div>}
+                        ? <div className="gt-line gt-total"><span>{t('debtRemaining')}</span><span className="gt-num">{debt.toLocaleString('ru-RU')}</span></div>
+                        : <div className="gt-line gt-total gt-ok"><span>{t('allPaid')}</span></div>}
                 </div>
             )}
             {guest.status === 'active' && !isExpired && (
-                <div className="bg-slate-800/30 rounded-xl p-3 border border-white/5">
-                    <div className="flex justify-between text-[10px] font-bold text-slate-400 uppercase mb-2"><span>{t('progress')}</span><span>{daysStayed}/{daysTotal} {t('daysShort')}</span></div>
-                    <div className="w-full h-3 bg-slate-700 rounded-full overflow-hidden">
-                        <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500"
-                            style={{ width:`${Math.min(100,(daysStayed/daysTotal)*100)}%` }}/>
-                    </div>
-                    <div className="flex justify-between items-center mt-2">
-                        <div className="text-xs font-bold text-slate-300">{t('daysLeft')}: <span className="text-white">{daysLeft} {t('daysShort')}</span></div>
-                        {debt > 0 && <div className="text-[9px] font-bold text-rose-400 bg-rose-400/10 px-1.5 py-0.5 rounded-md uppercase">{t('hasDebt')}</div>}
-                    </div>
+                <div className="gt-prog">
+                    <div className="gt-line"><span className="gt-label">{t('daysLeft')}: <b>{daysLeft} {t('daysShort')}</b></span><span className="gt-label">{daysStayed}/{daysTotal} {t('daysShort')}</span></div>
+                    <div className="gt-track"><div className="gt-fill" style={{ transform:`scaleX(${pct/100})` }}/></div>
                 </div>
             )}
             {bonusDays > 0 && (
-                <div className="mt-3 bg-orange-500/20 rounded-xl p-3 border border-orange-400/30 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <span className="text-lg">🎁</span>
-                        <div>
-                            <span className="text-xs font-bold text-orange-300 uppercase">{t('bonusDaysLabel')}</span>
-                            <div className="text-[10px] text-orange-400/80">
-                                {(guest.bonusDaysAdded || 0) > 0 ? t('bonusAwarded') : t('bonusAvailable')}
-                            </div>
-                        </div>
-                    </div>
-                    <span className="text-xl font-black text-orange-400">{bonusDays}</span>
+                <div className="gt-line gt-bonus">
+                    <span><span className="gt-label">{t('bonusDaysLabel')}</span> · {(guest.bonusDaysAdded || 0) > 0 ? t('bonusAwarded') : t('bonusAvailable')}</span>
+                    <span className="gt-num">{bonusDays}</span>
                 </div>
             )}
         </div>
