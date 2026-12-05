@@ -521,7 +521,7 @@ const DebtsView = ({ guests, users, lang = 'ru', onPayDebt, currentUser, onAdmin
                         </div>
                         {/* Buttons */}
                         <div className="flex gap-3 px-5 py-4 border-t border-slate-100">
-                            <Button onClick={() => setIsPayModalOpen(false)} variant="secondary" className="btn-cancel flex-1">{t('cancel')}</Button>
+                            <Button onClick={() => setIsPayModalOpen(false)} variant="secondary" className="flex-1">{t('cancel')}</Button>
                             <Button onClick={submitPayment} variant="success" className="flex-1">{t('save')}</Button>
                         </div>
                     </div>
@@ -534,7 +534,7 @@ const DebtsView = ({ guests, users, lang = 'ru', onPayDebt, currentUser, onAdmin
                         <h3 className="font-bold text-lg mb-4">{t('adminAdjust')}</h3>
                         <input className={inputClass} type="number" value={adminAdjustAmount} onChange={e => setAdminAdjustAmount(e.target.value)} placeholder={t('amountPlusMinus')} />
                         <div className="flex gap-3 mt-4">
-                            <Button onClick={() => setIsAdminAdjustModalOpen(false)} variant="secondary" className="btn-cancel flex-1">{t('cancel')}</Button>
+                            <Button onClick={() => setIsAdminAdjustModalOpen(false)} variant="secondary" className="flex-1">{t('cancel')}</Button>
                             <Button onClick={submitAdminAdjust} variant="success" className="flex-1">{t('save')}</Button>
                         </div>
                     </div>
@@ -571,7 +571,7 @@ const DebtsView = ({ guests, users, lang = 'ru', onPayDebt, currentUser, onAdmin
                             </div>
                         </div>
                         <div className="flex gap-3 px-5 py-4 border-t border-slate-100">
-                            <Button onClick={() => setRentalPay(null)} variant="secondary" className="btn-cancel flex-1">{t('cancel')}</Button>
+                            <Button onClick={() => setRentalPay(null)} variant="secondary" className="flex-1">{t('cancel')}</Button>
                             <Button onClick={submitRentalPay} variant="success" className="flex-1" disabled={rpTotal <= 0}>{t('save')}</Button>
                         </div>
                     </div>

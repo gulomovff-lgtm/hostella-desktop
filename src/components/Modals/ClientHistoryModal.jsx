@@ -101,7 +101,7 @@ const TopUpModal = ({ client, currentUser, onClose, onTopUp, onDeduct, mode = 'a
 
                     {/* Buttons */}
                     <div className="flex gap-3 pt-1">
-                        <button onClick={onClose} className="btn-cancel flex-1 py-3 rounded-xl border border-slate-200 text-slate-500 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
+                        <button onClick={onClose} className="flex-1 py-3 rounded-xl border border-slate-200 text-slate-500 font-bold text-sm hover:bg-slate-50">{t('cancel')}</button>
                         <button
                             onClick={handleSubmit}
                             disabled={!amt || amt <= 0 || (deduct && bal <= 0)}

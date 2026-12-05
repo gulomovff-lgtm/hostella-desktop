@@ -540,7 +540,7 @@ const ManualStayView = ({ guests = [], groups = [], onNeedHistory, rooms = [], c
                         <p className="text-sm text-slate-500 mb-5">{t('msCompleteContractDesc')}</p>
                         <div className="flex gap-3">
                             <button onClick={() => setConfirmComplete(null)}
-                                className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
                                 {t('cancel')}
                             </button>
                             <button onClick={() => { markGroupCompleted(confirmComplete.id); setConfirmComplete(null); }}
@@ -604,7 +604,7 @@ const ManualStayView = ({ guests = [], groups = [], onNeedHistory, rooms = [], c
                             )}
                             <div className="flex gap-3">
                                 <button onClick={() => setTransferModal(null)}
-                                    className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                                    className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
                                     {t('cancel')}
                                 </button>
                                 <button disabled={!canSubmit}
@@ -692,7 +692,7 @@ const ManualStayView = ({ guests = [], groups = [], onNeedHistory, rooms = [], c
                             {t('msCreateGroup')}
                         </button>
                         <button onClick={() => { setCreating(false); setNewGroupName(''); }}
-                            className="btn-cancel px-3 py-2 rounded-xl text-sm font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">
+                            className="px-3 py-2 rounded-xl text-sm font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">
                             {t('cancel')}
                         </button>
                     </div>

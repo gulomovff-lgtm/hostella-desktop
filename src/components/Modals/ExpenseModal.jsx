@@ -557,7 +557,7 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
 
                         {/* Footer */}
                         <div style={{ padding: '12px 20px 16px', borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.07)' : '#f1f5f9'}`, display: 'flex', gap: 8, flexShrink: 0, background: cardBg }}>
-                            <button className="btn-cancel" type="button" onClick={onClose}
+                            <button type="button" onClick={onClose}
                                 style={{ flex: 1, padding: '12px', background: fieldBg, border: `1px solid ${fieldBrd}`, borderRadius: 13, color: txtMuted, fontWeight: 600, fontSize: 13, cursor: 'pointer', outline: 'none', transition: 'background .15s' }}
                                 onMouseEnter={e => e.currentTarget.style.background= isDark ? '#2d4e52' : '#f1f5f9'}
                                 onMouseLeave={e => e.currentTarget.style.background= fieldBg}>

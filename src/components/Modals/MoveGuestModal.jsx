@@ -185,7 +185,7 @@ const MoveGuestModal = ({ guest, allRooms, guests, onClose, onMove, notify, lang
                 </div>
 
                 <div className="p-6 bg-slate-50 border-t border-slate-200 flex gap-3">
-                    <button onClick={onClose} className="btn-cancel flex-1 py-3 border border-slate-300 rounded-xl text-slate-600 font-bold hover:bg-white text-sm transition-colors">
+                    <button onClick={onClose} className="flex-1 py-3 border border-slate-300 rounded-xl text-slate-600 font-bold hover:bg-white text-sm transition-colors">
                         {t('cancel')}
                     </button>
                     <button 

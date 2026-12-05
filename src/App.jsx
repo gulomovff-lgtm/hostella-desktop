@@ -1839,6 +1839,12 @@ const filterByHostel = (items) => {
   const chaletMode = isChaletHostel(selectedHostelFilter && selectedHostelFilter !== 'all' ? selectedHostelFilter : currentUser?.hostelId);
   const hiddenNavItems = useMemo(() => (chaletMode ? CHALET_HIDDEN_NAV : ['chaletguests']), [chaletMode]);
   useEffect(() => { if (hiddenNavItems.includes(activeTab)) setActiveTab('rooms'); }, [hiddenNavItems, activeTab]);
+  // «Заселить» в шале — выбор дома, а не «Один гость / Группа / Аренда» (владелец 05.12.2026)
+  const chaletHouses = useMemo(() => !chaletMode ? null : filteredRooms
+      .filter(r => isChaletHostel(r.hostelId))
+      .sort((a, b) => String(a.number).localeCompare(String(b.number), 'ru', { numeric: true }))
+      .map(room => ({ room, people: filteredGuests.filter(g => g.roomId === room.id && g.status === 'active').length })),
+    [chaletMode, filteredRooms, filteredGuests]);
 
   const [navPrefs, saveNavPrefs] = useNavPrefs(currentUser?.id, currentUser?.role);
   const navPos = navPrefs?.position ?? 'left';
@@ -2528,6 +2534,8 @@ return (
             onLogout={handleLogout}
             canPerformActions={canPerformActions}
             onOpenCheckIn={() => setCheckInModal({ open: true, room: null, bedId: null, date: null, bookingId: null })}
+            chaletHouses={chaletHouses}
+            onChaletCheckIn={(room) => handleBedClick(room, '1', null, false)}
             onOpenGroupCheckIn={() => setGroupCheckInModal(true)}
             onOpenRoomRental={() => setRoomRentalModal(true)}
             onOpenShiftClosing={() => setShiftModal(true)}
@@ -2568,6 +2576,8 @@ return (
                 canPerformActions={canPerformActions}
                 onOpenExpense={() => setExpenseModal(true)}
                 onOpenCheckIn={() => setCheckInModal({ open: true, room: null, bedId: null, date: null, bookingId: null })}
+                chaletHouses={chaletHouses}
+                onChaletCheckIn={(room) => handleBedClick(room, '1', null, false)}
                 onOpenShift={() => { if (currentUser?.role !== 'admin' && currentUser?.role !== 'super') setShiftModal(true); }}
                 onOpenGroupCheckIn={() => setGroupCheckInModal(true)}
                 onOpenRoomRental={() => setRoomRentalModal(true)}
@@ -3579,12 +3589,12 @@ return (
             {undoStack.length > 0 && (
                 <button
                     onClick={() => setUndoHistoryOpen(true)}
-                    className="fixed bottom-20 right-4 md:bottom-6 z-40 flex items-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-full shadow-lg active:scale-95 font-black text-sm transition-all duration-150"
+                    className="undo-fab fixed bottom-20 right-4 md:bottom-6 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full active:scale-95 font-black text-sm transition-all duration-150"
                     style={{ WebkitAppRegion: 'no-drag', ...(navPos === 'bottom' ? { bottom: 72 } : {}) }}
                 >
                     <span className="text-base">↩</span>
                     Отменить
-                    <span className="bg-white/25 text-white text-xs font-black w-5 h-5 rounded-full flex items-center justify-center">
+                    <span className="undo-n text-xs font-black w-5 h-5 rounded-full flex items-center justify-center">
                         {undoStack.length}
                     </span>
                 </button>

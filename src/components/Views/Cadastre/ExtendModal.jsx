@@ -73,7 +73,7 @@ const ExtendModal = ({ reg, maxEnd = '', onClose, onSubmit, lang = 'ru' }) => {
           <p className="text-xs text-slate-500 leading-snug">{t('cdmExtendAutoHint')}</p>
         </div>
         <div className="flex gap-2 pt-1">
-          <button onClick={onClose} className="btn-cancel flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">{t('cancel')}</button>
+          <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">{t('cancel')}</button>
           <button onClick={submit} disabled={overLimit} className="flex-1 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-bold hover:bg-teal-700 disabled:opacity-50">{t('cdmExtend')}</button>
         </div>
       </div>

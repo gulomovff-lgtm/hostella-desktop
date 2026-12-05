@@ -2078,7 +2078,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                             autoFocus
                         />
                         <button onClick={() => { clearTimeout(scanTimerRef.current); setScanMode(false); }}
-                            className="btn-cancel text-xs text-slate-400 hover:text-slate-600 border border-slate-200 px-5 py-2 rounded-lg transition-colors">
+                            className="text-xs text-slate-400 hover:text-slate-600 border border-slate-200 px-5 py-2 rounded-lg transition-colors">
                             {t('cancel')}
                         </button>
                     </div>

@@ -798,7 +798,7 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
                         </button>
                         <button
                             onClick={closeCTT}
-                            className="btn-cancel px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm"
+                            className="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm"
                         >
                             {t('cancel')}
                         </button>

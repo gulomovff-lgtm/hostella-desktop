@@ -969,7 +969,7 @@ const ShiftsView = ({ shifts, users, allUsers, currentUser, onStartShift, onEndS
                                 )}
 
                                 <div className="flex gap-2 pt-1">
-                                    <button onClick={()=>setIsAddModalOpen(false)} className="btn-cancel sh-btn sh-btn-ghost sh-btn-lg flex-1 justify-center">{t('cancel')}</button>
+                                    <button onClick={()=>setIsAddModalOpen(false)} className="sh-btn sh-btn-ghost sh-btn-lg flex-1 justify-center">{t('cancel')}</button>
                                     <button onClick={handleSaveShift} className="sh-btn sh-btn-primary sh-btn-lg flex-[2] justify-center">
                                         {editingShift ? <><Check size={16}/> {t('saveChanges')}</> : <><Plus size={16}/> {t('addShift')}</>}
                                     </button>

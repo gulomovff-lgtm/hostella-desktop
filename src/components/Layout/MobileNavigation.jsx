@@ -101,7 +101,7 @@ const MobileNavigation = ({
     appTheme, setAppTheme,
     selectedHostelFilter, hostels, availableHostels, setSelectedHostelFilter,
     onLogout,
-    canPerformActions, onOpenCheckIn, onOpenGroupCheckIn, onOpenRoomRental,
+    canPerformActions, onOpenCheckIn, onOpenGroupCheckIn, onOpenRoomRental, chaletHouses, onChaletCheckIn,
     onOpenShiftClosing, onOpenExpense, onOpenGroupReceipt, anyModalOpen,
     registrationsAlertCount = 0,
 }) => {
@@ -188,11 +188,13 @@ const MobileNavigation = ({
                     <div className="mm-sec">
                         <div className="mm-sec-title">{t('navCheckinSection')}</div>
                         <div className="mm-grid">
-                            {[
+                            {(chaletHouses?.length
+                                ? chaletHouses.map(({ room }) => ({ label: room.number, icon: Trees, action: () => { setDrawerOpen(false); onChaletCheckIn?.(room); } }))
+                                : [
                                 { label: t('checkinOneGuest'), icon: UserPlus, action: () => { setDrawerOpen(false); onOpenCheckIn?.(); } },
                                 { id: 'act:group', label: t('checkinGroup'), icon: Users2, action: () => { setDrawerOpen(false); onOpenGroupCheckIn?.(); } },
                                 { id: 'act:rental', label: t('checkinRental'), icon: Building2, action: () => { setDrawerOpen(false); onOpenRoomRental?.(); } },
-                            ].filter(x => !hiddenItems.includes(x.id)).map(({ label, icon: Icon, action }) => (
+                            ]).filter(x => !hiddenItems.includes(x.id)).map(({ label, icon: Icon, action }) => (
                                 <button key={label} onClick={action} className="mm-tile">
                                     <span className="mm-ico"><Icon size={19} /></span>
                                     <span className="mm-label">{label}</span>
@@ -274,11 +276,13 @@ const MobileNavigation = ({
                     style={{ bottom: `calc(${barLift} + ${showHostelBar ? 122 : 80}px)`, left: '50%', transform: 'translateX(-50%)' }}>
                     {checkinOpen && (
                         <div className="absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 flex gap-2 animate-in zoom-in-90 fade-in duration-150">
-                            {[
+                            {(chaletHouses?.length
+                                ? chaletHouses.map(({ room }) => ({ label: room.number, icon: Trees, action: () => { setCheckinOpen(false); onChaletCheckIn?.(room); } }))
+                                : [
                                 { label: t('navOne'), icon: UserPlus, action: () => { setCheckinOpen(false); onOpenCheckIn?.(); } },
                                 { id: 'act:group', label: t('checkinGroup'), icon: Users2, action: () => { setCheckinOpen(false); onOpenGroupCheckIn?.(); } },
                                 { id: 'act:rental', label: t('checkinRental'), icon: Building2, action: () => { setCheckinOpen(false); onOpenRoomRental?.(); } },
-                            ].filter(x => !hiddenItems.includes(x.id)).map(({ label, icon: Icon, action }) => (
+                            ]).filter(x => !hiddenItems.includes(x.id)).map(({ label, icon: Icon, action }) => (
                                 <button key={label} onClick={action} className="lg-glass lg-pop mm-fab-opt">
                                     <span className="mm-ico"><Icon size={18} /></span>
                                     <span className="mm-label">{label}</span>

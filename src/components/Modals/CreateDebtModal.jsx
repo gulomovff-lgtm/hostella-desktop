@@ -55,7 +55,7 @@ const CreateDebtModal = ({ clients, onClose, onCreate, lang }) => {
                         <input type="text" inputMode="numeric" className={inputClass} value={fmtSum(amount)} onChange={e => setAmount(parseSum(e.target.value))} placeholder="0" />
                     </div>
                     <Button onClick={handleSubmit} disabled={!selectedClient || !amount} className="w-full">{t('save')}</Button>
-                    <Button variant="secondary" onClick={onClose} className="btn-cancel w-full">{t('cancel')}</Button>
+                    <Button variant="secondary" onClick={onClose} className="w-full">{t('cancel')}</Button>
                 </div>
             </div>
         </div>

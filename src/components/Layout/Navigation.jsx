@@ -88,7 +88,7 @@ const Navigation = ({
     hiddenItems = [],
     currentUser, activeTab, setActiveTab, pendingTasksCount, pendingBookingsCount, lang,
     canPerformActions, onOpenExpense, onOpenCheckIn, onOpenShift,
-    onOpenGroupCheckIn, onOpenRoomRental, onOpenGroupReceipt,
+    onOpenGroupCheckIn, onOpenRoomRental, onOpenGroupReceipt, chaletHouses, onChaletCheckIn,
     onLogout, setLang, onOpenChangePassword,
     registrationsAlertCount = 0,
     appTheme = 'green', setAppTheme,
@@ -395,7 +395,17 @@ const Navigation = ({
                             ...(checkinPos.bottom !== undefined ? { bottom: checkinPos.bottom } : { top: checkinPos.top }),
                             zIndex: 180,
                         }}>
-                            {[
+                            {chaletHouses?.length ? <>
+                                {/* Шале: сначала выбирают дом — дальше то же окно, что «Заселить или бронь» на карточке */}
+                                <div className="nav-pop-title">{t('chlNoHouse')}</div>
+                                {chaletHouses.map(({ room, people }) => (
+                                    <button key={room.id} onClick={() => { setCheckinOpen(false); onChaletCheckIn(room); }} className="nav-pop-item">
+                                        <span className="nav-pop-ico"><Trees size={15}/></span>
+                                        <span className="min-w-0 flex-1 truncate">{room.number}</span>
+                                        <span className={`nav-pop-sub ${people ? 'is-busy' : ''}`}>{people ? t('chlBusyNow').replace('{n}', people) : t('chlFree')}</span>
+                                    </button>
+                                ))}
+                            </> : [
                                 { label: t('checkinOneGuest'), Icon: UserPlus, action: () => { setCheckinOpen(false); onOpenCheckIn(); } },
                                 { id: 'act:group', label: t('checkinGroup'), Icon: Users2, action: () => { setCheckinOpen(false); onOpenGroupCheckIn(); } },
                                 { id: 'act:rental', label: t('checkinRental'), Icon: Building2, action: () => { setCheckinOpen(false); onOpenRoomRental(); } },

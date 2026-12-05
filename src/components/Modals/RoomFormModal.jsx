@@ -54,7 +54,7 @@ const RoomFormModal = ({ title, initialData = {}, onClose, onSubmit, lang }) => 
                         </p>
                     </div>
                     <Button onClick={() => onSubmit(form)} className="w-full mt-4">{t('save')}</Button>
-                    <Button variant="secondary" onClick={onClose} className="btn-cancel w-full">{t('cancel')}</Button>
+                    <Button variant="secondary" onClick={onClose} className="w-full">{t('cancel')}</Button>
                 </div>
             </div>
         </div>
