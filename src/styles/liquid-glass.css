@@ -734,5 +734,5 @@ html[data-theme="dark"] .mm-btn.is-shift { color: #f2aaa3 !important; background
    кнопку не надо… скомпануй всё в один ряд», «не нужно писать названия, можно просто значки»).
    Подпись — во всплывающей подсказке (title). Цвета те же: заливка / жёлтое / красное стекло. */
 .nav-acts.is-wide { gap: 6px; padding: 8px 10px; }
-.nav-acts.is-wide .nav-act { flex: 1 1 0; height: 36px; padding: 0; border-radius: 11px; }
+.nav-acts.is-wide .nav-act { flex: 1 1 0; height: 44px; /* выше — владелец 05.12.2026 */ padding: 0; border-radius: 11px; }
 .nav-acts.is-wide .nav-act-ico { width: auto; height: auto; background: none !important; box-shadow: none !important; border-radius: 0; }

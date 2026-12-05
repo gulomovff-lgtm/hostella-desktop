@@ -321,7 +321,8 @@ const Navigation = ({
         ? { height: 56, width: '100%', background: 'var(--nav-bg)', padding: 0,
             borderBottom: position === 'top'    ? '1px solid rgba(255,255,255,0.07)' : undefined,
             borderTop:    position === 'bottom' ? '1px solid rgba(255,255,255,0.07)' : undefined }
-        : { width: isWide ? 248 : 72, transition: 'width .32s cubic-bezier(.16,1,.3,1)', background: 'var(--nav-bg)',
+        : { width: isWide ? 224 : 72, // широкое — 224 (владелец 05.12.2026: «чуть уже»)
+            transition: 'width .32s cubic-bezier(.16,1,.3,1)', background: 'var(--nav-bg)',
             borderRight: position === 'left'  ? '1px solid rgba(255,255,255,0.07)' : undefined,
             borderLeft:  position === 'right' ? '1px solid rgba(255,255,255,0.07)' : undefined };
 
