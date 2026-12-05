@@ -611,7 +611,7 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
 
     return (
         <div className="space-y-4">
-            {/* Шапка экрана — как в настройках */}
+            {/* Шапка, вкладки и «Добавить получателя» — одной строкой (владелец 06.12.2026) */}
             <div className="pg-head">
                 <div className="flex items-center gap-3 min-w-0">
                     <span className="pg-tile"><Send size={19}/></span>
@@ -620,40 +620,37 @@ const TelegramSettingsView = ({ settings, onSaveSettings, onTestMessage, current
                         <p className="pg-sub">{t('tgHeaderStats').replace('{a}', activeCount).replace('{b}', totalNotifEnabled)}</p>
                     </div>
                 </div>
-                {saving && (
-                    <div className="flex items-center gap-2 text-sm text-slate-500 px-3 py-1.5 rounded-xl border border-slate-200">
-                        <RefreshCw size={13} className="animate-spin"/>
-                        {t('tgSaving')}
-                    </div>
-                )}
-            </div>
-
-            <div className="pg-tabs" role="tablist">
-                {tabList.map(tb => {
-                    const Icon = tb.icon;
-                    return (
-                        <button key={tb.id} role="tab" aria-selected={tab === tb.id} onClick={() => setTab(tb.id)} className={tab === tb.id ? 'is-on' : ''}>
-                            <Icon size={15}/>
-                            {tb.label}
-                            {tb.badge > 0 && <span className="tg-badge">{tb.badge}</span>}
+                <div className="pg-tabs" role="tablist">
+                    {tabList.map(tb => {
+                        const Icon = tb.icon;
+                        return (
+                            <button key={tb.id} role="tab" aria-selected={tab === tb.id} onClick={() => setTab(tb.id)} className={tab === tb.id ? 'is-on' : ''}>
+                                <Icon size={15}/>
+                                {tb.label}
+                                {tb.badge > 0 && <span className="tg-badge">{tb.badge}</span>}
+                            </button>
+                        );
+                    })}
+                </div>
+                <div className="flex items-center gap-2 ml-auto">
+                    {saving && (
+                        <div className="flex items-center gap-2 text-sm text-slate-500 px-3 py-1.5 rounded-xl border border-slate-200">
+                            <RefreshCw size={13} className="animate-spin"/>
+                            {t('tgSaving')}
+                        </div>
+                    )}
+                    {tab === 'recipients' && (
+                        <button onClick={() => { setEditRecipient(null); setRecipientModal(true); }}
+                            className="pg-primary">
+                            <Plus size={16}/> {t('tgAddRecipient')}
                         </button>
-                    );
-                })}
+                    )}
+                </div>
             </div>
 
             {/* ── TAB: RECIPIENTS ── */}
             {tab === 'recipients' && (
                 <div className="space-y-3">
-                    <div className="flex items-center justify-between flex-wrap gap-3">
-                        <div className="text-sm text-slate-500 min-w-0 flex-1">
-                            {recipients.length === 0 && t('tgNoRecipientsAddFirst')}
-                        </div>
-                        <button onClick={() => { setEditRecipient(null); setRecipientModal(true); }}
-                            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-colors shadow-sm">
-                            <Plus size={16}/> {t('tgAddRecipient')}
-                        </button>
-                    </div>
-
                     {recipients.length === 0 ? (
                         <div className={`${card} p-8 text-center`}>
                             <div className="flex justify-center mb-3"><span className="pg-tile"><Inbox size={20}/></span></div>

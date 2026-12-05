@@ -42,10 +42,10 @@ const fmtShort = (n) => {
 const COLORS = {
     income:  '#10b981',
     expense: '#ef4444',
-    profit:  '#3b82f6',
+    profit:  '#2f7a80',
     cash:    '#10b981',
-    card:    '#3b82f6',
-    qr:      '#8b5cf6',
+    card:    '#2f7a80',
+    qr:      '#e88c40',
 };
 
 const toDateStr = (d) => {
@@ -63,9 +63,9 @@ const isDarkMode = () => document.documentElement.dataset.theme === 'dark';
 const getDkTooltipStyle = () => {
     const dk = isDarkMode();
     return {
-        contentStyle: { background: dk ? '#1e293b' : '#fff', border: `1px solid ${dk ? '#334155' : '#e2e8f0'}`, borderRadius: 12, fontSize: 12 },
-        labelStyle:   { color: dk ? '#94a3b8' : '#475569', fontWeight: 700 },
-        itemStyle:    { color: dk ? '#e2e8f0' : '#1e293b' },
+        contentStyle: { background: dk ? '#22323a' : '#fff', border: `1px solid ${dk ? '#34484f' : '#dfe7e6'}`, borderRadius: 12, fontSize: 12 },
+        labelStyle:   { color: dk ? '#93a6a9' : '#4f6266', fontWeight: 700 },
+        itemStyle:    { color: dk ? '#dfe7e6' : '#22323a' },
     };
 };
 
@@ -74,14 +74,14 @@ const CustomTooltip = ({ active, payload, label }) => {
     const dk = isDarkMode();
     if (!active || !payload?.length) return null;
     return (
-        <div style={{ background: dk ? '#1e293b' : '#fff', border: `1px solid ${dk ? '#334155' : '#e2e8f0'}` }}
+        <div style={{ background: dk ? '#22323a' : '#fff', border: `1px solid ${dk ? '#34484f' : '#dfe7e6'}` }}
             className="rounded-xl shadow-lg p-3 text-xs">
-            <div className="font-black mb-2" style={{ color: dk ? '#94a3b8' : '#475569' }}>{label}</div>
+            <div className="font-black mb-2" style={{ color: dk ? '#93a6a9' : '#4f6266' }}>{label}</div>
             {payload.map((p, i) => (
                 <div key={i} className="flex items-center gap-2 py-0.5">
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: p.color }} />
-                    <span style={{ color: dk ? '#64748b' : '#94a3b8' }}>{p.name}:</span>
-                    <span className="font-bold" style={{ color: dk ? '#f1f5f9' : '#1e293b' }}>{fmtShort(p.value)}</span>
+                    <span style={{ color: dk ? '#6e8286' : '#93a6a9' }}>{p.name}:</span>
+                    <span className="font-bold" style={{ color: dk ? '#eef3f2' : '#22323a' }}>{fmtShort(p.value)}</span>
                 </div>
             ))}
         </div>
@@ -92,15 +92,15 @@ const CustomTooltip = ({ active, payload, label }) => {
 const KpiCard = ({ icon: Icon, label, value, sub, color, trend }) => {
     const dk = isDarkMode();
     return (
-        <div style={{ background: dk ? '#1e293b' : '#fff', border: `1px solid ${dk ? '#334155' : '#f1f5f9'}` }}
+        <div style={{ background: dk ? '#22323a' : '#fff', border: `1px solid ${dk ? '#34484f' : '#eef3f2'}` }}
             className="rounded-2xl shadow-sm p-5 flex items-start gap-4">
             <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
                 style={{ background: color + '22' }}>
                 <Icon size={22} style={{ color }} />
             </div>
             <div className="min-w-0">
-                <div className="text-xs font-bold uppercase tracking-wide mb-1" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{label}</div>
-                <div className="text-2xl font-black leading-tight truncate" style={{ color: dk ? '#f1f5f9' : '#1e293b' }}>{fmtShort(value)}</div>
+                <div className="text-xs font-bold uppercase tracking-wide mb-1" style={{ color: dk ? '#6e8286' : '#93a6a9' }}>{label}</div>
+                <div className="text-2xl font-black leading-tight truncate" style={{ color: dk ? '#eef3f2' : '#22323a' }}>{fmtShort(value)}</div>
                 {sub != null && (
                     <div className={`flex items-center gap-1 mt-1 text-xs font-semibold ${trend >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
                         {trend >= 0 ? <ArrowUpRight size={13}/> : <ArrowDownRight size={13}/>}
@@ -114,7 +114,7 @@ const KpiCard = ({ icon: Icon, label, value, sub, color, trend }) => {
 
 // ─── Пустое состояние ─────────────────────────────────────────────────────────
 const Empty = ({ label }) => (
-    <div className="flex flex-col items-center justify-center h-48 gap-3" style={{ color: isDarkMode() ? '#475569' : '#cbd5e1' }}>
+    <div className="flex flex-col items-center justify-center h-48 gap-3" style={{ color: isDarkMode() ? '#4f6266' : '#c8d4d3' }}>
         <BarChart3 size={40} />
         <span className="text-sm font-semibold">{label}</span>
     </div>
@@ -124,11 +124,11 @@ const Empty = ({ label }) => (
 const ChartCard = ({ title, icon: Icon, children }) => {
     const dk = isDarkMode();
     return (
-        <div style={{ background: dk ? '#1e293b' : '#fff', border: `1px solid ${dk ? '#334155' : '#f1f5f9'}` }}
+        <div style={{ background: dk ? '#22323a' : '#fff', border: `1px solid ${dk ? '#34484f' : '#eef3f2'}` }}
             className="rounded-2xl shadow-sm p-5">
             <div className="flex items-center gap-2 mb-4">
-                <Icon size={16} style={{ color: dk ? '#64748b' : '#94a3b8' }} />
-                <span className="text-sm font-black uppercase tracking-wide" style={{ color: dk ? '#e2e8f0' : '#334155' }}>{title}</span>
+                <Icon size={16} style={{ color: dk ? '#6e8286' : '#93a6a9' }} />
+                <span className="text-sm font-black uppercase tracking-wide" style={{ color: dk ? '#dfe7e6' : '#34484f' }}>{title}</span>
             </div>
             {children}
         </div>
@@ -338,7 +338,7 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
             .map(([name, value]) => ({ name, value }));
     }, [filteredExpenses]);
 
-    const CAT_COLORS = ['#ef4444','#f97316','#eab308','#06b6d4','#8b5cf6','#ec4899','#14b8a6','#64748b'];
+    const CAT_COLORS = ['#ef4444','#f97316','#eab308','#5b9aa0','#e88c40','#d39a12','#14b8a6','#6e8286'];
 
     // ─── 8. Новые заселения по дням ───────────────────────────────────────────
     const newGuestsData = useMemo(() => {
@@ -455,31 +455,31 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
     const cFixedNight    = nTotal > 0 ? cFixed / nTotal : 0;
 
     return (
-        <div className="flex-1 overflow-y-auto" style={{ background: dk ? '#0f172a' : '#f0f2f5' }}>
+        <div className="flex-1 overflow-y-auto" style={{ background: dk ? '#1a2a30' : '#f0f2f5' }}>
             <div className="p-4 md:p-6 space-y-5 max-w-7xl mx-auto">
 
                 {/* ── Заголовок ── */}
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-[#2f7a80] flex items-center justify-center">
                         <BarChart3 size={20} className="text-white" />
                     </div>
                     <div>
-                        <h1 className="text-xl font-black" style={{ color: dk ? '#f1f5f9' : '#1e293b' }}>{t('analytics')}</h1>
-                        <p className="text-xs" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('anSubtitle')}</p>
+                        <h1 className="text-xl font-black" style={{ color: dk ? '#eef3f2' : '#22323a' }}>{t('analytics')}</h1>
+                        <p className="text-xs" style={{ color: dk ? '#6e8286' : '#93a6a9' }}>{t('anSubtitle')}</p>
                     </div>
                 </div>
 
                 {/* ── Фильтры ── */}
                 <div className="rounded-2xl shadow-sm p-4 flex flex-wrap gap-3 items-center"
-                    style={{ background: dk ? '#1e293b' : '#fff', border: `1px solid ${dk ? '#334155' : '#f1f5f9'}` }}>
+                    style={{ background: dk ? '#22323a' : '#fff', border: `1px solid ${dk ? '#34484f' : '#eef3f2'}` }}>
                     {/* Период */}
                     <div className="flex gap-1 flex-wrap">
                         {PERIODS.map(p => (
                             <button key={p.id} onClick={() => setPeriod(p.id)}
                                 className="px-3 py-1.5 rounded-xl text-xs font-bold transition-all"
                                 style={period === p.id
-                                    ? { background: '#6366f1', color: '#fff' }
-                                    : { background: dk ? '#0f172a' : '#f1f5f9', color: dk ? '#94a3b8' : '#64748b' }}>
+                                    ? { background: '#2f7a80', color: '#fff' }
+                                    : { background: dk ? '#1a2a30' : '#eef3f2', color: dk ? '#93a6a9' : '#6e8286' }}>
                                 {p.label}
                             </button>
                         ))}
@@ -490,11 +490,11 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                         <div className="flex items-center gap-2">
                             <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
                                 className="px-3 py-1.5 rounded-xl text-xs font-semibold outline-none"
-                                style={{ background: dk ? '#0f172a' : '#fff', border: `1px solid ${dk ? '#334155' : '#e2e8f0'}`, color: dk ? '#e2e8f0' : '#334155' }}/>
-                            <span className="text-xs" style={{ color: dk ? '#64748b' : '#94a3b8' }}>—</span>
+                                style={{ background: dk ? '#1a2a30' : '#fff', border: `1px solid ${dk ? '#34484f' : '#dfe7e6'}`, color: dk ? '#dfe7e6' : '#34484f' }}/>
+                            <span className="text-xs" style={{ color: dk ? '#6e8286' : '#93a6a9' }}>—</span>
                             <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
                                 className="px-3 py-1.5 rounded-xl text-xs font-semibold outline-none"
-                                style={{ background: dk ? '#0f172a' : '#fff', border: `1px solid ${dk ? '#334155' : '#e2e8f0'}`, color: dk ? '#e2e8f0' : '#334155' }}/>
+                                style={{ background: dk ? '#1a2a30' : '#fff', border: `1px solid ${dk ? '#34484f' : '#dfe7e6'}`, color: dk ? '#dfe7e6' : '#34484f' }}/>
                         </div>
                     )}
                 </div>
@@ -503,14 +503,14 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <KpiCard icon={TrendingUp}   label={t('anIncomes')}          value={totalIncome}  color="#10b981" />
                     <KpiCard icon={TrendingDown}  label={t('expenses')}         value={totalExpense} color="#ef4444" />
-                    <KpiCard icon={DollarSign}    label={t('anProfit')}         value={totalProfit}  color={totalProfit >= 0 ? '#3b82f6' : '#ef4444'} />
-                    <KpiCard icon={Calendar}      label={t('anIncomePerDayLabel')}    value={avgPerDay}    color="#8b5cf6" />
+                    <KpiCard icon={DollarSign}    label={t('anProfit')}         value={totalProfit}  color={totalProfit >= 0 ? '#2f7a80' : '#ef4444'} />
+                    <KpiCard icon={Calendar}      label={t('anIncomePerDayLabel')}    value={avgPerDay}    color="#e88c40" />
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <KpiCard icon={Users}         label={t('anGuestsInPeriod')}    value={guestCount + ' ' + t('anPpl')}  color="#06b6d4" />
+                    <KpiCard icon={Users}         label={t('anGuestsInPeriod')}    value={guestCount + ' ' + t('anPpl')}  color="#5b9aa0" />
                     <KpiCard icon={BedDouble}     label={t('anAvgCheck')}         value={avgCheck}              color="#f59e0b" />
                     <KpiCard icon={Banknote}      label={t('cash')}            value={filteredPayments.filter(p=>p.method==='cash').reduce((s,p)=>s+(parseInt(p.amount)||0),0)} color="#10b981" />
-                    <KpiCard icon={CreditCard}    label={t('anCashlessQr')}         value={filteredPayments.filter(p=>p.method!=='cash').reduce((s,p)=>s+(parseInt(p.amount)||0),0)} color="#3b82f6" />
+                    <KpiCard icon={CreditCard}    label={t('anCashlessQr')}         value={filteredPayments.filter(p=>p.method!=='cash').reduce((s,p)=>s+(parseInt(p.amount)||0),0)} color="#2f7a80" />
                 </div>
 
                 {/* ── Финансовый итог периода ── */}
@@ -524,13 +524,13 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
 
                     return (
                         <div className="rounded-2xl shadow-sm overflow-hidden"
-                            style={{ background: dk ? '#1e293b' : '#fff', border: `1px solid ${dk ? '#334155' : '#f1f5f9'}` }}>
+                            style={{ background: dk ? '#22323a' : '#fff', border: `1px solid ${dk ? '#34484f' : '#eef3f2'}` }}>
                             {/* Заголовок */}
                             <div className="px-5 py-3.5 flex items-center gap-2"
-                                style={{ borderBottom: `1px solid ${dk ? '#334155' : '#f1f5f9'}` }}>
-                                <DollarSign size={15} style={{ color: dk ? '#64748b' : '#94a3b8' }} />
-                                <span className="text-sm font-black uppercase tracking-wide" style={{ color: dk ? '#e2e8f0' : '#334155' }}>{t('anPeriodTotal')}</span>
-                                <span className="ml-auto text-[11px]" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{guestCount} {t('anCheckinsWord')} · {nTotal} {t('anPersonNights')}</span>
+                                style={{ borderBottom: `1px solid ${dk ? '#34484f' : '#eef3f2'}` }}>
+                                <DollarSign size={15} style={{ color: dk ? '#6e8286' : '#93a6a9' }} />
+                                <span className="text-sm font-black uppercase tracking-wide" style={{ color: dk ? '#dfe7e6' : '#34484f' }}>{t('anPeriodTotal')}</span>
+                                <span className="ml-auto text-[11px]" style={{ color: dk ? '#6e8286' : '#93a6a9' }}>{guestCount} {t('anCheckinsWord')} · {nTotal} {t('anPersonNights')}</span>
                             </div>
 
                             <div className="p-5 space-y-5">
@@ -564,11 +564,11 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
 
                                 {/* Визуальная шкала доход vs расход */}
                                 <div>
-                                    <div className="flex justify-between text-[10px] font-medium mb-1.5" style={{ color: dk ? '#64748b' : '#94a3b8' }}>
+                                    <div className="flex justify-between text-[10px] font-medium mb-1.5" style={{ color: dk ? '#6e8286' : '#93a6a9' }}>
                                         <span>{t('anIncomes')}</span>
                                         <span>{t('anExpensesOfIncome').replace('{n}', expenseBarPct)}</span>
                                     </div>
-                                    <div className="relative h-4 rounded-full overflow-hidden" style={{ background: dk ? '#0f172a' : '#f1f5f9' }}>
+                                    <div className="relative h-4 rounded-full overflow-hidden" style={{ background: dk ? '#1a2a30' : '#eef3f2' }}>
                                         <div className="absolute left-0 top-0 h-full rounded-full bg-emerald-500" style={{ width: '100%', opacity: 0.2 }} />
                                         <div className="absolute left-0 top-0 h-full rounded-full bg-rose-500 transition-all" style={{ width: `${expenseBarPct}%` }} />
                                     </div>
@@ -580,36 +580,36 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
 
                                 {/* Расходы: постоянные и переменные */}
                                 <div className="grid grid-cols-2 gap-3">
-                                    <div className="rounded-xl p-3" style={{ background: dk ? '#0f172a' : '#f8fafc', border: `1px solid ${dk ? '#334155' : '#e2e8f0'}` }}>
-                                        <div className="text-[10px] font-bold mb-1" style={{ color: dk ? '#94a3b8' : '#64748b' }}>🏠 {t('anFixedCosts')}</div>
-                                        <div className="text-lg font-black" style={{ color: dk ? '#e2e8f0' : '#334155' }}>{fmtShort(cFixed)}</div>
-                                        <div className="text-[10px] mt-0.5" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('anFixedList')}</div>
+                                    <div className="rounded-xl p-3" style={{ background: dk ? '#1a2a30' : '#f5f8f7', border: `1px solid ${dk ? '#34484f' : '#dfe7e6'}` }}>
+                                        <div className="text-[10px] font-bold mb-1" style={{ color: dk ? '#93a6a9' : '#6e8286' }}>🏠 {t('anFixedCosts')}</div>
+                                        <div className="text-lg font-black" style={{ color: dk ? '#dfe7e6' : '#34484f' }}>{fmtShort(cFixed)}</div>
+                                        <div className="text-[10px] mt-0.5" style={{ color: dk ? '#6e8286' : '#93a6a9' }}>{t('anFixedList')}</div>
                                     </div>
-                                    <div className="rounded-xl p-3" style={{ background: dk ? '#0f172a' : '#f8fafc', border: `1px solid ${dk ? '#334155' : '#e2e8f0'}` }}>
-                                        <div className="text-[10px] font-bold mb-1" style={{ color: dk ? '#94a3b8' : '#64748b' }}>📦 {t('anVarCosts')}</div>
-                                        <div className="text-lg font-black" style={{ color: dk ? '#e2e8f0' : '#334155' }}>{fmtShort(cVar)}</div>
-                                        <div className="text-[10px] mt-0.5" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('anVarList')}</div>
+                                    <div className="rounded-xl p-3" style={{ background: dk ? '#1a2a30' : '#f5f8f7', border: `1px solid ${dk ? '#34484f' : '#dfe7e6'}` }}>
+                                        <div className="text-[10px] font-bold mb-1" style={{ color: dk ? '#93a6a9' : '#6e8286' }}>📦 {t('anVarCosts')}</div>
+                                        <div className="text-lg font-black" style={{ color: dk ? '#dfe7e6' : '#34484f' }}>{fmtShort(cVar)}</div>
+                                        <div className="text-[10px] mt-0.5" style={{ color: dk ? '#6e8286' : '#93a6a9' }}>{t('anVarList')}</div>
                                     </div>
                                 </div>
 
                                 {/* Показатели на ночь */}
                                 <div className="flex items-center gap-3 rounded-xl p-3"
-                                    style={{ background: dk ? 'rgba(99,102,241,0.12)' : '#eef2ff', border: `1px solid ${dk ? 'rgba(99,102,241,0.25)' : '#c7d2fe'}` }}>
+                                    style={{ background: dk ? 'rgba(47,122,128,0.12)' : '#eef5f6', border: `1px solid ${dk ? 'rgba(47,122,128,0.25)' : '#bad6d8'}` }}>
                                     <div className="flex-1 text-center">
-                                        <div className="text-base font-black" style={{ color: dk ? '#a5b4fc' : '#4338ca' }}>{fmtShort(incomePerNight)}</div>
-                                        <div className="text-[10px] font-medium" style={{ color: dk ? '#6366f1' : '#818cf8' }}>{t('anIncomePerNight')}</div>
+                                        <div className="text-base font-black" style={{ color: dk ? '#8cb9bd' : '#22585d' }}>{fmtShort(incomePerNight)}</div>
+                                        <div className="text-[10px] font-medium" style={{ color: dk ? '#2f7a80' : '#5b9aa0' }}>{t('anIncomePerNight')}</div>
                                     </div>
-                                    <div className="w-px h-8" style={{ background: dk ? 'rgba(99,102,241,0.3)' : '#c7d2fe' }} />
+                                    <div className="w-px h-8" style={{ background: dk ? 'rgba(47,122,128,0.3)' : '#bad6d8' }} />
                                     <div className="flex-1 text-center">
                                         <div className="text-base font-black text-rose-600">{fmtShort(expensePerNight)}</div>
                                         <div className="text-[10px] text-rose-400 font-medium">{t('anExpensePerNight')}</div>
                                     </div>
-                                    <div className="w-px h-8" style={{ background: dk ? 'rgba(99,102,241,0.3)' : '#c7d2fe' }} />
+                                    <div className="w-px h-8" style={{ background: dk ? 'rgba(47,122,128,0.3)' : '#bad6d8' }} />
                                     <div className="flex-1 text-center">
                                         <div className="text-base font-black" style={{ color: profitColor }}>
                                             {profitPerNight >= 0 ? '+' : ''}{fmtShort(profitPerNight)}
                                         </div>
-                                        <div className="text-[10px] font-medium" style={{ color: dk ? '#6366f1' : '#818cf8' }}>{t('anProfitPerNight')}</div>
+                                        <div className="text-[10px] font-medium" style={{ color: dk ? '#2f7a80' : '#5b9aa0' }}>{t('anProfitPerNight')}</div>
                                     </div>
                                 </div>
                             </div>
@@ -625,9 +625,9 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                         {financeChartData.length === 0 ? <Empty label={t('anNoData')} /> : (
                             <ResponsiveContainer width="100%" height={280}>
                                 <LineChart data={financeChartData} margin={{ left: 10, right: 10, top: 5 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#1e293b' : '#f1f5f9'} />
-                                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: dk ? '#475569' : '#94a3b8' }} />
-                                    <YAxis tickFormatter={fmtShort} tick={{ fontSize: 10, fill: dk ? '#475569' : '#94a3b8' }} width={52} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#22323a' : '#eef3f2'} />
+                                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: dk ? '#4f6266' : '#93a6a9' }} />
+                                    <YAxis tickFormatter={fmtShort} tick={{ fontSize: 10, fill: dk ? '#4f6266' : '#93a6a9' }} width={52} />
                                     <Tooltip content={<CustomTooltip />} />
                                     <Legend wrapperStyle={{ fontSize: 12 }} />
                                     <Line type="monotone" dataKey="income"  name={t('incomeWord')}   stroke={COLORS.income}  strokeWidth={2.5} dot={false} />
@@ -690,17 +690,17 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                                 <AreaChart data={occupancyData} margin={{ left: 10, right: 10, top: 5 }}>
                                     <defs>
                                         <linearGradient id="occupancyGrad" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                                            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                                            <stop offset="5%" stopColor="#2f7a80" stopOpacity={0.3}/>
+                                            <stop offset="95%" stopColor="#2f7a80" stopOpacity={0}/>
                                         </linearGradient>
                                     </defs>
-                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#1e293b' : '#f1f5f9'} />
-                                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#94a3b8' }}
+                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#22323a' : '#eef3f2'} />
+                                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#93a6a9' }}
                                         interval={Math.max(0, Math.floor(occupancyData.length / 10) - 1)} />
-                                    <YAxis domain={[0, 100]} tickFormatter={v => v + '%'} tick={{ fontSize: 10, fill: '#94a3b8' }} width={40} />
+                                    <YAxis domain={[0, 100]} tickFormatter={v => v + '%'} tick={{ fontSize: 10, fill: '#93a6a9' }} width={40} />
                                     <Tooltip formatter={(v) => [v + '%', t('occupancy')]} {...getDkTooltipStyle()} />
                                     <Area type="monotone" dataKey="occupancy" name={t('occupancy')}
-                                        stroke="#3b82f6" strokeWidth={2.5}
+                                        stroke="#2f7a80" strokeWidth={2.5}
                                         fill="url(#occupancyGrad)" />
                                 </AreaChart>
                             </ResponsiveContainer>
@@ -712,8 +712,8 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                         {countryData.length === 0 ? <Empty label={t('anNoData')} /> : (
                             <ResponsiveContainer width="100%" height={280}>
                                 <BarChart data={countryData} layout="vertical" margin={{ left: 10, right: 40, top: 5 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
-                                    <XAxis type="number" tick={{ fontSize: 10, fill: dk ? '#475569' : '#94a3b8' }} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#eef3f2" horizontal={false} />
+                                    <XAxis type="number" tick={{ fontSize: 10, fill: dk ? '#4f6266' : '#93a6a9' }} />
                                     <YAxis type="category" dataKey="country" width={100}
                                         tick={({ x, y, payload }) => {
                                             const code = COUNTRY_FLAGS[payload.value];
@@ -725,7 +725,7 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                                                         </foreignObject>
                                                     )}
                                                     <text x={-85} y={4} textAnchor="start"
-                                                        fontSize={10} fill="#64748b" fontWeight={600}>
+                                                        fontSize={10} fill="#6e8286" fontWeight={600}>
                                                         {payload.value.length > 11 ? payload.value.slice(0,11)+'…' : payload.value}
                                                     </text>
                                                 </g>
@@ -735,9 +735,9 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                                     <Tooltip formatter={(v) => [v + ' ' + t('anPpl'), t('anGuestsLabel')]} {...getDkTooltipStyle()} />
                                     <Bar dataKey="count" name={t('anGuestsLabel')} radius={[0, 4, 4, 0]}>
                                         {countryData.map((_, i) => (
-                                            <Cell key={i} fill={i === 0 ? '#6366f1' : i === 1 ? '#818cf8' : '#a5b4fc'} />
+                                            <Cell key={i} fill={i === 0 ? '#2f7a80' : i === 1 ? '#5b9aa0' : '#8cb9bd'} />
                                         ))}
-                                        <LabelList dataKey="count" position="right" style={{ fontSize: 11, fill: '#64748b', fontWeight: 700 }} />
+                                        <LabelList dataKey="count" position="right" style={{ fontSize: 11, fill: '#6e8286', fontWeight: 700 }} />
                                     </Bar>
                                 </BarChart>
                             </ResponsiveContainer>
@@ -751,24 +751,24 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                                 {sourceData.map(s => (
                                     <div key={s.source}>
                                         <div className="flex items-baseline gap-2 text-xs mb-1">
-                                            <span className="font-bold truncate" style={{ color: dk ? '#e2e8f0' : '#334155' }}>{s.label}</span>
-                                            <span style={{ color: dk ? '#64748b' : '#94a3b8' }}>
+                                            <span className="font-bold truncate" style={{ color: dk ? '#dfe7e6' : '#34484f' }}>{s.label}</span>
+                                            <span style={{ color: dk ? '#6e8286' : '#93a6a9' }}>
                                                 {s.guests} {t('anPpl')} · {s.nights} {t('anSrcNights')}
                                             </span>
-                                            <span className="ml-auto whitespace-nowrap font-black tabular-nums" style={{ color: dk ? '#f1f5f9' : '#1e293b' }}>
+                                            <span className="ml-auto whitespace-nowrap font-black tabular-nums" style={{ color: dk ? '#eef3f2' : '#22323a' }}>
                                                 {fmtCur(s.revenue)}
                                             </span>
-                                            <span className="w-9 text-right tabular-nums font-bold" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{s.share}%</span>
+                                            <span className="w-9 text-right tabular-nums font-bold" style={{ color: dk ? '#6e8286' : '#93a6a9' }}>{s.share}%</span>
                                         </div>
-                                        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: dk ? '#334155' : '#f1f5f9' }}>
+                                        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: dk ? '#34484f' : '#eef3f2' }}>
                                             <div className="h-full rounded-full" style={{ width: `${s.share}%`, background: '#14b8a6' }} />
                                         </div>
                                     </div>
                                 ))}
-                                <div className="flex items-center justify-between text-[11px] pt-1" style={{ color: dk ? '#64748b' : '#94a3b8' }}>
+                                <div className="flex items-center justify-between text-[11px] pt-1" style={{ color: dk ? '#6e8286' : '#93a6a9' }}>
                                     <span>{t('anGuestsLabel')}: <b className="tabular-nums">{sourceGuestsTotal}</b></span>
                                 </div>
-                                <p className="text-[11px] leading-relaxed" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('anSrcLegacyHint')}</p>
+                                <p className="text-[11px] leading-relaxed" style={{ color: dk ? '#6e8286' : '#93a6a9' }}>{t('anSrcLegacyHint')}</p>
                             </div>
                         )}
                     </ChartCard>
@@ -778,16 +778,16 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                         {roomRevenueData.length === 0 ? <Empty label={t('anNoData')} /> : (
                             <ResponsiveContainer width="100%" height={280}>
                                 <BarChart data={roomRevenueData} margin={{ left: 10, right: 10, top: 20 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#1e293b' : '#f1f5f9'} />
-                                    <XAxis dataKey="room" tick={{ fontSize: 10, fill: dk ? '#475569' : '#94a3b8' }} />
-                                    <YAxis tickFormatter={fmtShort} tick={{ fontSize: 10, fill: '#94a3b8' }} width={52} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#22323a' : '#eef3f2'} />
+                                    <XAxis dataKey="room" tick={{ fontSize: 10, fill: dk ? '#4f6266' : '#93a6a9' }} />
+                                    <YAxis tickFormatter={fmtShort} tick={{ fontSize: 10, fill: '#93a6a9' }} width={52} />
                                     <Tooltip content={<CustomTooltip />} />
                                     <Bar dataKey="revenue" name={t('incomeWord')} radius={[6, 6, 0, 0]}>
                                         {roomRevenueData.map((item, i) => (
-                                            <Cell key={i} fill={item.top ? '#f59e0b' : '#94a3b8'} />
+                                            <Cell key={i} fill={item.top ? '#f59e0b' : '#93a6a9'} />
                                         ))}
                                         <LabelList dataKey="revenue" position="top" formatter={fmtShort}
-                                            style={{ fontSize: 9, fill: dk ? '#64748b' : '#475569', fontWeight: 700 }} />
+                                            style={{ fontSize: 9, fill: dk ? '#6e8286' : '#4f6266', fontWeight: 700 }} />
                                     </Bar>
                                 </BarChart>
                             </ResponsiveContainer>
@@ -800,15 +800,15 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                             {cashierData.length === 0 ? <Empty label={t('anNoData')} /> : (
                                 <ResponsiveContainer width="100%" height={280}>
                                     <BarChart data={cashierData} layout="vertical" margin={{ left: 10, right: 50, top: 5 }}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
-                                        <XAxis type="number" tickFormatter={fmtShort} tick={{ fontSize: 10, fill: dk ? '#475569' : '#94a3b8' }} />
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#eef3f2" horizontal={false} />
+                                        <XAxis type="number" tickFormatter={fmtShort} tick={{ fontSize: 10, fill: dk ? '#4f6266' : '#93a6a9' }} />
                                         <YAxis type="category" dataKey="name" width={90}
-                                            tick={{ fontSize: 10, fill: dk ? '#64748b' : '#334155', fontWeight: 600 }} />
+                                            tick={{ fontSize: 10, fill: dk ? '#6e8286' : '#34484f', fontWeight: 600 }} />
                                         <Tooltip content={<CustomTooltip />} />
                                         <Legend wrapperStyle={{ fontSize: 11 }} />
                                         <Bar dataKey="cash" name={t('cash')} stackId="a" fill={COLORS.cash} radius={[0, 0, 0, 0]}>
                                             <LabelList dataKey="total" position="right" formatter={fmtShort}
-                                                style={{ fontSize: 9, fill: dk ? '#64748b' : '#475569', fontWeight: 700 }} />
+                                                style={{ fontSize: 9, fill: dk ? '#6e8286' : '#4f6266', fontWeight: 700 }} />
                                         </Bar>
                                         <Bar dataKey="card" name={t('cardShort')}    stackId="a" fill={COLORS.card} />
                                         <Bar dataKey="qr"   name="QR"       stackId="a" fill={COLORS.qr} radius={[0, 4, 4, 0]} />
@@ -857,17 +857,17 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                                 <AreaChart data={newGuestsData} margin={{ left: 10, right: 10, top: 5 }}>
                                     <defs>
                                         <linearGradient id="newGuestsGrad" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.35}/>
-                                            <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
+                                            <stop offset="5%" stopColor="#e88c40" stopOpacity={0.35}/>
+                                            <stop offset="95%" stopColor="#e88c40" stopOpacity={0}/>
                                         </linearGradient>
                                     </defs>
-                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#1e293b' : '#f1f5f9'} />
-                                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#94a3b8' }}
+                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#22323a' : '#eef3f2'} />
+                                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#93a6a9' }}
                                         interval={Math.max(0, Math.floor(newGuestsData.length / 10) - 1)} />
-                                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#94a3b8' }} width={30} />
+                                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#93a6a9' }} width={30} />
                                     <Tooltip formatter={(v) => [v + ' ' + t('anPpl'), t('anCheckinsLabel')]} {...getDkTooltipStyle()} />
                                     <Area type="monotone" dataKey="count" name={t('anCheckinsLabel')}
-                                        stroke="#8b5cf6" strokeWidth={2.5}
+                                        stroke="#e88c40" strokeWidth={2.5}
                                         fill="url(#newGuestsGrad)" />
                                 </AreaChart>
                             </ResponsiveContainer>
@@ -879,16 +879,16 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                         {stayLengthData.length === 0 ? <Empty label={t('anNoData')} /> : (
                             <ResponsiveContainer width="100%" height={280}>
                                 <BarChart data={stayLengthData} margin={{ left: 10, right: 10, top: 20 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#1e293b' : '#f1f5f9'} />
-                                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: dk ? '#475569' : '#94a3b8' }} />
-                                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#94a3b8' }} width={35} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#22323a' : '#eef3f2'} />
+                                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: dk ? '#4f6266' : '#93a6a9' }} />
+                                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#93a6a9' }} width={35} />
                                     <Tooltip formatter={(v) => [v + ' ' + t('anGuestsGen')]} {...getDkTooltipStyle()} />
                                     <Bar dataKey="count" name={t('anGuestsLabel')} radius={[6, 6, 0, 0]}>
                                         {stayLengthData.map((_, i) => (
-                                            <Cell key={i} fill={['#06b6d4','#3b82f6','#8b5cf6','#ec4899','#f97316','#ef4444'][i % 6]} />
+                                            <Cell key={i} fill={['#5b9aa0','#2f7a80','#e88c40','#d39a12','#f97316','#ef4444'][i % 6]} />
                                         ))}
                                         <LabelList dataKey="count" position="top"
-                                            style={{ fontSize: 11, fill: dk ? '#64748b' : '#475569', fontWeight: 700 }} />
+                                            style={{ fontSize: 11, fill: dk ? '#6e8286' : '#4f6266', fontWeight: 700 }} />
                                     </Bar>
                                 </BarChart>
                             </ResponsiveContainer>
@@ -900,16 +900,16 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                         {weekdayData.every(d => d.count === 0) ? <Empty label={t('anNoData')} /> : (
                             <ResponsiveContainer width="100%" height={280}>
                                 <BarChart data={weekdayData} margin={{ left: 10, right: 10, top: 20 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#1e293b' : '#f1f5f9'} />
-                                    <XAxis dataKey="day" tick={{ fontSize: 12, fill: '#94a3b8', fontWeight: 700 }} />
-                                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#94a3b8' }} width={30} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke={dk ? '#22323a' : '#eef3f2'} />
+                                    <XAxis dataKey="day" tick={{ fontSize: 12, fill: '#93a6a9', fontWeight: 700 }} />
+                                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#93a6a9' }} width={30} />
                                     <Tooltip formatter={(v) => [v + ' ' + t('anArrivalsGen')]} {...getDkTooltipStyle()} />
                                     <Bar dataKey="count" name={t('anArrivalsLabel')} radius={[6, 6, 0, 0]}>
                                         {weekdayData.map((item, i) => (
                                             <Cell key={i} fill={item.weekend ? '#f59e0b' : '#10b981'} />
                                         ))}
                                         <LabelList dataKey="count" position="top"
-                                            style={{ fontSize: 11, fill: dk ? '#64748b' : '#475569', fontWeight: 700 }} />
+                                            style={{ fontSize: 11, fill: dk ? '#6e8286' : '#4f6266', fontWeight: 700 }} />
                                     </Bar>
                                 </BarChart>
                             </ResponsiveContainer>
@@ -921,10 +921,10 @@ const AnalyticsView = ({ payments = [], expenses = [], guests = [], rooms = [], 
                         <ChartCard title={t('anGuestDebts')} icon={TrendingDown}>
                             <ResponsiveContainer width="100%" height={Math.max(220, debtGuestsData.length * 28)}>
                                 <BarChart data={debtGuestsData} layout="vertical" margin={{ left: 10, right: 60, top: 5 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
-                                    <XAxis type="number" tickFormatter={fmtShort} tick={{ fontSize: 10, fill: dk ? '#475569' : '#94a3b8' }} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#eef3f2" horizontal={false} />
+                                    <XAxis type="number" tickFormatter={fmtShort} tick={{ fontSize: 10, fill: dk ? '#4f6266' : '#93a6a9' }} />
                                     <YAxis type="category" dataKey="name" width={110}
-                                        tick={{ fontSize: 10, fill: dk ? '#64748b' : '#334155', fontWeight: 600 }} />
+                                        tick={{ fontSize: 10, fill: dk ? '#6e8286' : '#34484f', fontWeight: 600 }} />
                                     <Tooltip formatter={(v) => [fmtCur(v), t('debt')]} {...getDkTooltipStyle()} />
                                     <Bar dataKey="debt" name={t('debt')} fill="#ef4444" radius={[0, 6, 6, 0]}>
                                         <LabelList dataKey="debt" position="right" formatter={fmtShort}

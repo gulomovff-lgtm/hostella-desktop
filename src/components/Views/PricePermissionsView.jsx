@@ -17,6 +17,7 @@ const PricePermissionsView = ({ whitelist = [], clients = [], guests = [], onGra
     const [picked, setPicked] = useState(null);
     const [price, setPrice] = useState('');
     const [listSearch, setListSearch] = useState('');
+    const [confirmId, setConfirmId] = useState(null); // «Убрать?» прямо в строке — без случайного удаления
 
     const wlKeys = useMemo(() => new Set(whitelist.map(w => norm(w.passport || w.id))), [whitelist]);
 
@@ -63,55 +64,60 @@ const PricePermissionsView = ({ whitelist = [], clients = [], guests = [], onGra
 
     return (
         <div className="space-y-4 animate-in fade-in pb-20">
-            {/* Header */}
-            <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-teal-100 flex items-center justify-center shrink-0">
-                    <ShieldCheck size={20} className="text-teal-600" />
-                </div>
-                <div>
-                    <h2 className="font-black text-xl text-slate-800">{t('ppTitle')}</h2>
-                    <p className="text-xs text-slate-400 mt-0.5">{t('ppSubtitle').replace('{n}', whitelist.length)}</p>
-                </div>
-            </div>
-
-            {/* Add */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-                <p className="text-xs font-bold text-slate-600 uppercase flex items-center gap-1.5"><UserPlus size={14} className="text-teal-500" /> {t('ppAddManual')}</p>
-                {!picked ? (
-                    <div className="relative">
-                        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input className={`${inputCls} pl-9`} placeholder={t('ppSearchClient')} value={search} onChange={e => setSearch(e.target.value)} />
-                        {search && candidates.length > 0 && (
-                            <div className="mt-1 bg-white border border-slate-200 rounded-xl overflow-hidden max-h-60 overflow-y-auto shadow-sm">
-                                {candidates.map(c => (
-                                    <button key={c.id} onClick={() => { setPicked(c); setSearch(''); }}
-                                        className="w-full text-left px-3 py-2.5 text-sm hover:bg-teal-50 transition-colors border-b border-slate-50 last:border-0">
-                                        <div className="font-bold text-slate-700">{c.fullName || '—'}</div>
-                                        <div className="text-[11px] text-slate-400 font-mono">{c.passport}</div>
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                        {search && candidates.length === 0 && <p className="text-[11px] text-slate-400 mt-1 px-1">{t('ppNotFoundOrInList')}</p>}
+            {/* Шапка в одну строку: название, счётчик и поиск по списку (владелец 06.12.2026: «сделай удобнее») */}
+            <div className="pg-head">
+                <div className="flex items-center gap-3 min-w-0">
+                    <span className="pg-tile"><ShieldCheck size={19} /></span>
+                    <div className="min-w-0">
+                        <h1 className="pg-title">{t('ppTitle')}</h1>
+                        <p className="pg-sub">{t('ppSubtitle').replace('{n}', whitelist.length)}</p>
                     </div>
-                ) : (
-                    <div className="space-y-2.5">
-                        <div className="flex items-center justify-between bg-teal-50 border border-teal-200 rounded-xl px-3 py-2">
-                            <div>
-                                <div className="font-bold text-teal-800 text-sm">{picked.fullName || '—'}</div>
-                                <div className="text-[11px] text-teal-600 font-mono">{picked.passport}</div>
-                            </div>
-                            <button onClick={() => setPicked(null)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-white"><X size={16} /></button>
-                        </div>
-                        <div>
-                            <label className="text-[11px] font-bold text-slate-500 uppercase mb-1 block">{t('ppAgreedPrice')}</label>
-                            <input type="number" className={inputCls} placeholder={t('ppPriceExample')} value={price} onChange={e => setPrice(e.target.value)} onWheel={e => e.target.blur()} />
-                        </div>
-                        <button onClick={submitGrant} className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-all">
-                            <Plus size={16} /> {t('ppAddToList')}
-                        </button>
+                </div>
+                {whitelist.length > 0 && (
+                    <div className="relative ml-auto w-full sm:w-64">
+                        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input className={`${inputCls} pl-9`} placeholder={t('search')} value={listSearch} onChange={e => setListSearch(e.target.value)} />
                     </div>
                 )}
+            </div>
+
+            {/* Добавить вручную — одной строкой: клиент → цена → «Добавить» (Enter тоже добавляет) */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm">
+                <div className="flex flex-col md:flex-row md:items-center gap-2.5">
+                    <span className="text-xs font-bold text-slate-600 uppercase flex items-center gap-1.5 shrink-0 md:w-40"><UserPlus size={14} className="text-teal-500" /> {t('ppAddManual')}</span>
+                    {!picked ? (
+                        <div className="relative flex-1 min-w-0">
+                            <Search size={15} className="absolute left-3 top-[21px] -translate-y-1/2 text-slate-400" />
+                            <input className={`${inputCls} pl-9`} placeholder={t('ppSearchClient')} value={search} onChange={e => setSearch(e.target.value)} />
+                            {search && candidates.length > 0 && (
+                                <div className="absolute z-20 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl overflow-hidden max-h-60 overflow-y-auto shadow-lg">
+                                    {candidates.map(c => (
+                                        <button key={c.id} onClick={() => { setPicked(c); setSearch(''); }}
+                                            className="w-full text-left px-3 py-2.5 text-sm hover:bg-teal-50 transition-colors border-b border-slate-50 last:border-0 flex items-center justify-between gap-3">
+                                            <span className="font-bold text-slate-700 truncate">{c.fullName || '—'}</span>
+                                            <span className="text-[11px] text-slate-400 font-mono shrink-0">{c.passport}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                            {search && candidates.length === 0 && <p className="text-[11px] text-slate-400 mt-1 px-1">{t('ppNotFoundOrInList')}</p>}
+                        </div>
+                    ) : (
+                        <div className="flex-1 min-w-0 flex items-center justify-between gap-2 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2">
+                            <span className="min-w-0 flex items-baseline gap-2">
+                                <span className="font-bold text-teal-800 text-sm truncate">{picked.fullName || '—'}</span>
+                                <span className="text-[11px] text-teal-600 font-mono shrink-0">{picked.passport}</span>
+                            </span>
+                            <button onClick={() => setPicked(null)} className="p-1 text-slate-400 hover:text-slate-600 rounded-full"><X size={15} /></button>
+                        </div>
+                    )}
+                    <input type="number" className={`${inputCls} md:w-48`} placeholder={t('ppAgreedPrice').split(' (')[0] + ', ' + t('sum')} title={t('ppAgreedPrice')}
+                        value={price} onChange={e => setPrice(e.target.value)} onWheel={e => e.target.blur()}
+                        onKeyDown={e => { if (e.key === 'Enter') submitGrant(); }} />
+                    <button onClick={submitGrant} disabled={!picked} className="pg-primary justify-center shrink-0">
+                        <Plus size={16} /> {t('ppAddToList')}
+                    </button>
+                </div>
             </div>
 
             {/* Уже одобренные ранее, но не в списке */}
@@ -146,14 +152,8 @@ const PricePermissionsView = ({ whitelist = [], clients = [], guests = [], onGra
 
             {/* List */}
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                <div className="px-4 py-3 border-b border-slate-100">
                     <span className="font-bold text-slate-800 text-sm">{t('ppInList').replace('{n}', whitelist.length)}</span>
-                    {whitelist.length > 0 && (
-                        <div className="relative">
-                            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                            <input className="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/20 w-40" placeholder={t('search')} value={listSearch} onChange={e => setListSearch(e.target.value)} />
-                        </div>
-                    )}
                 </div>
                 {shownList.length === 0 ? (
                     <div className="p-10 text-center text-slate-400">
@@ -171,14 +171,27 @@ const PricePermissionsView = ({ whitelist = [], clients = [], guests = [], onGra
                                     <div className="font-bold text-slate-800 text-sm truncate">{w.name || '—'}</div>
                                     <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
                                         <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">{w.passport || w.id}</span>
-                                        {w.price > 0 && <span className="text-teal-600 font-semibold">{Number(w.price).toLocaleString()} {t('sum')}</span>}
-                                        <span>· {w.source === 'manual' ? t('ppManual') : 'Telegram'} · {w.addedBy || '—'} · {fmtDate(w.addedAt)}</span>
+                                        <span>{w.source === 'manual' ? t('ppManual') : 'Telegram'} · {w.addedBy || '—'} · {fmtDate(w.addedAt)}</span>
                                     </div>
                                 </div>
-                                <button onClick={() => onRevoke?.(w)} title={t('ppRemoveFromList')}
-                                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg shrink-0 transition-colors">
-                                    <Trash2 size={16} />
-                                </button>
+                                {w.price > 0 && (
+                                    <span className="shrink-0 text-right">
+                                        <span className="block text-sm font-black text-teal-700 tabular-nums">{Number(w.price).toLocaleString('ru-RU')}</span>
+                                        <span className="block text-[10px] font-bold text-slate-400">{t('sum')}</span>
+                                    </span>
+                                )}
+                                {confirmId === w.id ? (
+                                    <span className="flex items-center gap-1.5 shrink-0">
+                                        <span className="text-xs font-bold text-slate-500 hidden sm:inline">{t('ppRemoveFromList')}?</span>
+                                        <button onClick={() => { setConfirmId(null); onRevoke?.(w); }} className="px-2.5 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold">{t('yes')}</button>
+                                        <button onClick={() => setConfirmId(null)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-500 text-xs font-bold">{t('no')}</button>
+                                    </span>
+                                ) : (
+                                    <button onClick={() => setConfirmId(w.id)} title={t('ppRemoveFromList')}
+                                        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg shrink-0 transition-colors">
+                                        <Trash2 size={16} />
+                                    </button>
+                                )}
                             </div>
                         ))}
                     </div>

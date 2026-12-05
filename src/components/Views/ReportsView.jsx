@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { TrendingUp, TrendingDown, Wallet, Check, Printer, Download, Trash2, Coins, Pencil, Plus } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Check, Printer, Download, Trash2, Coins, Pencil, Plus, Undo2 } from 'lucide-react';
 import SuperPaymentModal from '../Modals/SuperPaymentModal';
 import { editableReason } from '../../utils/paymentEdit';
 import TRANSLATIONS from '../../constants/translations';
@@ -450,14 +450,18 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
             </div>
 
             {/* -- SUMMARY CARDS -- */}
+            {/* Цвет по смыслу (владелец 06.12.2026: «должно быть отличие визуально»): приход — зелёный,
+                расход — красный, возврат — жёлтый, баланс — фирменный бирюзовый (в минусе — серый).
+                Заливка инлайном: palette.css перекрашивает tailwind-градиенты в бирюзу. */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                 {[
-                    { label: t('income'),  Icon: TrendingUp,   grad: 'from-emerald-500 to-teal-600',  shadow: 'rgba(16,185,129,0.35)', val: `+${totalIncome.toLocaleString()}`,  count: filteredData.filter(x=>x.type==='income').length },
-                    { label: t('expense'),  Icon: TrendingDown, grad: 'from-emerald-500 to-teal-600',  shadow: 'rgba(16,185,129,0.35)',  val: `-${totalExpense.toLocaleString()}`, count: filteredData.filter(x=>x.type==='expense'&&x.category!=='Возврат').length },
-                    { label: t('refund'), Icon: TrendingDown, grad: 'from-emerald-500 to-teal-600',  shadow: 'rgba(16,185,129,0.35)', val: `-${totalRefund.toLocaleString()}`,  count: filteredData.filter(x=>x.type==='expense'&&x.category==='Возврат').length },
-                    { label: t('balance'),  Icon: Wallet,       grad: net >= 0 ? 'from-emerald-500 to-teal-600' : 'from-slate-600 to-slate-700', shadow: 'rgba(16,185,129,0.35)', val: `${net >= 0 ? '+' : ''}${net.toLocaleString()}`, count: `${filteredData.length} ${t('allTotalWord')}` },
-                ].map(({ label, Icon, grad, shadow, val, count }) => (
-                    <div key={label} className={`dash-card relative overflow-hidden rounded-3xl p-4 sm:p-5 text-white bg-gradient-to-br ${grad}`} style={{ boxShadow: `0 12px 28px -8px ${shadow}` }}>
+                    { label: t('income'),  Icon: TrendingUp,   bg: ['#34a874', '#23805a'], val: `+${totalIncome.toLocaleString()}`,  count: filteredData.filter(x=>x.type==='income').length },
+                    { label: t('expense'), Icon: TrendingDown, bg: ['#d9534a', '#b2362e'], val: `-${totalExpense.toLocaleString()}`, count: filteredData.filter(x=>x.type==='expense'&&x.category!=='Возврат').length },
+                    { label: t('refund'),  Icon: Undo2,        bg: ['#d9a21c', '#ad7c0a'], val: `-${totalRefund.toLocaleString()}`,  count: filteredData.filter(x=>x.type==='expense'&&x.category==='Возврат').length },
+                    { label: t('balance'), Icon: Wallet,       bg: net >= 0 ? ['#2f7a80', '#1f5559'] : ['#5b6b70', '#414e52'], val: `${net >= 0 ? '+' : ''}${net.toLocaleString()}`, count: `${filteredData.length} ${t('allTotalWord')}` },
+                ].map(({ label, Icon, bg, val, count }) => (
+                    <div key={label} className="dash-card relative overflow-hidden rounded-3xl p-4 sm:p-5 text-white"
+                        style={{ background: `linear-gradient(135deg, ${bg[0]}, ${bg[1]})`, boxShadow: `0 10px 24px -12px ${bg[1]}` }}>
                         <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
                         <div className="relative flex items-center gap-2 mb-3">
                             <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center"><Icon size={18}/></div>

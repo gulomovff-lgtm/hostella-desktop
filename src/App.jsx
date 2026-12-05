@@ -157,7 +157,7 @@ import { kadReasonText } from './components/UI/KadastrStages';
 import { planKadastrSync } from './utils/kadastrSync';
 import { HISTORY_TABS } from './utils/historyWindow';
 import ScreenLoading from './components/UI/ScreenLoading';
-import { ScreenSkeleton } from './components/UI/Skeleton';
+import { ScreenSkeleton, CalendarSkeleton } from './components/UI/Skeleton';
 import { KeepAliveTab, lazyScreen } from './components/UI/screenTabs';
 // Экраны, которым нужен журнал действий (подписка только пока они открыты)
 const AUDIT_TABS = new Set(['auditlog', 'timeline', 'guesthistory']);
@@ -2611,7 +2611,10 @@ return (
                         ? 'py-3 md:py-6 pt-2 pb-32 md:pb-6'
                         : 'p-3 md:p-6 pt-2 pb-32 md:pb-6'
                 }`}>
-                {viewTab === null && (
+                {viewTab === null && activeTab === 'calendar' && (
+                    <CalendarSkeleton text={historyGate ? (TRANSLATIONS[lang]?.historyLoading || 'Загружаю историю') : undefined} />
+                )}
+                {viewTab === null && activeTab !== 'calendar' && (
                     <ScreenLoading text={historyGate
                         ? (TRANSLATIONS[lang]?.historyLoading || 'Загружаю историю')
                         : (TRANSLATIONS[lang]?.screenLoading || 'Загрузка…')} />

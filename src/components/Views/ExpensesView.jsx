@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { saveExpenseCats } from '../../utils/expenseCats';
 import {
-    Download, Plus, Search, Trash2, ToggleLeft, ToggleRight, Play, ChevronDown, ChevronUp, Pencil, X, Check, LayoutGrid, List, ArrowRightLeft, FileText, Save, Loader2, Archive, ArchiveRestore, Wallet, ClipboardList, Calendar, CalendarDays, Banknote, Wand2, ChevronLeft, ChevronRight,
+    Download, Plus, Search, Trash2, ToggleLeft, ToggleRight, Play, ChevronDown, ChevronUp, Pencil, X, Check, LayoutGrid, List, ArrowRightLeft, FileText, Save, Loader2, Archive, ArchiveRestore, Wallet, ClipboardList, Calendar, CalendarDays, Banknote, Wand2, ChevronLeft, ChevronRight, TrendingUp,
 } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
 import { uniformCat, GREEN } from '../../constants/brandPalette';
@@ -311,6 +311,8 @@ function ExpensesView({
     // ── View & UI state ───────────────────────────────────────────────────────
     const [viewMode, setViewMode] = useState('dashboard');
     const [expandedCard, setExpandedCard] = useState(null);
+    const [showIdleCards, setShowIdleCards] = useState(false); // пустые разделы месяца свёрнуты в строку
+    const [shareAll, setShareAll] = useState(false);            // «Куда ушли деньги»: все разделы, а не первые 8
     const [movingId, setMovingId] = useState(null);
     const [moveTarget, setMoveTarget] = useState('');
     const [moveStaff, setMoveStaff] = useState(''); // кассир для перемещения в «Зарплата»
@@ -441,6 +443,21 @@ function ExpensesView({
         cardData.forEach(d => { if (!cardOrder.includes(d.cat)) ordered.push(d); });
         return ordered;
     }, [cardData, cardOrder]);
+
+    // «Куда ушли деньги» — разделы месяца по убыванию, доля и сравнение с прошлым месяцем
+    const shareRows = useMemo(() => {
+        const sum = cardData.reduce((acc, d) => acc + d.thisMonthTotal, 0);
+        return cardData.filter(d => d.thisMonthTotal > 0).map(d => ({
+            ...d,
+            pct: sum > 0 ? d.thisMonthTotal / sum * 100 : 0,
+            delta: d.lastMonthTotal > 0 ? Math.round((d.thisMonthTotal - d.lastMonthTotal) / d.lastMonthTotal * 100) : null,
+        }));
+    }, [cardData]);
+    // Дней в расчёте среднего: текущий месяц — по сегодняшний день, прошлый — весь месяц
+    const daysCounted = isCurMonth ? now.getDate() : new Date(viewYm.y, viewYm.m + 1, 0).getDate();
+    const perDay = daysCounted > 0 ? Math.round(thisMonth / daysCounted) : 0;
+    const isIdleCard = (d) => d.thisMonthTotal <= 0 && d.lastMonthTotal <= 0;
+    const idleCards = useMemo(() => orderedCardData.filter(isIdleCard), [orderedCardData]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const getEffectiveIcon = useCallback((cat) => {
         const m = getCat(cat);
@@ -860,39 +877,72 @@ function ExpensesView({
                 </div>
             </div>
 
-            {/* ── KPI row (модерн) ── */}
-            <div className="grid grid-cols-3 gap-3">
-                {[
-                    { Icon: Calendar, iconClr: '#b45309', label: isCurMonth ? t('thisMonth') : monthName(viewDate), value: thisMonth, valColor: '#b45309', chipBg: '#fef3c7', circle: 'rgba(245,158,11,0.12)',
-                      badge: monthDiff !== null ? { up: monthDiff > 0, pct: Math.abs(monthDiff) } : null, sub: null },
-                    { Icon: CalendarDays, iconClr: '#475569', label: isCurMonth ? t('lastMonth') : monthName(prevMonthDate), value: prevMonth, valColor: '#334155', chipBg: '#f1f5f9', circle: 'rgba(148,163,184,0.14)',
-                      badge: null, sub: `${prevMonthExp.length} ${t('expRecordsWord')}` },
-                    { Icon: Banknote, iconClr: '#e11d48', label: t('total2'), value: totalAll, valColor: '#e11d48', chipBg: '#ffe4e6', circle: 'rgba(244,63,94,0.12)',
-                      badge: null, sub: `${cats.length} ${t('expCategoriesWord')}` },
-                ].map(c => (
-                    <div key={c.label} className="relative bg-white rounded-2xl border border-slate-200 shadow-sm p-4 overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                        <div className="absolute -right-5 -top-5 w-20 h-20 rounded-full" style={{ background: isDark ? 'rgba(148,163,184,0.1)' : c.circle }} />
-                        <div className="relative">
-                            <div className="flex items-center justify-between mb-3">
-                                <span className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm" style={{ background: isDark ? 'rgba(148,163,184,0.15)' : c.chipBg }}><c.Icon size={18} strokeWidth={2.2} style={{ color: isDark ? '#94a3b8' : c.iconClr }} /></span>
-                                {c.badge ? (
-                                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${c.badge.up ? 'bg-rose-50 text-rose-600' : 'bg-teal-50 text-teal-600'}`}>
-                                        {c.badge.up ? '↑' : '↓'} {c.badge.pct}%
-                                    </span>
-                                ) : c.sub ? (
-                                    <span className="text-[10px] font-bold text-slate-400 bg-white/80 border border-slate-100 px-2 py-0.5 rounded-full">{c.sub}</span>
-                                ) : null}
-                            </div>
-                            <div className="text-2xl font-black tabular-nums" style={{ color: c.valColor }}>{fmt(c.value)}</div>
-                            <div className="text-[11px] font-semibold text-slate-400 mt-0.5 uppercase tracking-wide">{c.label}</div>
-                        </div>
+            {/* ── Итоги месяца (редизайн 06.12.2026: «в расходах не видно текст»). Цвета — через
+                 токены темы (.exp-kpi в liquid-glass.css), поэтому читаются и в светлой, и в тёмной. ── */}
+            <div className="exp-kpis">
+                <div className="exp-kpi is-main">
+                    <div className="exp-kpi-label"><Calendar size={14} /> {isCurMonth ? t('thisMonth') : monthName(viewDate)}</div>
+                    <div className="exp-kpi-val">{fmt(thisMonth)}</div>
+                    <div className="exp-kpi-sub">
+                        {monthDiff !== null ? (
+                            <span className={`exp-delta ${monthDiff > 0 ? 'is-up' : monthDiff < 0 ? 'is-down' : ''}`}>
+                                {monthDiff > 0 ? '↑' : monthDiff < 0 ? '↓' : '='} {Math.abs(monthDiff)}% {t('expVsPrev')}
+                            </span>
+                        ) : <span>{t('expNoSpendMonth')}</span>}
                     </div>
-                ))}
+                </div>
+                <div className="exp-kpi">
+                    <div className="exp-kpi-label"><CalendarDays size={14} /> {isCurMonth ? t('lastMonth') : monthName(prevMonthDate)}</div>
+                    <div className="exp-kpi-val">{fmt(prevMonth)}</div>
+                    <div className="exp-kpi-sub">{prevMonthExp.length} {t('expRecordsWord')}</div>
+                </div>
+                <div className="exp-kpi">
+                    <div className="exp-kpi-label"><TrendingUp size={14} /> {t('expPerDay')}</div>
+                    <div className="exp-kpi-val">{fmt(perDay)}</div>
+                    <div className="exp-kpi-sub">{daysCounted} {t('expDaysWord')}</div>
+                </div>
+                <div className="exp-kpi">
+                    <div className="exp-kpi-label"><Banknote size={14} /> {t('expAllTime')}</div>
+                    <div className="exp-kpi-val">{fmt(totalAll)}</div>
+                    <div className="exp-kpi-sub">{cats.length} {t('expCategoriesWord')}</div>
+                </div>
             </div>
 
             {/* ══ DASHBOARD VIEW ══════════════════════════════════════════════ */}
             {viewMode === 'dashboard' && (
                 <div className="space-y-4">
+                    {/* ── Куда ушли деньги: разделы месяца по убыванию ── */}
+                    <div className="exp-share bg-white rounded-2xl border border-slate-200">
+                        <div className="exp-share-head">
+                            <span className="exp-share-title">{t('expWhereMoney')}</span>
+                            <span className="exp-share-month">{monthName(viewDate)}</span>
+                        </div>
+                        {shareRows.length === 0 ? (
+                            <div className="exp-share-empty">{t('expNoSpendMonth')}</div>
+                        ) : (
+                            <div className="exp-share-list">
+                                {(shareAll ? shareRows : shareRows.slice(0, 8)).map(r => (
+                                    <button key={r.cat} type="button" className="exp-share-row" title={t('expShareTitle')}
+                                        onClick={() => { setExpenseCatFilter?.(r.cat); setViewMode('list'); }}>
+                                        <span className="exp-share-name"><CatIcon cat={r.cat} emoji={getEffectiveIcon(r.cat)} size={18} /><span className="truncate">{r.cat}</span></span>
+                                        <span className="exp-share-track"><span className="exp-share-fill" style={{ width: `${Math.max(2, r.pct)}%` }} /></span>
+                                        <span className="exp-share-pct">{r.pct < 1 ? '<1' : Math.round(r.pct)}%</span>
+                                        <span className="exp-share-sum">{fmt(r.thisMonthTotal)}</span>
+                                        <span className={`exp-delta ${r.delta > 0 ? 'is-up' : r.delta < 0 ? 'is-down' : ''}`}>
+                                            {r.delta === null ? '' : `${r.delta > 0 ? '↑' : r.delta < 0 ? '↓' : '='} ${Math.abs(r.delta)}%`}
+                                        </span>
+                                    </button>
+                                ))}
+                                {shareRows.length > 8 && (
+                                    <button type="button" className="exp-share-more" onClick={() => setShareAll(v => !v)}>
+                                        {shareAll ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                                        {shareAll ? t('expCollapse') : t('expShowAllN').replace('{n}', shareRows.length)}
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
                     <RecurringSection />
 
                     {/* Category cards grid */}
@@ -906,6 +956,7 @@ function ExpensesView({
                             const displayItems = isExpanded ? allRecent : allRecent.slice(0, 4);
                             const isCustom = customCategories.includes(cat) && !CAT_META.find(x => x.key === cat);
                             const isDraggingOver = dragOverIdx === idx;
+                            if (!showIdleCards && isIdleCard({ thisMonthTotal, lastMonthTotal })) return null;
 
                             // ── Salary breakdown: by month → by staff ─────────
                             const isSalaryCard = cat === 'Зарплата';
@@ -948,7 +999,7 @@ function ExpensesView({
                                             <CatIcon cat={cat} emoji={effectiveIcon} size={22} />
                                             <span className="font-black text-sm" style={{ color: catClr(m) }}>{cat}</span>
                                             {allRecent.length > 0 && (
-                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(255,255,255,0.6)', color: catClr(m) }}>{allRecent.length}</span>
+                                                <span className="exp-count">{allRecent.length}</span>
                                             )}
                                         </div>
                                         <div className="flex items-center gap-1">
@@ -1098,6 +1149,22 @@ function ExpensesView({
                                 </div>
                             );
                         })}
+
+                        {/* Разделы без расходов (в этом и прошлом месяце) — одной строкой, карточки по кнопке */}
+                        {idleCards.length > 0 && (
+                            <div className="exp-idle md:col-span-2 xl:col-span-3">
+                                <span className="exp-idle-label">{t('expIdleCats')} · {idleCards.length}</span>
+                                <span className="exp-idle-chips">
+                                    {idleCards.map(d => (
+                                        <span key={d.cat} className="exp-idle-chip"><CatIcon cat={d.cat} emoji={getEffectiveIcon(d.cat)} size={14} />{d.cat}</span>
+                                    ))}
+                                </span>
+                                <button type="button" className="exp-idle-btn" onClick={() => setShowIdleCards(v => !v)}>
+                                    {showIdleCards ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                                    {showIdleCards ? t('expHideCards') : t('expShowCards')}
+                                </button>
+                            </div>
+                        )}
 
                         {/* Add custom category */}
                         {addingCat ? (

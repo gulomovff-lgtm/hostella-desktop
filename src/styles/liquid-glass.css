@@ -298,7 +298,7 @@ html.lg[data-theme='dark'] .bg-slate-200 { background-color: #2f444c !important;
 html.lg[data-theme='dark'] .bg-slate-300 { background-color: #3a525b !important; }
 html.lg[data-theme='dark'] :is(.bg-\[\#f0f2f5\], .bg-\[\#f6f8fc\], .bg-\[\#f8fafc\]) { background-color: transparent !important; }
 html.lg[data-theme='dark'] :is(.bg-white\/80, .bg-white\/60, .bg-white\/40, .bg-white\/90) { background-color: rgba(34, 50, 58, 0.92) !important; }
-html.lg[data-theme='dark'] :is(.bg-slate-50\/80, .bg-slate-50\/50, .bg-slate-100\/80) { background-color: rgba(255, 255, 255, 0.04) !important; }
+html.lg[data-theme='dark'] :is(.bg-slate-50\/80, .bg-slate-50\/70, .bg-slate-50\/60, .bg-slate-50\/50, .bg-slate-50\/40, .bg-slate-100\/80) { background-color: rgba(255, 255, 255, 0.04) !important; }
 html.lg[data-theme='dark'] :is(.hover\:bg-slate-50, .hover\:bg-slate-100, .hover\:bg-gray-50):hover { background-color: rgba(255, 255, 255, 0.06) !important; }
 html.lg[data-theme='dark'] .from-slate-50, html.lg[data-theme='dark'] .from-slate-100, html.lg[data-theme='dark'] .from-slate-50\/80 {
   --tw-gradient-from: rgba(255, 255, 255, 0.04) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(255, 255, 255, 0)) !important; }
@@ -736,3 +736,78 @@ html[data-theme="dark"] .mm-btn.is-shift { color: #f2aaa3 !important; background
 .nav-acts.is-wide { gap: 6px; padding: 8px 10px; }
 .nav-acts.is-wide .nav-act { flex: 1 1 0; height: 44px; /* выше — владелец 05.12.2026 */ padding: 0; border-radius: 11px; }
 .nav-acts.is-wide .nav-act-ico { width: auto; height: auto; background: none !important; box-shadow: none !important; border-radius: 0; }
+
+/* ── Каркас календаря (UI/Skeleton.jsx CalendarSkeleton, владелец 06.12.2026) ──
+   Сетка «кровати × дни»; полоски броней один раз вытягиваются слева (cal-sk-grow),
+   дальше — общий блик .sk. Оттенки — роли календаря: занято (teal), бронь (indigo), оплачено (emerald). */
+.cal-sk-corner { padding: 10px 12px; border-bottom: 1px solid var(--lg-border, rgba(30,32,28,.09)); }
+.cal-sk-grid { display: grid; grid-template-columns: minmax(120px, 18%) repeat(var(--cal-days), 1fr); }
+.cal-sk-grid > .cal-sk-day { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0;
+  border-bottom: 1px solid var(--lg-border, rgba(30,32,28,.09)); }
+.cal-sk-day.is-today { background: rgba(232, 140, 64, 0.12); box-shadow: inset 0 -2px 0 #e88c40; }
+.cal-sk-bed { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px;
+  border-bottom: 1px solid var(--lg-border, rgba(30,32,28,.06)); }
+.cal-sk-lane { grid-column: 2 / -1; position: relative; height: 40px;
+  border-bottom: 1px solid var(--lg-border, rgba(30,32,28,.06)); }
+.cal-sk-todayline { position: absolute; top: 0; bottom: 0; background: rgba(232, 140, 64, 0.07); }
+.cal-sk-bar { position: absolute; top: 9px; height: 22px; border-radius: 7px; transform-origin: left center;
+  animation: cal-sk-grow .55s cubic-bezier(.2,.7,.2,1) both; }
+.cal-sk-a { background: rgba(20, 184, 166, 0.3); box-shadow: inset 3px 0 0 rgba(20, 184, 166, 0.55); }
+.cal-sk-b { background: rgba(99, 102, 241, 0.26); box-shadow: inset 3px 0 0 rgba(99, 102, 241, 0.5); }
+.cal-sk-c { background: rgba(16, 185, 129, 0.26); box-shadow: inset 3px 0 0 rgba(16, 185, 129, 0.5); }
+@keyframes cal-sk-grow { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+@media (max-width: 640px) { .cal-sk-grid { grid-template-columns: 92px repeat(var(--cal-days), minmax(22px, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .cal-sk-bar { animation: none; } }
+
+/* ── «Расходы»: итоги, «Куда ушли деньги», пустые разделы (редизайн 06.12.2026).
+   Только токены темы: --lg-ink / --lg-muted / --lg-border — текст виден в обеих темах. ── */
+.exp-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .exp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.exp-kpi { padding: 14px 16px; border-radius: 16px; color: var(--lg-ink);
+  background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)); box-shadow: inset 0 0 0 1px var(--lg-border), var(--lg-rim, none); }
+.exp-kpi-label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--lg-muted); }
+.exp-kpi-val { margin-top: 8px; font-size: 24px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--lg-ink); white-space: nowrap; }
+.exp-kpi-sub { margin-top: 6px; font-size: 11.5px; font-weight: 700; color: var(--lg-muted); }
+.exp-kpi.is-main { box-shadow: inset 0 0 0 1px rgba(204, 70, 70, .35), inset 4px 0 0 #cc4646, var(--lg-rim, none); }
+.exp-kpi.is-main .exp-kpi-val { color: #c23b3b; font-size: 26px; }
+html[data-theme='dark'] .exp-kpi.is-main .exp-kpi-val { color: #f07167; }
+.exp-delta { font-size: 11.5px; font-weight: 800; color: var(--lg-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.exp-delta.is-up { color: #c23b3b; }   /* расход вырос — плохо */
+.exp-delta.is-down { color: #2f8a5f; } /* расход упал — хорошо */
+html[data-theme='dark'] .exp-delta.is-up { color: #f07167; }
+html[data-theme='dark'] .exp-delta.is-down { color: #4cc28a; }
+
+.exp-share { padding: 14px 16px; }
+.exp-share-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.exp-share-title { font-size: 15px; font-weight: 900; color: var(--lg-ink); }
+.exp-share-month { font-size: 12px; font-weight: 700; color: var(--lg-muted); }
+.exp-share-empty { padding: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--lg-muted); }
+.exp-share-list { display: flex; flex-direction: column; gap: 2px; }
+.exp-share-row { display: grid; grid-template-columns: minmax(130px, 210px) minmax(60px, 1fr) 44px minmax(90px, auto) 64px; align-items: center; gap: 12px;
+  width: 100%; padding: 7px 8px; border: none; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; transition: background-color .15s; }
+.exp-share-row:hover { background: var(--lg-track, rgba(30,32,28,.05)); }
+.exp-share-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 800; color: var(--lg-ink); }
+.exp-share-track { height: 8px; border-radius: 99px; background: var(--sk-base); overflow: hidden; }
+.exp-share-fill { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #2f7a80, #5b9aa0); }
+.exp-share-pct { font-size: 12px; font-weight: 800; color: var(--lg-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.exp-share-sum { font-size: 13.5px; font-weight: 900; color: var(--lg-ink); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.exp-share-row .exp-delta { text-align: right; }
+.exp-share-more { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 4px; padding: 6px 10px; border: none; border-radius: 9px;
+  background: transparent; font-size: 12px; font-weight: 800; color: #2f7a80; cursor: pointer; }
+html[data-theme='dark'] .exp-share-more { color: #8cb9bd; }
+@media (max-width: 640px) {
+  .exp-share-row { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: 4px; }
+  .exp-share-track { grid-column: 1 / -1; grid-row: 2; }
+  .exp-share-pct { display: none; }
+}
+
+.exp-idle { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px; border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--lg-border); background: var(--lg-track, rgba(30,32,28,.04)); }
+.exp-idle-label { font-size: 12px; font-weight: 800; color: var(--lg-muted); }
+.exp-idle-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+.exp-idle-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--lg-ink);
+  box-shadow: inset 0 0 0 1px var(--lg-border); }
+.exp-idle-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border: none; border-radius: 9px; background: transparent;
+  font-size: 12px; font-weight: 800; color: #2f7a80; cursor: pointer; }
+html[data-theme='dark'] .exp-idle-btn { color: #8cb9bd; }
+.exp-count { font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 99px; color: var(--lg-ink); background: var(--lg-track); font-variant-numeric: tabular-nums; }
