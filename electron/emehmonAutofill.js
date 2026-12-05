@@ -3,6 +3,46 @@
 // Капчу, проверку и «Войти»/«Сохранить» делает человек. Поля, которые e-mehmon ставит сам
 // (страна рождения/прибытия, пол, Кпп №, дата заезда Кпп, ФИО), НЕ трогаем.
 
+// ── Загрузка всего списка DataTables (/listok, /listokout) ────────────────────
+// Список у портала серверный (serverSide): строки приходят запросом /listok/data
+// страницами. Раньше скрипты делали page.len(-1) и ждали 300 мс — с 05.12.2026
+// портал оставил в выборе только 100/500/1000, запрос «все» больше не работает,
+// и за 300 мс ответ не успевал: скрипт читал пустой или неполный список, а
+// сверка снимала отметки «зарегистрирован» у живых гостей.
+// Теперь: ждём первую загрузку, просим 1000 строк, ждём именно перерисовку
+// (draw) после ответа и проверяем, что прочитали столько, сколько сервер
+// насчитал. complete=false — список неполный, по нему нельзя делать выводы.
+const DT_LOAD_ALL = `
+    function dtDraw(table, act){
+      return new Promise(function(res){
+        var done = false;
+        function fin(ok){ if (done) return; done = true; try { table.off('draw.dt', onDraw); table.off('error.dt', onErr); } catch(e){} res(ok); }
+        function onDraw(){ fin(true); }
+        function onErr(){ fin(false); }
+        try { table.on('draw.dt', onDraw); table.on('error.dt', onErr); act(); } catch(e){ fin(false); }
+        setTimeout(function(){ fin(false); }, 25000);
+      });
+    }
+    async function dtLoadAll(table){
+      var st = null; try { st = table.settings()[0]; } catch(e){}
+      var server = !!(st && st.oFeatures && st.oFeatures.bServerSide);
+      // первая загрузка: ответ сервера ещё не пришёл — ждём его
+      for (var w=0; w<60; w++){
+        var json = null; try { json = table.ajax.json(); } catch(e){}
+        if (!server || json) break;
+        await new Promise(function(r){ setTimeout(r, 250); });
+      }
+      var info = table.page.info();
+      var have = table.rows().count();
+      if (have < info.recordsDisplay){
+        if (server) await dtDraw(table, function(){ table.page.len(1000).draw(false); });
+        else { try { table.page.len(-1).draw(false); } catch(e){} }
+        info = table.page.info(); have = table.rows().count();
+      }
+      return { complete: have >= info.recordsDisplay, have: have, total: info.recordsDisplay };
+    }
+`;
+
 function buildAutofillScript(guest) {
   const G = JSON.stringify(guest || {});
   return `(function(){
@@ -336,6 +376,8 @@ function buildDepartureAutoScript(guest) {
     var table = null;
     for (var i=0;i<20 && !table;i++){ table = getTable(); if(!table){ await sleep(400); } }
     if (!table) return { status: 'no_table' };
+${DT_LOAD_ALL}
+    await dtLoadAll(table);
 
     // 2) найти и выделить гостя (по паспорту / ФИО)
     function selectGuest(){
@@ -425,6 +467,8 @@ function buildDepartureCheckScript(guest) {
     var table = null;
     for (var i=0;i<20 && !table;i++){ table = getTable(); if(!table){ await sleep(400); } }
     if (!table) return { status: 'no_table' };
+${DT_LOAD_ALL}
+    var _all = await dtLoadAll(table);
     var gp = norm(GUEST.passport), gn = norm(GUEST.guestName), found = false;
     table.rows().every(function(){
       var d = this.data() || {};
@@ -432,6 +476,8 @@ function buildDepartureCheckScript(guest) {
       var rn = norm(d.guest || d.guestname);
       if ((gp && rp && rp===gp) || (gn && rn && rn===gn)) { found = true; }
     });
+    // «Нет в списке» верим только полному списку, иначе — ошибка, а не «выведен».
+    if (!found && !_all.complete) return { status: 'error', message: 'list incomplete ' + _all.have + '/' + _all.total };
     return { status: found ? 'present' : 'absent' };
   } catch(e){ return { status:'error', message:(e&&e.message)||String(e) }; }
 })();`;
@@ -706,8 +752,10 @@ function buildListFetchScript() {
     var table = null;
     for (var i=0;i<20 && !table;i++){ table = getTable(); if(!table){ await sleep(400); } }
     if (!table) return { status: 'no_table' };
-    try { table.page.len(-1).draw(false); } catch(e){} // показать все строки (клиентская пагинация)
-    await sleep(300);
+    ${DT_LOAD_ALL}
+    var _all = await dtLoadAll(table);
+    // Неполный список — не «ok»: по нему сверка сняла бы отметки у живых гостей.
+    if (!_all.complete) return { status: 'partial', have: _all.have, total: _all.total };
     function dec(s){ return String(s||'').replace(/&#039;|&#39;/g, "'").replace(/&amp;/g, '&'); }
     var rows = [];
     table.rows().every(function(){
@@ -888,8 +936,8 @@ function buildDepartureBulkScript(payload) {
     var table = null;
     for (var i=0;i<20 && !table;i++){ table = getTable(); if(!table){ await sleep(400); } }
     if (!table) return { status: 'no_table' };
-    try { table.page.len(-1).draw(false); } catch(e){}
-    await sleep(300);
+    ${DT_LOAD_ALL}
+    var _all = await dtLoadAll(table);
     var targets = LIST.map(function(g){ return { p: norm(g.passport), n: norm(g.name) }; });
     var selected = 0;
     table.rows().every(function(){
@@ -976,8 +1024,8 @@ function buildRecalcScript(payload) {
     var table = null;
     for (var i=0;i<20 && !table;i++){ table = getTable(); if(!table){ await sleep(400); } }
     if (!table) return { status: 'no_table' };
-    try { table.page.len(-1).draw(false); } catch(e){}
-    await sleep(300);
+    ${DT_LOAD_ALL}
+    var _all = await dtLoadAll(table);
 
     var want = ITEMS.map(function(g){ return { p: norm(g.passport), n: norm(g.name), amount: Math.round(Number(g.amount)||0) }; })
                     .filter(function(g){ return g.amount > 0 && (g.p || g.n); });
@@ -1181,8 +1229,8 @@ function buildRoomChangeScript(guest) {
     function getTable(){ try { return ($ && $.fn && $.fn.DataTable) ? $('#listok-table').DataTable() : null; } catch(e){ return null; } }
     var table=null; for (var i=0;i<20 && !table;i++){ table=getTable(); if(!table) await sleep(400); }
     if (!table) return { status:'no_table' };
-    try { table.page.len(-1).draw(false); } catch(e){}
-    await sleep(300);
+    ${DT_LOAD_ALL}
+    var _all = await dtLoadAll(table);
     var gp=norm(G.passport), gn=norm(G.guestName), node=null, rowData=null;
     table.rows().every(function(){
       var d=this.data()||{};
@@ -1302,8 +1350,8 @@ function buildSheetPrintScript(guest) {
     var table = null;
     for (var i=0;i<20 && !table;i++){ table = getTable(); if(!table){ await sleep(400); } }
     if (!table) return { status: 'no_table' };
-    try { table.page.len(-1).draw(false); } catch(e){}
-    await sleep(300);
+    ${DT_LOAD_ALL}
+    var _all = await dtLoadAll(table);
     var gp = norm(GUEST.passport), gn = norm(GUEST.guestName || GUEST.fullName);
     if (!gp && !gn) return { status: 'not_found' };
     // Гость на странице выехавших бывает много раз (жил у нас не однажды):

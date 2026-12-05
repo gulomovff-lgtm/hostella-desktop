@@ -498,16 +498,18 @@ html.lg .gt { width: 300px; padding: 16px; border-radius: 18px; color: var(--lg-
 .gt-fill { height: 100%; background: var(--lg-sel-icon); transform-origin: left; }
 .gt-bonus { padding-top: 12px; border-top: 1px solid var(--lg-border); font-size: 12px; }
 
-/* ── Уведомления — матовое стекло, один акцент; ошибка отличается словом и значком, не цветом заливки ── */
-.nt { position: relative; pointer-events: auto; display: flex; align-items: center; gap: 10px; min-width: 260px; max-width: 380px; padding: 11px 12px 13px; border-radius: 14px; overflow: hidden;
-  background: var(--lg-menu, rgba(255,255,255,.92)); color: var(--lg-ink, #1f2328); box-shadow: 0 10px 30px rgba(15,23,42,.14), inset 0 0 0 1px var(--lg-border, rgba(0,0,0,.08)); font-size: 13px; font-weight: 700;
+/* ── Уведомления — матовое стекло; цвет по типу задаёт --nt (значок, лёгкий оттенок, полоса слева и таймер) ── */
+.nt { --nt: #2f9e6b; position: relative; pointer-events: auto; display: flex; align-items: center; gap: 10px; min-width: 260px; max-width: 380px; padding: 11px 12px 13px; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--nt) 14%, transparent), transparent 70%), var(--lg-menu, rgba(255,255,255,.92)); color: var(--lg-ink, #1f2328); box-shadow: 0 10px 30px rgba(15,23,42,.14), inset 0 0 0 1px color-mix(in srgb, var(--nt) 35%, var(--lg-border, rgba(0,0,0,.08))), inset 4px 0 0 var(--nt); font-size: 13px; font-weight: 700;
   animation: nt-in .22s ease-out; }
 html.lg:not(#_) .nt { -webkit-backdrop-filter: blur(16px) saturate(150%) !important; backdrop-filter: blur(16px) saturate(150%) !important; }
-.nt-ico { flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--lg-sel-icon, #2f7a80); box-shadow: inset 0 0 0 1px var(--lg-outline, rgba(47,122,128,.3)); }
+.nt-ico { flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--nt); background: color-mix(in srgb, var(--nt) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt) 35%, transparent); }
+.nt-success { --nt: #2f9e6b; } .nt-info { --nt: #3b7fd1; } .nt-warning { --nt: #d39a12; } .nt-error { --nt: #d2463c; }
+:root[data-theme="dark"] .nt-success { --nt: #4cc28a; } :root[data-theme="dark"] .nt-info { --nt: #6aa5ec; } :root[data-theme="dark"] .nt-warning { --nt: #f0bf45; } :root[data-theme="dark"] .nt-error { --nt: #f07167; }
 .nt-msg { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .nt-x { flex-shrink: 0; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--lg-muted, #64748b); background: transparent; border: none; cursor: pointer; }
 .nt-x:hover { background: var(--lg-hover, rgba(0,0,0,.05)); }
-.nt-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--lg-sel-icon, #2f7a80); opacity: .55; transform-origin: left; animation-name: nt-bar; animation-timing-function: linear; animation-fill-mode: forwards; }
+.nt-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--nt); opacity: .6; transform-origin: left; animation-name: nt-bar; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes nt-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes nt-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .nt { animation: none; } .nt-bar { display: none; } }

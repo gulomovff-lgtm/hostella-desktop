@@ -248,12 +248,14 @@ const Navigation = ({
                 <Icon size={isHoriz ? 19 : 21} strokeWidth={act ? 2.2 : 1.8}/>
                 {isHoriz && <span className="nav-lbl" style={{ fontSize: indent ? 9 : 10 }}>{item.label}</span>}
                 {(item.badge ?? 0) > 0 && (
-                    <span className="absolute top-1 right-1 flex items-center justify-center"
-                        style={{ background: '#e88c40', color: '#fff', fontSize: 9, fontWeight: 900,
-                            minWidth: 16, height: 16, padding: '0 3px', borderRadius: 8,
-                            border: '2px solid var(--nav-bg)', boxSizing: 'content-box',
+                    // Счётчик в свёрнутом меню — маленький (владелец 05.12.2026: «когда меню
+                    // свёрнуто, значок большой цифры»): не закрывает значок пункта.
+                    <span className="absolute flex items-center justify-center"
+                        style={{ top: 5, right: 'calc(50% - 19px)', background: '#e88c40', color: '#fff', fontSize: 8, fontWeight: 800, lineHeight: 1,
+                            minWidth: 11, height: 12, padding: '0 2px', borderRadius: 6,
+                            border: '1.5px solid var(--nav-bg)', boxSizing: 'content-box',
                             animation: item.glow ? 'booking-pulse 1.5s ease-in-out infinite' : 'none' }}>
-                        {item.badge}
+                        {item.badge > 99 ? '99+' : item.badge}
                     </span>
                 )}
             </button>

@@ -1,12 +1,14 @@
 import React, { useEffect, useRef } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 
 /**
  * Уведомление (тост) — новая тема (владелец 05.12.2026: «редизайн уведомлений»).
- * Матовое стекло, цветной значок слева (зелёный — готово, оранжевый — внимание,
- * красный — ошибка), крестик и полоска оставшегося времени. Стили — .nt в liquid-glass.css.
+ * Матовое стекло, крестик и полоска оставшегося времени. Цвет по типу (владелец
+ * 05.12.2026: «всплывающие уведомления распределить по цветам»): зелёный — готово,
+ * синий — сведения (info раньше выглядел как «готово»), жёлтый — внимание,
+ * красный — ошибка. Стили — .nt в liquid-glass.css.
  */
-const ICONS = { success: CheckCircle2, warning: AlertTriangle, error: AlertCircle };
+const ICONS = { success: CheckCircle2, info: Info, warning: AlertTriangle, error: AlertCircle };
 const DURATION = 3000;
 
 const Notification = ({ message, type = 'success', onClose }) => {
