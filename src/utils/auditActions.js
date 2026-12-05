@@ -35,6 +35,7 @@ export const ACTION_META = {
     // Брони
     booking_add:          { icon: '📋', label: 'alBookingAdd',            color: 'purple',  group: 'alGrpBookings' },
     booking_accept:       { icon: '✅', label: 'alBookingAccept',          color: 'emerald', group: 'alGrpBookings' },
+    booking_move:         { icon: '🔁', label: 'alBookingMove',            color: 'indigo',  group: 'alGrpBookings' },
     booking_reject:       { icon: '❌', label: 'alBookingReject',          color: 'rose',    group: 'alGrpBookings' },
     // Финансы
     expense_add:          { icon: '💳', label: 'alExpenseAdd',            color: 'amber',   group: 'alGrpFinance' },

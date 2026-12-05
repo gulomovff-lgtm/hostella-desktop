@@ -83,18 +83,44 @@ const tg = async (method, body) => {
 };
 const checkButton = (code) => ({ inline_keyboard: [[{ text: '🔄 Проверить актуальность', callback_data: `chk:${code}` }]] });
 
-/** Сообщение в бот шале (всем из settings/telegram.shale.chatIds). Ошибки не роняют вызов. */
-const sendShale = async (db, text, replyMarkup) => {
-  if (!String(process.env.SHALE_BOT_TOKEN || '').trim()) return;
+/**
+ * Получатели бота шале: settings/telegram.shale.recipients = [{ chatId, name, active, off:[типы] }]
+ * (настраиваются в программе: Настройки → шале → «Бот шале»). Старый список chatIds — тоже получатели.
+ */
+const recipientsOf = (sh = {}) => {
+  const list = (Array.isArray(sh.recipients) ? sh.recipients : [])
+    .map(r => ({ chatId: String(r?.chatId || '').trim(), active: r?.active !== false, off: new Set(Array.isArray(r?.off) ? r.off : []) }))
+    .filter(r => /^-?\d+$/.test(r.chatId));
+  const have = new Set(list.map(r => r.chatId));
+  for (const id of (Array.isArray(sh.chatIds) ? sh.chatIds : [])) {
+    const c = String(id || '').trim();
+    if (/^-?\d+$/.test(c) && !have.has(c)) { list.push({ chatId: c, active: true, off: new Set() }); have.add(c); }
+  }
+  return list;
+};
+const staffIdsOf = (sh) => new Set(recipientsOf(sh).map(r => r.chatId));
+
+/** Сообщение персоналу шале: только включённым получателям, у кого этот тип не выключен. */
+const sendShale = async (db, text, replyMarkup, type = 'other', photoFileId = '', documentFileId = '') => {
+  if (!String(process.env.SHALE_BOT_TOKEN || '').trim()) return 0;
+  let sent = 0;
   try {
     const s = await db.doc(`${BASE}/settings/telegram`).get();
     const sh = (s.exists && s.data().shale) || {};
-    if (sh.active === false) return;
-    const ids = (Array.isArray(sh.chatIds) ? sh.chatIds : []).map(x => String(x || '').trim()).filter(Boolean);
-    for (const chat_id of ids) {
-      await tg('sendMessage', { chat_id, text, parse_mode: 'HTML', disable_web_page_preview: true, ...(replyMarkup ? { reply_markup: replyMarkup } : {}) });
+    if (sh.active === false) return 0;
+    if ((sh.disabledTypes || []).includes(type)) return 0;
+    for (const r of recipientsOf(sh)) {
+      if (!r.active || r.off.has(type)) continue;
+      const extra = replyMarkup ? { reply_markup: replyMarkup } : {};
+      const j = documentFileId
+        ? await tg('sendDocument', { chat_id: r.chatId, document: documentFileId, caption: text.slice(0, 1000), parse_mode: 'HTML', ...extra })
+        : photoFileId
+        ? await tg('sendPhoto', { chat_id: r.chatId, photo: photoFileId, caption: text.slice(0, 1000), parse_mode: 'HTML', ...extra })
+        : await tg('sendMessage', { chat_id: r.chatId, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
+      if (j?.ok) sent++;
     }
   } catch (e) { console.error('[shaleBot]', e.message); }
+  return sent;
 };
 
 const STATE_TEXT = {
@@ -133,7 +159,9 @@ const bookingCard = (g, { staff = false, now = Date.now() } = {}) => {
 /** Найти бронь по коду: главная запись (не спутник), самая свежая. */
 const findByCode = async (db, code) => {
   const snap = await db.collection(`${BASE}/guests`).where('bookingCode', '==', code).limit(10).get();
-  const list = snap.docs.map(d => ({ ...d.data(), id: d.id, _ref: d.ref })).filter(g => !g.chaletCompanion);
+  // Только шале: брони хостелов боту шале не видны (владелец 05.12.2026 — системы раздельные)
+  const list = snap.docs.map(d => ({ ...d.data(), id: d.id, _ref: d.ref }))
+    .filter(g => g.hostelId === chalet.HOSTEL_ID && !g.chaletCompanion);
   const rank = (g) => ({ active: 4, booking: 3, checked_out: 2, cancelled: 1 }[g.status] || 0);
   return list.sort((x, y) => rank(y) - rank(x))[0] || null;
 };
@@ -171,10 +199,232 @@ async function rememberChat(db, chat, staffIds) {
   await db.doc(`${BASE}/settings/telegram`).set({ shale: { seenChats: { [String(chat.id)]: {
     title: String(title).slice(0, 80), type: chat.type || '', at: new Date().toISOString() } } } }, { merge: true }).catch(() => {});
 }
+/** Ключ API для бота шале на сайте: тот же токен бота, отдельный секрет не нужен. */
+const apiKey = () => {
+  const t = String(process.env.SHALE_BOT_TOKEN || '').trim();
+  return t ? crypto.createHash('sha256').update('shale-api:' + t).digest('hex').slice(0, 48) : '';
+};
+const sameKey = (a, b) => {
+  const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || ''));
+  return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y);
+};
+/** Бронь для бота: без лишних полей (паспорта, оплаты по видам не отдаём). */
+const briefOf = (g, now = Date.now()) => g && ({
+  code: g.bookingCode || '', state: chalet.bookingState(g, now), chaletId: g.roomId, house: g.roomNumber || '',
+  checkIn: chalet.tashkentDay(g.checkInDate), checkOut: chalet.tashkentDay(g.checkOutDate), nights: g.days || 0,
+  guests: g.guestsCount || 1, total: Number(g.totalPrice) || 0, prepay: Number(g.prepayPlanned) || 0,
+  paid: paidOf(g), deposit: Number(g.depositPlanned) || 0, holdUntil: g.holdUntil || null,
+  name: String(g.fullName || '').split(/\s+/)[0] || '', cancelRequested: !!g.cancelRequestedAt,
+  rescheduleRequest: g.rescheduleRequest ? { checkIn: g.rescheduleRequest.checkIn, checkOut: g.rescheduleRequest.checkOut, chaletId: g.rescheduleRequest.chaletId } : null,
+});
+
+/** Внесено по брони: amountPaid или сумма оплат по видам (что больше). */
+function paidOf(g) {
+  return Math.max(Number(g?.amountPaid) || 0, (Number(g?.paidCash) || 0) + (Number(g?.paidCard) || 0) + (Number(g?.paidQR) || 0));
+}
+
+/**
+ * Отмена гостем (бот): только своя бронь (чат привязан), только пока не заселились, только БЕЗ предоплаты.
+ * Запись не удаляется — status 'cancelled', cancelReason 'guest'; из замка дома выходит, даты свободны,
+ * в программе бронь пропадает из списка. Персоналу — уведомление.
+ * С предоплатой (владелец 05.12.2026) — только администратор: бронь остаётся, cancelRequestedAt,
+ * персоналу просьба; отменяют в программе «Отменить бронь» (гостю сообщит chaletBookingWatch).
+ */
+async function cancelByGuest(db, code, chatId) {
+  const g = await findByCode(db, code);
+  if (!g) return { ok: false, error: 'not_found' };
+  if (String(g.guestChatId || '') !== String(chatId)) return { ok: false, error: 'not_yours' };
+  const r = await db.runTransaction(async (tx) => {
+    const s = await tx.get(g._ref);
+    const x = s.data() || {};
+    if (!s.exists || x.status !== 'booking') return { error: x.status === 'cancelled' ? 'already_cancelled' : 'not_cancellable' };
+    if (paidOf(x) > 0) {
+      if (x.cancelRequestedAt) return { error: 'needs_admin', again: true, g: x };
+      tx.update(g._ref, { cancelRequestedAt: new Date().toISOString(), updatedAt: Timestamp.now() });
+      return { error: 'needs_admin', g: { ...x, cancelRequestedAt: new Date().toISOString() } };
+    }
+    const lk = await tx.get(lockRef(db, x.roomId));
+    tx.update(g._ref, { status: 'cancelled', cancelReason: 'guest', cancelledAt: new Date().toISOString(), cancelledBy: 'guest_bot', updatedAt: Timestamp.now() });
+    if (lk.exists) {
+      const stays = { ...(lk.data().stays || {}) };
+      delete stays[s.id];
+      tx.set(lk.ref, { rev: (lk.data().rev || 0) + 1, stays, updatedAt: new Date().toISOString(), by: 'bot' });
+    }
+    return { g: { ...x, status: 'cancelled', cancelReason: 'guest' } };
+  });
+  if (r.error === 'needs_admin') {
+    if (!r.again) {
+      await sendShale(db, [
+        '🙋 <b>Гость просит отменить бронь с предоплатой</b>',
+        bookingCard(r.g, { staff: true }),
+        `💸 Внесено <b>${money(paidOf(r.g))} сум</b>. Сам гость отменить не может.`,
+        'Согласны — откройте бронь в программе и нажмите «Отменить бронь» (гостю придёт сообщение), возврат — отдельно. Не согласны — свяжитесь с гостем.',
+      ].join('\n'), checkButton(r.g.bookingCode), 'bookingCancelled');
+    }
+    return { ok: false, error: 'needs_admin', paid: paidOf(r.g), booking: briefOf(r.g) };
+  }
+  if (r.error) return { ok: false, error: r.error };
+  await sendShale(db, ['🚫 <b>Гость отменил бронь через бот</b>', bookingCard(r.g, { staff: true })].join('\n'), null, 'bookingCancelled');
+  return { ok: true, booking: briefOf(r.g) };
+}
+
+/** Гость переносит бронь сам не позже чем за столько дней до заезда; ближе — только администратор. */
+const MOVE_MIN_DAYS = 7;
+const dayDiff = (a, b) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 864e5);
+
+/**
+ * Перенос гостем (бот), владелец 05.12.2026: до заезда ≥ 7 дней — сам (новые даты/дом свободны, цена
+ * пересчитывается, внесённое сохраняется); ближе — просьба rescheduleRequest, персоналу сообщение,
+ * переносит администратор в программе (кнопка «Перенести»). d: { code, checkIn, checkOut, chaletId? }.
+ */
+async function rescheduleByGuest(db, d, chatId) {
+  const code = (CODE_RE.exec(String(d.code || '').toUpperCase()) || [''])[0];
+  const g = code ? await findByCode(db, code) : null;
+  if (!g) return { ok: false, error: 'not_found' };
+  if (String(g.guestChatId || '') !== String(chatId)) return { ok: false, error: 'not_yours' };
+  const cfg = await readConfig(db);
+  const today = todayTashkent();
+  const chaletId = String(d.chaletId || g.roomId || '');
+  const q = chalet.quoteChalet(cfg, { chaletId, checkIn: String(d.checkIn || ''), checkOut: String(d.checkOut || ''),
+    guests: g.guestsCount || 1, extras: Array.isArray(g.extras) ? g.extras : [] }, today);
+  if (!q.ok) return { ok: false, error: q.error };
+  const ch = cfg.chalets[chaletId];
+  const nowIso = new Date().toISOString();
+  const r = await db.runTransaction(async (tx) => {
+    const s = await tx.get(g._ref);
+    const x = s.data() || {};
+    if (!s.exists || x.status !== 'booking') return { error: 'not_reschedulable' };
+    const lk = await tx.get(lockRef(db, chaletId));
+    const oldLk = x.roomId && x.roomId !== chaletId ? await tx.get(lockRef(db, x.roomId)) : null;
+    const stays = await chaletStays(db, tx);
+    if (chalet.conflictOf(stays, chaletId, q.nightDates, Date.now(), [s.id])) return { error: 'busy' };
+    const before = dayDiff(chalet.tashkentDay(x.checkInDate), today);
+    if (before < MOVE_MIN_DAYS) {
+      const req = { checkIn: d.checkIn, checkOut: d.checkOut, chaletId, at: nowIso };
+      const same = x.rescheduleRequest && x.rescheduleRequest.checkIn === req.checkIn
+        && x.rescheduleRequest.checkOut === req.checkOut && x.rescheduleRequest.chaletId === chaletId;
+      if (!same) tx.update(g._ref, { rescheduleRequest: req, updatedAt: Timestamp.now() });
+      return { error: 'needs_admin', again: same, g: { ...x, rescheduleRequest: req }, daysBefore: before };
+    }
+    const paid = paidOf(x);
+    tx.update(g._ref, {
+      roomId: ch.id, roomNumber: ch.name,
+      checkInDate: chalet.stayIso(d.checkIn, parseInt(cfg.checkInHour) || 15),
+      checkOutDate: chalet.stayIso(d.checkOut, parseInt(cfg.checkOutHour) || 12),
+      days: q.nights, totalPrice: q.total, pricePerNight: Math.round(q.total / q.nights), priceLines: q.lines,
+      prepayPlanned: paid > 0 ? (Number(x.prepayPlanned) || q.prepay) : q.prepay,
+      movedAt: nowIso, movedBy: 'guest_bot',
+      movedFrom: { roomNumber: x.roomNumber || '', checkInDate: x.checkInDate || '', checkOutDate: x.checkOutDate || '' },
+      rescheduleRequest: FieldValue.delete(), updatedAt: Timestamp.now(),
+    });
+    const rest = { ...lockStays(stays, chaletId, Date.now()) };
+    delete rest[s.id];
+    tx.set(lockRef(db, chaletId), { rev: ((lk.exists && lk.data().rev) || 0) + 1, updatedAt: nowIso, by: 'bot',
+      stays: { ...rest, [s.id]: { in: q.nightDates[0], out: d.checkOut } } });
+    if (oldLk?.exists) {
+      const o = { ...(oldLk.data().stays || {}) };
+      delete o[s.id];
+      tx.set(oldLk.ref, { rev: (oldLk.data().rev || 0) + 1, stays: o, updatedAt: nowIso, by: 'bot' });
+    }
+    return { g: x, oldTotal: Number(x.totalPrice) || 0 };
+  });
+  if (r.error === 'needs_admin') {
+    if (!r.again) {
+      await sendShale(db, [
+        '🔁 <b>Гость просит перенести бронь</b>',
+        bookingCard(r.g, { staff: true }),
+        `➡️ Хочет: <b>${esc(ch.name)} · ${dm(d.checkIn)} → ${dm(d.checkOut)}</b> (${q.nights} ноч., ${money(q.total)} сум) — даты свободны.`,
+        `До заезда ${r.daysBefore} дн. (меньше ${MOVE_MIN_DAYS}) — сам перенести не может.`,
+        'Согласны — откройте бронь в программе: «Подставить» → «Перенести». Не согласны — свяжитесь с гостем.',
+      ].join('\n'), checkButton(code), 'reschedule');
+    }
+    return { ok: false, error: 'needs_admin', minDays: MOVE_MIN_DAYS, daysBefore: r.daysBefore, booking: briefOf(r.g) };
+  }
+  if (r.error) return { ok: false, error: r.error };
+  const after = (await g._ref.get()).data();
+  await sendShale(db, [
+    '🔁 <b>Гость перенёс бронь через бот</b>',
+    `было: ${esc(r.g.roomNumber || '')} · ${dmy(r.g.checkInDate)} → ${dmy(r.g.checkOutDate)} · ${money(r.oldTotal)} сум`,
+    bookingCard({ ...after, id: g.id }, { staff: true }),
+  ].join('\n'), checkButton(code), 'reschedule');
+  return { ok: true, booking: briefOf(after), oldTotal: r.oldTotal, total: q.total, diff: q.total - r.oldTotal };
+}
+
 const webhookSecret = () => {
   const t = String(process.env.SHALE_BOT_TOKEN || '').trim();
   return t ? crypto.createHash('sha256').update('shale-webhook:' + t).digest('hex').slice(0, 48) : '';
 };
+
+const SOURCE_TITLE = { shaleuz: 'Бронь с сайта шале', shalebot: 'Бронь через бот шале' };
+/**
+ * Создать бронь дома (сайт и бот шале). d — как в createChaletBooking; opts.source 'shaleuz' | 'shalebot',
+ * opts.guestChatId — чат гостя в боте (ему сообщим о подтверждении / снятии).
+ * → { ok:true, code, total, nights, deposit, prepay, holdUntil, checkUrl } | { ok:false, error }
+ */
+async function placeBooking(db, d, { source = 'shaleuz', guestChatId = '' } = {}) {
+  const fullName = String(d.fullName || '').trim().slice(0, 120);
+  const phone = chalet.normPhone(d.phone);
+  if (!fullName || !phone) return { ok: false, error: 'bad_request' };
+  const cfg = await readConfig(db);
+  if (cfg.active === false) return { ok: false, error: 'closed' };
+  const q = chalet.quoteChalet(cfg, {
+    chaletId: String(d.chaletId || ''), checkIn: String(d.checkIn || ''), checkOut: String(d.checkOut || ''),
+    guests: d.guests, extras: d.extras, promo: d.promo === 'offer' ? 'offer' : undefined,
+  }, todayTashkent());
+  if (!q.ok) return q;
+
+  const ch = cfg.chalets[d.chaletId];
+  const code = chalet.bookingCode();
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const holdUntil = chalet.holdUntilFrom(cfg, nowMs);
+  const ref = db.collection(`${BASE}/guests`).doc();
+  const doc = {
+    fullName, phone, status: 'booking', source, createdBy: source, createdAt: now, updatedAt: Timestamp.now(),
+    hostelId: chalet.HOSTEL_ID, roomId: ch.id, roomNumber: ch.name, bedId: '1', kind: 'chalet',
+    guestsCount: Math.floor(Number(d.guests)), bookingCode: code, holdUntil,
+    checkInDate: chalet.stayIso(d.checkIn, parseInt(cfg.checkInHour) || 15),
+    checkOutDate: chalet.stayIso(d.checkOut, parseInt(cfg.checkOutHour) || 12),
+    days: q.nights, totalPrice: q.total, pricePerNight: Math.round(q.total / q.nights),
+    priceLines: q.lines, extras: q.extras, promo: d.promo === 'offer' ? 'offer' : null,
+    depositPlanned: q.deposit, prepayPlanned: q.prepay,
+    paidCash: 0, paidCard: 0, paidQR: 0, amountPaid: 0,
+    comment: String(d.comment || '').slice(0, 500), lang: ['ru', 'uz', 'en'].includes(d.lang) ? d.lang : 'ru',
+    ...(/^\d+$/.test(String(guestChatId)) ? { guestChatId: String(guestChatId) } : {}),
+  };
+  // Замок дома + все записи шале в одной транзакции: две брони одного дома не пройдут обе
+  const busy = await db.runTransaction(async (tx) => {
+    const lk = await tx.get(lockRef(db, ch.id));
+    const stays = await chaletStays(db, tx);
+    if (chalet.conflictOf(stays, ch.id, q.nightDates, Date.now())) return true;
+    tx.set(ref, doc);
+    tx.set(lockRef(db, ch.id), {
+      rev: ((lk.exists && lk.data().rev) || 0) + 1, updatedAt: now, by: source === 'shalebot' ? 'bot' : 'site',
+      stays: { ...lockStays(stays, ch.id, Date.now()), [ref.id]: { in: q.nightDates[0], out: d.checkOut } },
+    });
+    return false;
+  });
+  if (busy) return { ok: false, error: 'busy' };
+
+  const tgs = await db.doc(`${BASE}/settings/telegram`).get();
+  const botName = (tgs.exists && tgs.data().shale?.botUsername) || '';
+  const extrasTxt = q.extras.map(id => cfg.extras[id]?.name).filter(Boolean).join(', ');
+  await sendShale(db, [
+    `🏔 <b>${SOURCE_TITLE[source] || 'Бронь шале'}</b>`,
+    `🏠 ${esc(ch.name)} · ${dm(d.checkIn)} → ${dm(d.checkOut)} (${q.nights} ноч.)`,
+    `👤 ${esc(fullName)} · ${esc(phone)} · гостей ${doc.guestsCount}`,
+    `💰 <b>${money(q.total)} сум</b> · предоплата: ${money(q.prepay)} · залог ${money(q.deposit)}`,
+    extrasTxt ? `➕ ${esc(extrasTxt)}` : '',
+    doc.comment ? `💬 ${esc(doc.comment)}` : '',
+    `⏳ Даты держим до <b>${hm(holdUntil)}</b> — позвонить, принять предоплату и подтвердить в программе, иначе бронь снимется сама`,
+    `🔖 ${code}`,
+  ].filter(Boolean).join('\n'), checkButton(code), 'newBooking');
+
+  return {
+    ok: true, code, total: q.total, nights: q.nights, deposit: q.deposit, prepay: q.prepay, holdUntil,
+    checkUrl: botName ? `https://t.me/${botName}?start=${code}` : null,
+  };
+}
 
 module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
   const out = {};
@@ -222,69 +472,9 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
       return;
     }
     try {
-      const d = req.body || {};
-      const fullName = String(d.fullName || '').trim().slice(0, 120);
-      const phone = chalet.normPhone(d.phone);
-      if (!fullName || !phone) { res.status(400).json({ ok: false, error: 'bad_request' }); return; }
-      const db = fdb();
-      const cfg = await readConfig(db);
-      if (cfg.active === false) { res.status(409).json({ ok: false, error: 'closed' }); return; }
-      const q = chalet.quoteChalet(cfg, {
-        chaletId: String(d.chaletId || ''), checkIn: String(d.checkIn || ''), checkOut: String(d.checkOut || ''),
-        guests: d.guests, extras: d.extras, promo: d.promo === 'offer' ? 'offer' : undefined,
-      }, todayTashkent());
-      if (!q.ok) { res.status(400).json(q); return; }
-
-      const ch = cfg.chalets[d.chaletId];
-      const code = chalet.bookingCode();
-      const nowMs = Date.now();
-      const now = new Date(nowMs).toISOString();
-      const holdUntil = chalet.holdUntilFrom(cfg, nowMs);
-      const ref = db.collection(`${BASE}/guests`).doc();
-      const doc = {
-        fullName, phone, status: 'booking', source: 'shaleuz', createdBy: 'shaleuz', createdAt: now, updatedAt: Timestamp.now(),
-        hostelId: chalet.HOSTEL_ID, roomId: ch.id, roomNumber: ch.name, bedId: '1', kind: 'chalet',
-        guestsCount: Math.floor(Number(d.guests)), bookingCode: code, holdUntil,
-        checkInDate: chalet.stayIso(d.checkIn, parseInt(cfg.checkInHour) || 15),
-        checkOutDate: chalet.stayIso(d.checkOut, parseInt(cfg.checkOutHour) || 12),
-        days: q.nights, totalPrice: q.total, pricePerNight: Math.round(q.total / q.nights),
-        priceLines: q.lines, extras: q.extras, promo: d.promo === 'offer' ? 'offer' : null,
-        depositPlanned: q.deposit, prepayPlanned: q.prepay,
-        paidCash: 0, paidCard: 0, paidQR: 0, amountPaid: 0,
-        comment: String(d.comment || '').slice(0, 500), lang: ['ru', 'uz', 'en'].includes(d.lang) ? d.lang : 'ru',
-      };
-      // Замок дома + все записи шале в одной транзакции: две брони одного дома не пройдут обе
-      const busy = await db.runTransaction(async (tx) => {
-        const lk = await tx.get(lockRef(db, ch.id));
-        const stays = await chaletStays(db, tx);
-        if (chalet.conflictOf(stays, ch.id, q.nightDates, Date.now())) return true;
-        tx.set(ref, doc);
-        tx.set(lockRef(db, ch.id), {
-          rev: ((lk.exists && lk.data().rev) || 0) + 1, updatedAt: now, by: 'site',
-          stays: { ...lockStays(stays, ch.id, Date.now()), [ref.id]: { in: q.nightDates[0], out: d.checkOut } },
-        });
-        return false;
-      });
-      if (busy) { res.status(409).json({ ok: false, error: 'busy' }); return; }
-
-      const tgs = await db.doc(`${BASE}/settings/telegram`).get();
-      const botName = (tgs.exists && tgs.data().shale?.botUsername) || '';
-      const extrasTxt = q.extras.map(id => cfg.extras[id]?.name).filter(Boolean).join(', ');
-      await sendShale(db, [
-        '🏔 <b>Бронь с сайта шале</b>',
-        `🏠 ${esc(ch.name)} · ${dm(d.checkIn)} → ${dm(d.checkOut)} (${q.nights} ноч.)`,
-        `👤 ${esc(fullName)} · ${esc(phone)} · гостей ${doc.guestsCount}`,
-        `💰 <b>${money(q.total)} сум</b> · предоплата: ${money(q.prepay)} · залог ${money(q.deposit)}`,
-        extrasTxt ? `➕ ${esc(extrasTxt)}` : '',
-        doc.comment ? `💬 ${esc(doc.comment)}` : '',
-        `⏳ Даты держим до <b>${hm(holdUntil)}</b> — позвонить, принять предоплату и подтвердить в программе, иначе бронь снимется сама`,
-        `🔖 ${code}`,
-      ].filter(Boolean).join('\n'), checkButton(code));
-
-      res.json({
-        ok: true, code, total: q.total, nights: q.nights, deposit: q.deposit, prepay: q.prepay, holdUntil,
-        checkUrl: botName ? `https://t.me/${botName}?start=${code}` : null,
-      });
+      const r = await placeBooking(fdb(), req.body || {}, { source: 'shaleuz' });
+      if (!r.ok) { res.status(r.error === 'busy' || r.error === 'closed' ? 409 : 400).json(r); return; }
+      res.json(r);
     } catch (e) {
       console.error('createChaletBooking', e);
       try { await alertOwnerError('Бронь шале (createChaletBooking)', e); } catch { /* */ }
@@ -321,6 +511,11 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
         await tg('sendMessage', { chat_id: b.guestChatId, parse_mode: 'HTML',
           text: `❌ <b>Бронь отменена</b> — по вопросам свяжитесь с менеджером шале.\n\n${bookingCard(b)}` });
       }
+      // Перенёс администратор в программе (свой перенос гость видит в ответе бота)
+      if (b.status === 'booking' && b.movedAt && a.movedAt !== b.movedAt && b.movedBy !== 'guest_bot') {
+        await tg('sendMessage', { chat_id: b.guestChatId, parse_mode: 'HTML',
+          text: `🔁 <b>Бронь перенесена</b>\n\n${bookingCard(b)}`, reply_markup: checkButton(b.bookingCode) });
+      }
       return null;
     });
 
@@ -332,6 +527,108 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
       await handleUpdate(fdb(), req.body || {}, rateLimit);
     } catch (e) { console.error('shaleBotWebhook', e); }
     res.status(200).send('ok');
+  });
+
+  /**
+   * API для бота шале на сайте (сторона сайта шале ведёт разговор, Hostella — брони и персонал).
+   * POST { action, ... }, заголовок X-Shale-Key. Действия: whoami, availability, quote, book, myBookings,
+   * status, link, cancel, notifyStaff. Подробно — docs/SHALE.md.
+   */
+  out.shaleBotApi = functions.runWith({ secrets: SHALE_SECRETS }).https.onRequest(async (req, res) => {
+    if (req.method !== 'POST') { res.status(405).json({ ok: false, error: 'bad_request' }); return; }
+    if (!sameKey(req.get('X-Shale-Key'), apiKey())) { res.status(401).json({ ok: false, error: 'unauthorized' }); return; }
+    const d = req.body || {};
+    const chatId = String(d.chatId ?? '').trim();
+    const okChat = /^-?\d{1,20}$/.test(chatId);
+    try {
+      const db = fdb();
+      const lim = await rateLimit('shapi_' + (okChat ? chatId : 'x'), 120, 10 * 60 * 1000);
+      if (!lim.allowed) { res.status(429).json({ ok: false, error: 'rate_limited' }); return; }
+      const tgs = await db.doc(`${BASE}/settings/telegram`).get();
+      const sh = (tgs.exists && tgs.data().shale) || {};
+      const code = (CODE_RE.exec(String(d.code || '').toUpperCase()) || [''])[0];
+      switch (String(d.action || '')) {
+        case 'whoami':
+          if (!okChat) break;
+          res.json({ ok: true, staff: staffIdsOf(sh).has(chatId) }); return;
+        case 'availability': {
+          const cfg = await readConfig(db);
+          const today = todayTashkent();
+          const okDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ''));
+          const from = okDay(d.from) ? String(d.from) : today;
+          const to = okDay(d.to) ? String(d.to) : new Date(Date.parse(`${today}T00:00:00Z`) + 180 * 864e5).toISOString().slice(0, 10);
+          const busy = chalet.busyNights(await chaletStays(db), from, to, Date.now());
+          const chalets = Object.values(cfg.chalets).filter(c => c.active).map(c => ({
+            id: c.id, name: c.name, capacity: c.capacity, maxGuests: c.capacity, price: c.price, weekendPrice: c.weekendPrice,
+            minNights: 1, minNightsWeekend: parseInt(cfg.minNightsWeekend) || 1 }));
+          const hh = (h) => `${String(parseInt(h) || 0).padStart(2, '0')}:00`;
+          for (const c of chalets) busy[c.id] = busy[c.id] || [];
+          res.json({ ok: true, active: cfg.active !== false, today, chalets, busy, extras: cfg.extras,
+            checkInHour: cfg.checkInHour, checkOutHour: cfg.checkOutHour, holdHours: Number(cfg.holdHours) || 5,
+            depositAmount: parseInt(cfg.depositAmount) || 0, prepayShare: Number(cfg.prepayShare) || 0.3,
+            prepayPercent: Math.round((Number(cfg.prepayShare) || 0.3) * 100),
+            checkInTime: hh(cfg.checkInHour || 15), checkOutTime: hh(cfg.checkOutHour || 12),
+            rules: { longStayDiscount: { fromNights: 5, percent: 10 }, weekendNights: ['fri', 'sat'], holdHours: Number(cfg.holdHours) || 5 },
+            minNightsWeekend: parseInt(cfg.minNightsWeekend) || 1, maxNights: parseInt(cfg.maxNights) || 21, currency: 'UZS' });
+          return;
+        }
+        case 'quote': {
+          const cfg = await readConfig(db);
+          res.json(chalet.quoteChalet(cfg, { chaletId: String(d.chaletId || ''), checkIn: String(d.checkIn || ''),
+            checkOut: String(d.checkOut || ''), guests: d.guests, extras: d.extras }, todayTashkent()));
+          return;
+        }
+        case 'book': {
+          if (!okChat) break;
+          const bl = await rateLimit('shapi_book_' + chatId, 5, 60 * 60 * 1000);
+          if (!bl.allowed) { res.status(429).json({ ok: false, error: 'rate_limited' }); return; }
+          res.json(await placeBooking(db, { ...d, promo: undefined }, { source: 'shalebot', guestChatId: chatId }));
+          return;
+        }
+        case 'myBookings': {
+          if (!okChat) break;
+          const snap = await db.collection(`${BASE}/guests`).where('guestChatId', '==', chatId).limit(30).get();
+          const today = todayTashkent();
+          const list = snap.docs.map(x => ({ ...x.data(), id: x.id }))
+            .filter(g => g.hostelId === chalet.HOSTEL_ID && !g.chaletCompanion && g.bookingCode && chalet.tashkentDay(g.checkOutDate) >= today)
+            .map(g => briefOf(g)).sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+          res.json({ ok: true, bookings: list }); return;
+        }
+        case 'status': {
+          if (!code) break;
+          const g = await findByCode(db, code);
+          res.json(g ? { ok: true, booking: briefOf(g) } : { ok: false, error: 'not_found' }); return;
+        }
+        case 'link': {
+          if (!code || !okChat) break;
+          const g = await findByCode(db, code);
+          if (!g) { res.json({ ok: false, error: 'not_found' }); return; }
+          if (!staffIdsOf(sh).has(chatId) && g.guestChatId !== chatId) await g._ref.update({ guestChatId: chatId });
+          res.json({ ok: true, booking: briefOf(g) }); return;
+        }
+        case 'cancel':
+          if (!code || !okChat) break;
+          res.json(await cancelByGuest(db, code, chatId)); return;
+        case 'reschedule':
+          if (!code || !okChat) break;
+          res.json(await rescheduleByGuest(db, d, chatId)); return;
+        case 'notifyStaff': {
+          const text = String(d.text || '').slice(0, 3500);
+          const photo = String(d.photoFileId || '').slice(0, 300);
+          const file = String(d.documentFileId || '').slice(0, 300);
+          if (!text && !photo && !file) break;
+          const type = ['guestMessage', 'payment', 'other'].includes(d.type) ? d.type : 'other';
+          const gid = String(d.guestChatId ?? '').trim();
+          const body = esc(text) + (/^\d{1,20}$/.test(gid) ? `\n\n↩️ Ответьте реплаем — бот перешлёт гостю.\n🆔 g:${gid}` : '');
+          res.json({ ok: true, sent: await sendShale(db, body, null, type, photo, file) }); return;
+        }
+        default: break;
+      }
+      res.status(400).json({ ok: false, error: 'bad_request' });
+    } catch (e) {
+      console.error('shaleBotApi', e);
+      res.status(500).json({ ok: false, error: 'server' });
+    }
   });
 
   /** Подключить вебхук бота (только супер). Ключ бота не покидает сервер. → { ok, username } */
@@ -366,7 +663,7 @@ async function sweepHolds(db, now = Date.now()) {
       return { ...x, status: 'cancelled', cancelReason: 'unpaid' };
     });
     if (!g) continue;
-    await sendShale(db, `⌛ <b>Бронь снята — не оплачена вовремя</b>\n${bookingCard(g, { staff: true })}`, checkButton(g.bookingCode));
+    await sendShale(db, `⌛ <b>Бронь снята — не оплачена вовремя</b>\n${bookingCard(g, { staff: true })}`, checkButton(g.bookingCode), 'holdExpired');
     if (g.guestChatId) await tg('sendMessage', { chat_id: g.guestChatId, parse_mode: 'HTML', text: `⌛ <b>Бронь снята</b> — предоплата не поступила вовремя.\n\n${bookingCard(g)}` });
   }
   return expired.length;
@@ -375,7 +672,7 @@ async function sweepHolds(db, now = Date.now()) {
 /** Обработка сообщения / нажатия кнопки бота шале. */
 async function handleUpdate(db, u, rateLimit) {
   const s = await db.doc(`${BASE}/settings/telegram`).get();
-  const staffIds = new Set((((s.exists && s.data().shale) || {}).chatIds || []).map(String));
+  const staffIds = staffIdsOf((s.exists && s.data().shale) || {});
   if (u.my_chat_member) {
     const st = u.my_chat_member.new_chat_member?.status;
     if (st === 'member' || st === 'administrator') await rememberChat(db, u.my_chat_member.chat, staffIds);
@@ -422,4 +719,4 @@ async function handleUpdate(db, u, rateLimit) {
 }
 
 module.exports.sendShale = sendShale;
-module.exports._test = { bookingCard, sweepHolds, handleUpdate, webhookSecret, lockStays, ensureWebhook };
+module.exports._test = { bookingCard, sweepHolds, handleUpdate, webhookSecret, lockStays, ensureWebhook, recipientsOf, placeBooking, cancelByGuest, rescheduleByGuest, apiKey, briefOf };

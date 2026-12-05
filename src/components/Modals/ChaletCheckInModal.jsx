@@ -16,7 +16,7 @@ import { housePrices, houseTotal, houseConflict, addDays, stayIso, tashkentDay, 
 const EMPTY = { fullName: '', passport: '', birthDate: '', country: 'Узбекистан', phone: '' };
 const money = (n) => (Number(n) || 0).toLocaleString('ru-RU');
 
-const ChaletCheckInModal = ({ room: initialRoom, rooms = [], guests = [], booking = null, hostelConfig, onClose, onSubmit, onConfirm, onReject, notify, lang = 'ru', checkInHour = 15, checkOutHour = 12 }) => {
+const ChaletCheckInModal = ({ room: initialRoom, rooms = [], guests = [], booking = null, hostelConfig, onClose, onSubmit, onConfirm, onMove, onReject, notify, lang = 'ru', checkInHour = 15, checkOutHour = 12 }) => {
     const t = (k) => TRANSLATIONS[lang]?.[k] || TRANSLATIONS.ru[k] || k;
     const today = tashkentDay(new Date().toISOString());
 
@@ -25,7 +25,8 @@ const ChaletCheckInModal = ({ room: initialRoom, rooms = [], guests = [], bookin
     const prices = useMemo(() => housePrices(room, hostelConfig), [room, hostelConfig]);
 
     const bookedIn = booking ? tashkentDay(booking.checkInDate) : '';
-    const [checkIn, setCheckIn] = useState(bookedIn && bookedIn > today ? bookedIn : today);
+    const initialIn = bookedIn && bookedIn > today ? bookedIn : today;
+    const [checkIn, setCheckIn] = useState(initialIn);
     const [nights, setNights] = useState(Math.max(1, parseInt(booking?.days) || 1));
     const [count, setCount] = useState(Math.min(prices.maxGuests, Math.max(1, parseInt(booking?.guestsCount) || 1)));
     const [people, setPeople] = useState(() => [{ ...EMPTY, fullName: booking?.fullName || '', phone: booking?.phone || '' }]);
@@ -71,6 +72,17 @@ const ChaletCheckInModal = ({ room: initialRoom, rooms = [], guests = [], bookin
 
     // Бронь с сайта: ждёт оплаты (5 ч) / время вышло / подтверждена
     const bState = booking ? bookingState(booking) : null;
+    const prepayPlan = Number(booking?.prepayPlanned) || 0;
+    // Перенос брони: дом или даты отличаются от брони
+    const moved = !!booking && (roomId !== booking.roomId || checkIn !== initialIn || nights !== Math.max(1, parseInt(booking.days) || 1));
+    const ask = booking?.status === 'booking' ? booking.rescheduleRequest : null;
+    const dm = (s) => (s ? `${s.slice(8, 10)}.${s.slice(5, 7)}` : '—');
+    const applyAsk = () => {
+        if (!ask) return;
+        if (ask.chaletId && rooms.some(r => r.id === ask.chaletId)) setRoomId(ask.chaletId);
+        setCheckIn(ask.checkIn);
+        setNights(Math.max(1, Math.round((Date.parse(ask.checkOut) - Date.parse(ask.checkIn)) / 864e5)));
+    };
     const hhmm = (iso) => new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tashkent' });
     const [rejectAsk, setRejectAsk] = useState(false);
     const setPerson = (i, k, v) => setPeople(p => p.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
@@ -83,13 +95,14 @@ const ChaletCheckInModal = ({ room: initialRoom, rooms = [], guests = [], bookin
         if (!String(people[0]?.phone || '').replace(/\D/g, '')) { notify?.(t('chlNeedPhone'), 'error'); return; }
         // Бронь — гостей ещё нет: достаточно главного (имя и телефон). Заселение — паспорт у каждого.
         if (status === 'active' && !people.every(personOk)) { notify?.(t('chlNeedPeople'), 'error'); return; }
-        if (status !== 'active' && !people[0].fullName.trim()) { notify?.(t('chlNeedPeople'), 'error'); return; }
+        if (status !== 'active' && status !== 'move' && !people[0].fullName.trim()) { notify?.(t('chlNeedPeople'), 'error'); return; }
         if (status === 'confirm' && payNow <= 0) { notify?.(t('chlNeedPrepay'), 'error'); return; }
+        if (status === 'move' && (payNow > 0)) { notify?.(t('chlMoveNoPay'), 'error'); return; }
         setBusy(true);
         const nowIso = new Date().toISOString();
         const inIso = status === 'active' && checkIn === today ? nowIso : stayIso(checkIn, checkInHour);
-        const ok = await (status === 'confirm' ? onConfirm : onSubmit)({
-            room, people: status === 'booking' ? people.filter((p, i) => i === 0 || p.fullName.trim()) : people,
+        const ok = await (status === 'confirm' ? onConfirm : status === 'move' ? onMove : onSubmit)({
+            room, people: status === 'booking' || status === 'move' ? people.filter((p, i) => i === 0 || p.fullName.trim()) : people,
             status, checkInDate: inIso, checkOutDate: stayIso(addDays(checkIn, nights), checkOutHour),
             days: nights, totalPrice: totalNum,
             paidCash: parseSum(pay.cash), paidCard: parseSum(pay.card), paidQR: parseSum(pay.qr),
@@ -116,15 +129,31 @@ const ChaletCheckInModal = ({ room: initialRoom, rooms = [], guests = [], bookin
                 <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100">
                     <div className="flex items-baseline gap-3">
                         <h2 className="text-lg font-black text-slate-800 flex items-center gap-2"><Home size={18} className="text-amber-700"/>{t('chlTitle')}</h2>
-                        {booking?.bookingCode && <span className="text-xs font-bold text-slate-400">{t('chlFromSite').replace('{code}', booking.bookingCode)}</span>}
+                        {booking?.bookingCode && <span className="text-xs font-bold text-slate-400">{t(booking.source === 'shalebot' ? 'chlFromBot' : 'chlFromSite').replace('{code}', booking.bookingCode)}</span>}
                         {bState === 'hold' && <span className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">⏳ {t('chlHoldUntil').replace('{t}', hhmm(booking.holdUntil))}</span>}
                         {bState === 'expired' && <span className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-rose-50 text-rose-600">⌛ {t('chlHoldExpired')}</span>}
                         {bState === 'confirmed' && <span className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">✅ {t('chlConfirmedPill')}</span>}
+                        {booking?.cancelRequestedAt && booking.status === 'booking' && <span title={t('chlCancelAskHint')} className="text-[10.5px] font-black px-2 py-0.5 rounded-full bg-rose-50 text-rose-600">🙋 {t('chlCancelAsk')}</span>}
                     </div>
                     <button type="button" onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400"><X size={18}/></button>
                 </div>
 
                 <div className="overflow-y-auto px-5 py-4 space-y-4">
+                    {/* Гость просит перенос (ближе 7 дней до заезда — сам не может) */}
+                    {ask?.checkIn && (
+                        <div className="rounded-xl px-3 py-2 text-sm font-bold bg-rose-50 text-rose-700 flex flex-wrap items-center gap-2">
+                            <span>🔁 {t('chlMoveAsk').replace('{d}', `${dm(ask.checkIn)} → ${dm(ask.checkOut)}`).replace('{h}', rooms.find(r => r.id === ask.chaletId)?.number || booking.roomNumber || '')}</span>
+                            <button type="button" onClick={applyAsk} className="ml-auto text-xs font-bold bg-white border border-rose-200 rounded-lg px-2.5 py-1 hover:bg-rose-100">{t('chlMoveApply')}</button>
+                        </div>
+                    )}
+                    {/* Предоплата по брони: внесена / частично / нет — видно сразу, до заселения */}
+                    {booking && prepayPlan > 0 && (
+                        <div className={`rounded-xl px-3 py-2 text-sm font-bold ${deposit >= prepayPlan ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                            {deposit >= prepayPlan ? '✅ ' + t('chlPrepayOk').replace('{s}', fmtSum(deposit))
+                                : deposit > 0 ? '⚠️ ' + t('chlPrepayPart').replace('{s}', fmtSum(deposit)).replace('{p}', fmtSum(prepayPlan))
+                                : '⚠️ ' + t('chlPrepayNone').replace('{p}', fmtSum(prepayPlan))}
+                        </div>
+                    )}
                     {/* Дом и даты */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                         <label className="space-y-1 col-span-2 md:col-span-1">
@@ -274,6 +303,10 @@ const ChaletCheckInModal = ({ room: initialRoom, rooms = [], guests = [], bookin
                     {booking && onConfirm && bState !== 'confirmed' && (
                         <button type="button" disabled={busy} onClick={() => submit('confirm')} title={t('chlConfirmHint')}
                             className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold disabled:opacity-50">{t('chlConfirmBtn')}</button>
+                    )}
+                    {booking && onMove && booking.status === 'booking' && moved && (
+                        <button type="button" disabled={busy || !!conflict} onClick={() => submit('move')} title={t('chlMoveHint')}
+                            className="px-4 py-2 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-sm font-bold disabled:opacity-50">{t('chlMoveBtn')}</button>
                     )}
                     {!booking && (
                         <button type="button" disabled={busy} onClick={() => submit('booking')}

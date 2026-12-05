@@ -20,6 +20,7 @@ import { normalizeSources, makeSourceId, BUILTIN_LABELS } from '../../utils/gues
 import { BACKUP_COLLS, collectBackup, isCompleteBackup } from '../../utils/backupExport';
 import TRANSLATIONS from '../../constants/translations';
 import ChaletSettingsPanel from './ChaletSettingsPanel';
+import ShaleBotPanel from './ShaleBotPanel';
 
 const inputClass = "w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all text-sm font-medium text-slate-700";
 const labelClass = "block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wide";
@@ -531,6 +532,7 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
             <div className="grid grid-cols-1 gap-4">
                 <HostelBlock hostelId="hostel3" s={settings.hostel3} uploadingLogo={uploadingLogo.hostel3} fileRef={fileRef3} onLogoClick={handleLogoUpload} onChange={handleChange} t={t}/>
                 <ChaletSettingsPanel s={settings.hostel3} onChange={(f, v) => handleChange('hostel3', f, v)}/>
+                <ShaleBotPanel notify={notify}/>
             </div>
             ) :
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

@@ -33,8 +33,8 @@ import { unpaidServices, splitServiceShare } from '../utils/shop';
 import { referrerForCheckin } from '../utils/referral';
 import { getConfig } from '../utils/appConfig';
 import { hostelName, noRegistration, isChaletHostel } from '../constants/hostels.js';
-import { lockHouse, writeLock } from '../utils/chaletLock';
-import { nightsOf, tashkentDay as chaletDay, houseConflict } from '../utils/chalet';
+import { lockHouse, writeLock, lockRefOf } from '../utils/chaletLock';
+import { nightsOf, tashkentDay as chaletDay, houseConflict, lockEntries } from '../utils/chalet';
 import { foreignRule, foreignNightFloor } from '../utils/pricing';
 import { planConfig, planPrice, buildPlanSwitch, newPriceCandidates, buildContinuation, continuationsDue, oldPriceRevertCandidates, repricedPrepaidCandidates, extendsToNewTariff, PLAN_ROOM } from '../utils/stayPlans';
 import { cadastreMatches, NEW_STAY_RESET_KEYS } from '../utils/registrationStatus';
@@ -1913,9 +1913,77 @@ export function useGuestActions(ctx) {
     }
   };
 
+  /**
+   * Шале: перенести бронь (даты / дом / сумма) без оплаты. Персонал — в любой момент; гость через бот
+   * сам — только за 7+ дней до заезда, ближе — просьба (rescheduleRequest), её выполняют здесь
+   * (владелец 05.12.2026). Внесённое по брони не меняется; гостю бот сообщит новые даты (chaletBookingWatch).
+   */
+  const handleChaletMoveBooking = async (d) => {
+    try {
+      const b = d.booking;
+      const room = d.room;
+      if (!b?.id || !room) return false;
+      const now = new Date().toISOString();
+      const days = Math.max(1, parseInt(d.days) || 1);
+      const total = Math.max(0, parseInt(d.totalPrice) || 0);
+      const nights = nightsOf(chaletDay(d.checkInDate), chaletDay(d.checkOutDate));
+      const bRef = doc(db, ...PUBLIC_DATA_PATH, 'guests', b.id);
+      const res = await runTransaction(db, async (tx) => {
+        const cur = await tx.get(bRef);
+        const g = cur.exists() ? cur.data() : null;
+        if (!g || g.status !== 'booking') return { gone: true };
+        const lock = await lockHouse(tx, room.id, nights, [b.id]);
+        if (lock.conflict) return { busy: lock.conflict };
+        // Другой дом — бронь уходит и из замка старого дома (все чтения — до записей)
+        const oldRoomId = g.roomId && g.roomId !== room.id ? g.roomId : '';
+        const oldSnap = oldRoomId ? await tx.get(lockRefOf(oldRoomId)) : null;
+        const guestsCount = Math.max(1, parseInt(d.guestsCount) || parseInt(g.guestsCount) || 1);
+        if (oldSnap?.exists()) {
+          const o = oldSnap.data() || {};
+          tx.set(oldSnap.ref, { rev: (Number(o.rev) || 0) + 1, stays: lockEntries(o.stays || {}, { [b.id]: [] }), updatedAt: now, by: 'app' });
+        }
+        tx.update(bRef, {
+          roomId: room.id, roomNumber: room.number, checkInDate: d.checkInDate, checkOutDate: d.checkOutDate,
+          days, totalPrice: total, pricePerNight: Math.round(total / days), guestsCount,
+          ...(Array.isArray(d.extras) ? { extras: d.extras, chaletBreakfast: d.extras.includes('bf') ? guestsCount : 0 } : {}),
+          ...(Array.isArray(d.priceLines) && d.priceLines.length ? { priceLines: d.priceLines } : {}),
+          ...(d.comment !== undefined ? { comment: String(d.comment || '').slice(0, 500) } : {}),
+          rescheduleRequest: deleteField(), movedAt: now, movedBy: currentUser.login || '',
+          movedFrom: { roomNumber: g.roomNumber || '', checkInDate: g.checkInDate || '', checkOutDate: g.checkOutDate || '' },
+          ...changeStamp(),
+        });
+        // Старые ночи этой брони в замке заменяются новыми (writeLock перезаписывает запись брони)
+        writeLock(tx, lock, { [b.id]: nights });
+        return { g };
+      });
+      if (res.gone) { showNotification(t('chlBookingGone'), 'error'); return false; }
+      if (res.busy) { showNotification(t('chlBusy').replace('{name}', res.busy.fullName || '—'), 'error'); return false; }
+      const dd = (iso) => (iso ? new Date(iso).toLocaleDateString('ru-RU') : '—');
+      sendTelegramMessage([
+        '🔁 <b>Бронь дома перенесена</b>',
+        `было: ${escapeTg(res.g.roomNumber || '')} · ${dd(res.g.checkInDate)} → ${dd(res.g.checkOutDate)}`,
+        `стало: ${escapeTg(room.number)} · ${dd(d.checkInDate)} → ${dd(d.checkOutDate)} (${days} ноч.)`,
+        `👤 ${escapeTg(res.g.fullName || '')} · 💰 ${total.toLocaleString('ru-RU')} сум`,
+        b.bookingCode ? `🔖 ${b.bookingCode}` : '',
+        `👷 ${escapeTg(currentUser.name || currentUser.login)}`,
+      ].filter(Boolean).join('\n'), 'reschedule', null, false, room.hostelId || 'hostel3');
+      logAction(currentUser, 'booking_move', {
+        guestId: b.id, guestName: res.g.fullName, roomNumber: room.number, totalPrice: total, chalet: true,
+        checkInDate: d.checkInDate, checkOutDate: d.checkOutDate,
+        fromCheckIn: res.g.checkInDate, fromCheckOut: res.g.checkOutDate, fromRoom: res.g.roomNumber,
+      });
+      showNotification(t('chlMoved'), 'success');
+      return true;
+    } catch (e) {
+      console.error('[chalet move]', e);
+      showNotification(t('gaErrorPrefix') + (e?.message || e), 'error');
+      return false;
+    }
+  };
+
   return {
     handleUndo, pushUndo, logTransaction,
-    handleCheckInSubmit, handleCheckIn, handleChaletCheckIn, handleChaletConfirmBooking,
+    handleCheckInSubmit, handleCheckIn, handleChaletCheckIn, handleChaletConfirmBooking, handleChaletMoveBooking,
     handleCheckOut, handleCheckOutWorkers, handlePayment, handleExtendGuest,
     handleSuperPayment, handleBulkExtend,
     handleCreateDebt, handleActivateBooking,

@@ -987,7 +987,7 @@ function App() {
 
   const {
     handleUndo, pushUndo,
-    handleCheckInSubmit, handleChaletCheckIn, handleChaletConfirmBooking,
+    handleCheckInSubmit, handleChaletCheckIn, handleChaletConfirmBooking, handleChaletMoveBooking,
     handleCheckOut, handleCheckOutWorkers, handlePayment, handleExtendGuest,
     handleSuperPayment, handleBulkExtend,
     handleCreateDebt, handleActivateBooking,
@@ -3096,6 +3096,7 @@ return (
                 onClose={() => setCheckInModal({open: false, room: null, bedId: null, date: null, client: null})}
                 onSubmit={handleChaletCheckIn}
                 onConfirm={handleChaletConfirmBooking}
+                onMove={handleChaletMoveBooking}
                 onReject={(b) => { handleRejectBooking(b); setCheckInModal({open: false, room: null, bedId: null, date: null, client: null}); }}
                 notify={showNotification}
                 lang={lang}

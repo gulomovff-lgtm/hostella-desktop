@@ -257,7 +257,7 @@ exports.sendTelegramMessage = functions.runWith({ secrets: ['TELEGRAM_BOT_TOKEN'
         const s = await shDb.doc('artifacts/hostella-multi-v4/public/data/settings/telegram').get();
         const off = new Set((s.exists && s.data().shale?.disabledTypes) || []);
         if (data.notificationType && off.has(data.notificationType)) return { success: true, sent: 0, total: 0, skipped: 'type_disabled' };
-        await require('./chaletFunctions').sendShale(shDb, sanitizeTgHtml(data.text));
+        await require('./chaletFunctions').sendShale(shDb, sanitizeTgHtml(data.text), null, String(data.notificationType || 'other'));
         return { success: true, routed: 'shale' };
     }
 
@@ -423,6 +423,11 @@ exports.getAvailability = functions.https.onRequest(async (req, res) => {
     const { hostelId, bedType } = req.query;
     if (!hostelId || !bedType) {
         res.status(400).json({ ok: false, error: 'hostelId and bedType required' });
+        return;
+    }
+    // Только хостелы. Шале (hostel3) — своя система, сайту/боту хостелов не видна (владелец 05.12.2026)
+    if (hostelId !== 'hostel1' && hostelId !== 'hostel2') {
+        res.status(400).json({ ok: false, error: 'unknown hostelId' });
         return;
     }
 
@@ -1127,8 +1132,9 @@ exports.getFreeBeds = functions
         const rooms = {};
         roomsSnap.forEach(doc => {
             const d = doc.data();
-            // Шале (hostel3) — дома, не койки: в свободные места хостелов не входит
-            if (d.hostelId === 'hostel3' && hostelFilter !== 'hostel3') return;
+            // Шале (hostel3) — отдельная система (свой сайт и бот, getChaletAvailability / shaleBotApi):
+            // сайту и боту хостелов не отдаётся никогда, даже по ?hostelId=hostel3 (владелец 05.12.2026)
+            if (d.hostelId === 'hostel3') return;
             rooms[doc.id] = {
                 id: doc.id,
                 hostelId: d.hostelId || 'hostel1',
@@ -1155,7 +1161,7 @@ exports.getFreeBeds = functions
         });
 
         // 3. Агрегируем по хостелам
-        const HOSTEL_NAMES = { hostel1: 'Хостел №1', hostel2: 'Хостел №2', hostel3: 'Шале' };
+        const HOSTEL_NAMES = { hostel1: 'Хостел №1', hostel2: 'Хостел №2' };
         const hostelStats = {};
         const roomList = [];
 

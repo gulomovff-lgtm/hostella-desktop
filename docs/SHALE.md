@@ -108,3 +108,36 @@
 - Залог при выезде (возврат / на баланс / удержание).
 - Сообщение гостю ботом шале (адрес, код двери, Wi-Fi).
 - Payme/Click для предоплаты.
+
+## Бот шале: разговор — на стороне сайта шале, брони и персонал — Hostella (05.12.2026)
+
+Владелец: «мозг» бота (ответы гостям, ожидание нескольких сообщений подряд, бронь, отмена, чеки) делает
+агент сайта шале на своём хостинге; Hostella даёт API и шлёт уведомления персоналу.
+
+**Раздельность систем.** Бот и сайт хостелов шале не видят: `getFreeBeds` и `getPublicAvailability` дома
+шале не отдают никогда, `getAvailability` принимает только hostel1/hostel2, `createWebBooking` пишет только
+hostel1/hostel2. Бот шале видит только hostel3 (`findByCode`, `myBookings`, брони — только шале).
+
+**Получатели** — `settings/telegram.shale.recipients = [{ chatId, name, active, off:[типы] }]`, экран
+«Настройки → Бот шале» (только в режиме шале). Старый `chatIds` тоже считается получателями.
+`seenChats` — кто писал боту / куда добавили (кнопка «В получатели»).
+
+**Вебхук** ставится сам (chaletHoldSweep раз в 10 мин, `shale.hookKey` — отпечаток ключа). Когда бот сайта
+шале будет готов, он ставит setWebhook на свой адрес; Hostella обратно не перебивает (пока ключ бота тот же).
+
+**API** `POST /shaleBotApi`, заголовок `X-Shale-Key` = первые 48 hex sha256("shale-api:" + токен бота).
+`{action}`: whoami {chatId} · availability {from?,to?} · quote {chaletId,checkIn,checkOut,guests,extras?} ·
+book {…, fullName, phone, chatId} (source 'shalebot') · myBookings {chatId} · status {code} · link {code, chatId} ·
+cancel {code, chatId} — только своя бронь, до заезда и БЕЗ предоплаты (с предоплатой → {ok:false, error:"needs_admin", paid}: бронь остаётся, cancelRequestedAt, персоналу просьба, отменяет администратор в программе): status 'cancelled', cancelReason 'guest', замок
+освобождается, в программе бронь пропадает · notifyStaff {text, type?, photoFileId?, guestChatId?}.
+
+**Предоплата.** Окно заселения показывает: внесена / частично / не внесена. Подтверждение оплаты — кассир
+в программе («Подтвердить оплатой»), бот только пересылает чек персоналу.
+
+**Перенос брони** (владелец 05.12.2026). Гость сам (`reschedule {code, chatId, checkIn, checkOut, chaletId?}`) —
+только если до заезда ≥ 7 дней: новые даты/дом свободны → бронь переносится, цена пересчитывается (без скидки
+сайта), внесённое сохраняется, ответ `{ok, booking, oldTotal, total, diff}`. Ближе 7 дней →
+`{ok:false, error:'needs_admin', minDays:7, daysBefore}`: бронь не меняется, `rescheduleRequest {checkIn, checkOut,
+chaletId}`, персоналу просьба (тип reschedule). Администратор в окне брони: плашка «Гость просит перенос» →
+«Подставить» → «Перенести» (handleChaletMoveBooking, без оплаты, замок старого и нового дома в одной транзакции);
+гостю бот пишет «Бронь перенесена» (chaletBookingWatch, movedAt).
