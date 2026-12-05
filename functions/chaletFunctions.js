@@ -29,9 +29,8 @@ const BASE = 'artifacts/hostella-multi-v4/public/data';
 const fdb = () => require('firebase-admin/firestore').getFirestore('hostella');
 const { Timestamp, FieldValue } = require('firebase-admin/firestore');
 
-// Бот шале владелец заводит сам. Когда секрет SHALE_BOT_TOKEN будет создан — вписать его сюда
-// (['SHALE_BOT_TOKEN']) и в sendTelegramMessage (index.js), затем выложить функции шале.
-const SHALE_SECRETS = [];
+// Ключ бота шале — секрет SHALE_BOT_TOKEN (создан владельцем 05.12.2026). Он же в sendTelegramMessage (index.js).
+const SHALE_SECRETS = ['SHALE_BOT_TOKEN'];
 const TG_API = () => String(process.env.SHALE_TG_API || 'https://api.telegram.org').replace(/\/$/, '');
 
 const ORIGINS = new Set([
@@ -140,6 +139,38 @@ const findByCode = async (db, code) => {
 };
 
 const CODE_RE = /SH-[A-HJ-NP-Z2-9]{6}/;
+const hookKeyOf = (secret) => crypto.createHash('sha256').update('hook:' + secret).digest('hex').slice(0, 12);
+
+/**
+ * Подключить вебхук бота, если ещё не подключён (или ключ бота сменили). Вызывается снятием броней
+ * каждые 10 минут — владельцу ничего нажимать не надо. В настройках — только отпечаток, не ключ.
+ */
+async function ensureWebhook(db) {
+  const secret = webhookSecret();
+  if (!secret) return null;
+  const ref = db.doc(`${BASE}/settings/telegram`);
+  const s = await ref.get();
+  const sh = (s.exists && s.data().shale) || {};
+  const key = hookKeyOf(secret);
+  if (sh.hookKey === key && sh.botUsername) return sh.botUsername;
+  const project = process.env.GCLOUD_PROJECT || 'hostella-app-a1e07';
+  const me = await tg('getMe', {});
+  const hook = await tg('setWebhook', {
+    url: `https://us-central1-${project}.cloudfunctions.net/shaleBotWebhook`,
+    secret_token: secret, allowed_updates: ['message', 'callback_query', 'my_chat_member'], drop_pending_updates: true,
+  });
+  if (!me?.ok || !hook?.ok) return null;
+  await ref.set({ shale: { botUsername: me.result.username, hookKey: key, hookAt: new Date().toISOString() } }, { merge: true });
+  return me.result.username;
+}
+
+/** Запомнить чат, писавший боту / добавивший его в группу, — чтобы супер выбрал получателей. */
+async function rememberChat(db, chat, staffIds) {
+  if (!chat || staffIds.has(String(chat.id))) return;
+  const title = chat.title || [chat.first_name, chat.last_name].filter(Boolean).join(' ') || chat.username || '';
+  await db.doc(`${BASE}/settings/telegram`).set({ shale: { seenChats: { [String(chat.id)]: {
+    title: String(title).slice(0, 80), type: chat.type || '', at: new Date().toISOString() } } } }, { merge: true }).catch(() => {});
+}
 const webhookSecret = () => {
   const t = String(process.env.SHALE_BOT_TOKEN || '').trim();
   return t ? crypto.createHash('sha256').update('shale-webhook:' + t).digest('hex').slice(0, 48) : '';
@@ -268,7 +299,12 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
    */
   out.chaletHoldSweep = functions.runWith({ secrets: SHALE_SECRETS, timeoutSeconds: 120 })
     .pubsub.schedule('every 10 minutes').timeZone('Asia/Tashkent')
-    .onRun(async () => { await sweepHolds(fdb()); return null; });
+    .onRun(async () => {
+      const db = fdb();
+      try { await ensureWebhook(db); } catch (e) { console.error('[shaleBot] webhook', e.message); }
+      await sweepHolds(db);
+      return null;
+    });
 
   /** Гостю — сообщение, когда бронь подтвердили (confirmedAt появился), если он писал боту. */
   out.chaletBookingWatch = functions.runWith({ secrets: SHALE_SECRETS })
@@ -306,7 +342,7 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
     const me = await tg('getMe', {});
     const hook = await tg('setWebhook', {
       url: `https://us-central1-${project}.cloudfunctions.net/shaleBotWebhook`,
-      secret_token: webhookSecret(), allowed_updates: ['message', 'callback_query'], drop_pending_updates: true,
+      secret_token: webhookSecret(), allowed_updates: ['message', 'callback_query', 'my_chat_member'], drop_pending_updates: true,
     });
     if (!me?.ok || !hook?.ok) throw new functions.https.HttpsError('internal', 'Telegram не принял настройку');
     await fdb().doc(`${BASE}/settings/telegram`).set({ shale: { botUsername: me.result.username } }, { merge: true });
@@ -340,6 +376,11 @@ async function sweepHolds(db, now = Date.now()) {
 async function handleUpdate(db, u, rateLimit) {
   const s = await db.doc(`${BASE}/settings/telegram`).get();
   const staffIds = new Set((((s.exists && s.data().shale) || {}).chatIds || []).map(String));
+  if (u.my_chat_member) {
+    const st = u.my_chat_member.new_chat_member?.status;
+    if (st === 'member' || st === 'administrator') await rememberChat(db, u.my_chat_member.chat, staffIds);
+    return;
+  }
   if (u.callback_query) {
     const cq = u.callback_query;
     const chatId = String(cq.message?.chat?.id || cq.from?.id || '');
@@ -363,7 +404,9 @@ async function handleUpdate(db, u, rateLimit) {
   const chatId = String(msg.chat.id);
   const text = String(msg.text || '').toUpperCase();
   const m = CODE_RE.exec(text);
+  if (!m && msg.chat.type !== 'private') { await rememberChat(db, msg.chat, staffIds); return; }
   if (!m) {
+    await rememberChat(db, msg.chat, staffIds);
     await tg('sendMessage', { chat_id: chatId, text: 'Здравствуйте! Это бот шале. Пришлите код брони (вида SH-XXXXXX) — покажу её статус.' });
     return;
   }
@@ -379,4 +422,4 @@ async function handleUpdate(db, u, rateLimit) {
 }
 
 module.exports.sendShale = sendShale;
-module.exports._test = { bookingCard, sweepHolds, handleUpdate, webhookSecret, lockStays };
+module.exports._test = { bookingCard, sweepHolds, handleUpdate, webhookSecret, lockStays, ensureWebhook };

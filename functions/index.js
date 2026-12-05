@@ -233,7 +233,7 @@ function isUpperCase(str) {
 
 // --- TELEGRAM MESSAGE FUNCTION ---
 // Reads recipients from Firestore settings/telegram, filters by notificationType
-exports.sendTelegramMessage = functions.runWith({ secrets: ['TELEGRAM_BOT_TOKEN', 'KPP_BOT_TOKEN'] }).https.onCall(async (data, context) => {
+exports.sendTelegramMessage = functions.runWith({ secrets: ['TELEGRAM_BOT_TOKEN', 'KPP_BOT_TOKEN', 'SHALE_BOT_TOKEN'] }).https.onCall(async (data, context) => {
     if (!context.auth) {
         throw new functions.https.HttpsError('unauthenticated', 'User must be authenticated to send messages');
     }
