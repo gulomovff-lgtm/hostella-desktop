@@ -49,6 +49,23 @@ const readConfig = async (db) => {
   const s = await db.doc(`${BASE}/settings/hostelConfig`).get();
   return chalet.chaletConfig(s.exists ? s.data() : {});
 };
+// Короткий кэш настроек для API бота (shaleBotApi): функция в us-central1, база в eur3 — каждое чтение
+// ~0,1–0,2 с через океан. Цены и получатели меняются редко; бронь всё равно проверяется свежими данными
+// в транзакции (placeBooking), поэтому 30 с устаревания безопасны.
+const SETTINGS_TTL = 30 * 1000;
+const memo = new Map();
+const cached = (key, load) => {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < SETTINGS_TTL) return hit.p;
+  const p = load().catch((e) => { memo.delete(key); throw e; });
+  memo.set(key, { at: Date.now(), p });
+  return p;
+};
+const readConfigCached = (db) => cached('cfg', () => readConfig(db));
+const readShaleTg = (db) => cached('tg', async () => {
+  const tgs = await db.doc(`${BASE}/settings/telegram`).get();
+  return (tgs.exists && tgs.data().shale) || {};
+});
 const staysQuery = (db) => db.collection(`${BASE}/guests`).where('hostelId', '==', chalet.HOSTEL_ID);
 const chaletStays = async (db, tx) => {
   const snap = tx ? await tx.get(staysQuery(db)) : await staysQuery(db).get();
@@ -657,22 +674,29 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
     const okChat = /^-?\d{1,20}$/.test(chatId);
     try {
       const db = fdb();
-      const lim = await rateLimit('shapi_' + (okChat ? chatId : 'x'), 120, 10 * 60 * 1000);
+      // Счётчик частоты и чтения делаются параллельно (раньше — по очереди, 4–6 переходов через океан).
+      // Получатели бота (settings/telegram) нужны только действиям персонала — читаются по требованию, из кэша.
+      const action = String(d.action || '');
+      const limP = rateLimit('shapi_' + (okChat ? chatId : 'x'), 120, 10 * 60 * 1000);
+      const shP = ['whoami', 'link', 'staffCancel', 'confirmPayment'].includes(action) ? readShaleTg(db) : null;
+      const cfgP = ['availability', 'quote'].includes(action) ? readConfigCached(db) : null;
+      const staysP = action === 'availability' ? chaletStays(db) : null;
+      [shP, cfgP, staysP].forEach(x => x && x.catch(() => {})); // ошибку покажет await ниже, без «unhandled»
+      const lim = await limP;
       if (!lim.allowed) { res.status(429).json({ ok: false, error: 'rate_limited' }); return; }
-      const tgs = await db.doc(`${BASE}/settings/telegram`).get();
-      const sh = (tgs.exists && tgs.data().shale) || {};
+      const sh = shP ? await shP : {};
       const code = (CODE_RE.exec(String(d.code || '').toUpperCase()) || [''])[0];
-      switch (String(d.action || '')) {
+      switch (action) {
         case 'whoami':
           if (!okChat) break;
           res.json({ ok: true, staff: staffIdsOf(sh).has(chatId) }); return;
         case 'availability': {
-          const cfg = await readConfig(db);
+          const cfg = await cfgP;
           const today = todayTashkent();
           const okDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ''));
           const from = okDay(d.from) ? String(d.from) : today;
           const to = okDay(d.to) ? String(d.to) : new Date(Date.parse(`${today}T00:00:00Z`) + 180 * 864e5).toISOString().slice(0, 10);
-          const busy = chalet.busyNights(await chaletStays(db), from, to, Date.now());
+          const busy = chalet.busyNights(await staysP, from, to, Date.now());
           const chalets = Object.values(cfg.chalets).filter(c => c.active).map(c => ({
             id: c.id, name: c.name, capacity: c.capacity, maxGuests: c.capacity, price: c.price, weekendPrice: c.weekendPrice,
             minNights: 1, minNightsWeekend: parseInt(cfg.minNightsWeekend) || 1 }));
@@ -688,7 +712,7 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
           return;
         }
         case 'quote': {
-          const cfg = await readConfig(db);
+          const cfg = await cfgP;
           res.json(chalet.quoteChalet(cfg, { chaletId: String(d.chaletId || ''), checkIn: String(d.checkIn || ''),
             checkOut: String(d.checkOut || ''), guests: d.guests, extras: d.extras }, todayTashkent()));
           return;

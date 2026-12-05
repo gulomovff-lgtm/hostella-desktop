@@ -2,7 +2,6 @@ const functions = require("firebase-functions/v1");
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { FieldValue } = require('firebase-admin/firestore');
-const vision = require("@google-cloud/vision");
 const crypto = require("crypto");
 
 // Экранирование пользовательских значений для Telegram HTML parse_mode.
@@ -42,7 +41,10 @@ if (!getApps().length) {
   initializeApp();
 }
 
-const client = new vision.ImageAnnotatorClient();
+// Клиенты Vision и FirestoreAdmin создаются при первом вызове, а не при загрузке модуля:
+// их gRPC-библиотеки тяжёлые и раньше удлиняли холодный старт КАЖДОЙ функции (shaleBotApi — 3–7 с, 05.12.2026).
+let visionClient = null;
+const getVisionClient = () => (visionClient ||= new (require("@google-cloud/vision").ImageAnnotatorClient)());
 
 exports.scanPassport = functions
   .runWith({ 
@@ -70,7 +72,7 @@ exports.scanPassport = functions
       features: [{ type: "TEXT_DETECTION" }],
     };
 
-    const [result] = await client.annotateImage(request);
+    const [result] = await getVisionClient().annotateImage(request);
     const fullText = result.fullTextAnnotation ? result.fullTextAnnotation.text : "";
     
     console.log("OCR Result Text:", fullText); // Debug log in Cloud Console
@@ -1229,8 +1231,8 @@ exports.getFreeBeds = functions
 // Требует: план Blaze (уже включён, раз функции работают) и право экспорта у
 // сервис-аккаунта функций (роль Editor у App Engine SA по умолчанию это покрывает).
 // ─────────────────────────────────────────────────────────────────────────────
-const { v1: firestoreV1 } = require("@google-cloud/firestore");
-const firestoreAdminClient = new firestoreV1.FirestoreAdminClient();
+let firestoreAdminClientInst = null;
+const getFirestoreAdminClient = () => (firestoreAdminClientInst ||= new (require("@google-cloud/firestore").v1.FirestoreAdminClient)());
 
 exports.scheduledFirestoreBackup = functions
   .runWith({ memory: '256MB', timeoutSeconds: 540, secrets: ['TELEGRAM_BOT_TOKEN'] })
@@ -1249,6 +1251,7 @@ exports.scheduledFirestoreBackup = functions
 
     const ts = new Date().toISOString().replace(/[:.]/g, "-");
     const outputUriPrefix = `gs://${bucketName}/firestore-backups/${ts}`;
+    const firestoreAdminClient = getFirestoreAdminClient();
     const name = firestoreAdminClient.databasePath(projectId, databaseId);
 
     try {
