@@ -204,8 +204,9 @@ async function ensureWebhook(db) {
   const key = hookKeyOf(secret);
   const project = process.env.GCLOUD_PROJECT || 'hostella-app-a1e07';
   const url = `https://${FN_REGION}-${project}.cloudfunctions.net/shaleBotWebhook`;
-  // Сменился ключ бота или регион функций (переезд в Европу 07.12.2026) — переподключаем
-  if (sh.hookKey === key && sh.botUsername && sh.hookUrl === url) return sh.botUsername;
+  // Только при смене ключа бота. Адрес НЕ сверяем: вебхук @Shaleuzbot ведёт PHP-бот сайта шале
+  // (hostella.uz/myshale.uz/bot/shale-bot.php) — перехватывать его нельзя (07.12.2026).
+  if (sh.hookKey === key && sh.botUsername) return sh.botUsername;
   const me = await tg('getMe', {});
   const hook = await tg('setWebhook', {
     url,
