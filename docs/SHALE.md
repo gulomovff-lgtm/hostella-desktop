@@ -71,11 +71,12 @@
 - Бот: уведомление о брони с кнопкой «🔄 Проверить актуальность» (обновляет статус в сообщении).
   Гость: ссылка `https://t.me/<бот>?start=SH-XXXXXX` (сайт получает `checkUrl`) или код в чат — бот
   показывает статус (без телефона), запоминает чат (`guestChatId`) и пишет гостю о подтверждении,
-  отмене и снятии. Функции: `shaleBotWebhook` (секретный заголовок из ключа бота), `shaleBotSetup`
-  (супер: ставит вебхук, сохраняет `settings/telegram.shale.botUsername`), `chaletBookingWatch`.
+  отмене и снятии. Функции: `shaleBotWebhook` (секретный заголовок из ключа бота), `chaletBookingWatch`.
+  Вебхук @Shaleuzbot ведёт PHP-бот сайта (hostella.uz/myshale.uz/bot/shale-bot.php); функции его НЕ ставят
+  (`shaleBotSetup` удалена 07.12.2026). Имя бота `settings/telegram.shale.botUsername` запоминает chaletHoldSweep (getMe).
 - Когда владелец создаст бота: `firebase functions:secrets:set SHALE_BOT_TOKEN`, вписать имя в
   `SHALE_SECRETS` (functions/chaletFunctions.js) и в `sendTelegramMessage` (index.js), выложить функции
-  шале, вызвать `shaleBotSetup` от супера.
+  шале.
 
 ## Сайт шале (контракт с сессией сайта, `C:/Users/user/Shale/site`)
 

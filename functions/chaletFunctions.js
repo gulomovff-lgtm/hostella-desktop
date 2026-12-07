@@ -189,31 +189,20 @@ const findByCode = async (db, code) => {
 };
 
 const CODE_RE = /SH-[A-HJ-NP-Z2-9]{6}/;
-const hookKeyOf = (secret) => crypto.createHash('sha256').update('hook:' + secret).digest('hex').slice(0, 12);
-
 /**
- * Подключить вебхук бота, если ещё не подключён (или ключ бота сменили). Вызывается снятием броней
- * каждые 10 минут — владельцу ничего нажимать не надо. В настройках — только отпечаток, не ключ.
+ * Запомнить имя бота шале (для ссылок t.me и статуса в программе). Вызывается снятием броней каждые
+ * 10 минут. Вебхук НЕ трогаем: @Shaleuzbot ведёт PHP-бот сайта шале
+ * (hostella.uz/myshale.uz/bot/shale-bot.php) — перехватывать его нельзя (07.12.2026).
  */
-async function ensureWebhook(db) {
-  const secret = webhookSecret();
-  if (!secret) return null;
+async function ensureBotName(db) {
+  if (!webhookSecret()) return null;
   const ref = db.doc(`${BASE}/settings/telegram`);
   const s = await ref.get();
   const sh = (s.exists && s.data().shale) || {};
-  const key = hookKeyOf(secret);
-  const project = process.env.GCLOUD_PROJECT || 'hostella-app-a1e07';
-  const url = `https://${FN_REGION}-${project}.cloudfunctions.net/shaleBotWebhook`;
-  // Только при смене ключа бота. Адрес НЕ сверяем: вебхук @Shaleuzbot ведёт PHP-бот сайта шале
-  // (hostella.uz/myshale.uz/bot/shale-bot.php) — перехватывать его нельзя (07.12.2026).
-  if (sh.hookKey === key && sh.botUsername) return sh.botUsername;
+  if (sh.botUsername) return sh.botUsername;
   const me = await tg('getMe', {});
-  const hook = await tg('setWebhook', {
-    url,
-    secret_token: secret, allowed_updates: ['message', 'callback_query', 'my_chat_member'], drop_pending_updates: true,
-  });
-  if (!me?.ok || !hook?.ok) return null;
-  await ref.set({ shale: { botUsername: me.result.username, hookKey: key, hookUrl: url, hookAt: new Date().toISOString() } }, { merge: true });
+  if (!me?.ok) return null;
+  await ref.set({ shale: { botUsername: me.result.username } }, { merge: true });
   return me.result.username;
 }
 
@@ -770,7 +759,7 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
     .pubsub.schedule('every 10 minutes').timeZone('Asia/Tashkent')
     .onRun(async () => {
       const db = fdb();
-      try { await ensureWebhook(db); } catch (e) { console.error('[shaleBot] webhook', e.message); }
+      try { await ensureBotName(db); } catch (e) { console.error('[shaleBot] getMe', e.message); }
       await sweepHolds(db);
       return null;
     });
@@ -991,21 +980,6 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
     }
   });
 
-  /** Подключить вебхук бота (только супер). Ключ бота не покидает сервер. → { ok, username } */
-  out.shaleBotSetup = functions.runWith({ secrets: SHALE_SECRETS }).https.onCall(async (data, context) => {
-    if (!context.auth || context.auth.token?.hostellaRole !== 'super') throw new functions.https.HttpsError('permission-denied', 'Только супер');
-    if (!webhookSecret()) throw new functions.https.HttpsError('failed-precondition', 'Нет ключа бота шале (SHALE_BOT_TOKEN)');
-    const project = process.env.GCLOUD_PROJECT || 'hostella-app-a1e07';
-    const me = await tg('getMe', {});
-    const hook = await tg('setWebhook', {
-      url: `https://${FN_REGION}-${project}.cloudfunctions.net/shaleBotWebhook`,
-      secret_token: webhookSecret(), allowed_updates: ['message', 'callback_query', 'my_chat_member'], drop_pending_updates: true,
-    });
-    if (!me?.ok || !hook?.ok) throw new functions.https.HttpsError('internal', 'Telegram не принял настройку');
-    await fdb().doc(`${BASE}/settings/telegram`).set({ shale: { botUsername: me.result.username } }, { merge: true });
-    return { ok: true, username: me.result.username };
-  });
-
   return out;
 };
 
@@ -1079,4 +1053,4 @@ async function handleUpdate(db, u, rateLimit) {
 }
 
 module.exports.sendShale = sendShale;
-module.exports._test = { clickPrepare, clickComplete, payStatusOf, bookingCard, sweepHolds, handleUpdate, webhookSecret, lockStays, ensureWebhook, recipientsOf, placeBooking, cancelByGuest, rescheduleByGuest, cancelByStaff, cleanButtons, apiKey, briefOf };
+module.exports._test = { clickPrepare, clickComplete, payStatusOf, bookingCard, sweepHolds, handleUpdate, webhookSecret, lockStays, ensureBotName, recipientsOf, placeBooking, cancelByGuest, rescheduleByGuest, cancelByStaff, cleanButtons, apiKey, briefOf };
