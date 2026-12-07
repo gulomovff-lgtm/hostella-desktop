@@ -50,7 +50,7 @@ test('занятость: ночи по Ташкенту, бронь и живу
     { roomId: 'chalet1', status: 'checked_out', checkInDate: ch.stayIso('2026-12-10', 15), checkOutDate: ch.stayIso('2026-12-12', 12) },
     { roomId: 'chalet2', status: 'active', checkInDate: '2026-12-05T10:00:00.000Z', checkOutDate: '2026-12-06T07:00:00.000Z' },
   ];
-  const b = ch.busyNights(stays);
+  const b = ch.busyNights(stays, '', '', Date.parse('2026-12-05T12:00:00Z')); // дата закреплена: живущий после срока держит и «сегодня»
   assert.deepEqual(b.chalet1, ['2026-12-18', '2026-12-19']);
   assert.deepEqual(b.chalet2, ['2026-12-05']);
   assert.equal(ch.overlaps(['2026-12-19', '2026-12-20'], b.chalet1), true);

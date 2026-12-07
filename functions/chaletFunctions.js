@@ -24,6 +24,7 @@
 const functions = require('firebase-functions/v1');
 const crypto = require('crypto');
 const chalet = require('./chalet');
+const click = require('./click');
 
 const BASE = 'artifacts/hostella-multi-v4/public/data';
 const fdb = () => require('firebase-admin/firestore').getFirestore('hostella');
@@ -31,6 +32,8 @@ const { Timestamp, FieldValue } = require('firebase-admin/firestore');
 
 // Ключ бота шале — секрет SHALE_BOT_TOKEN (создан владельцем 05.12.2026). Он же в sendTelegramMessage (index.js).
 const SHALE_SECRETS = ['SHALE_BOT_TOKEN'];
+// Click: ссылка на оплату в ответах брони + приём оплаты (functions/click.js). Пока значения «-» — Click выключен.
+const PAY_SECRETS = [...SHALE_SECRETS, ...click.CLICK_SECRETS];
 const TG_API = () => String(process.env.SHALE_TG_API || 'https://api.telegram.org').replace(/\/$/, '');
 
 const ORIGINS = new Set([
@@ -555,8 +558,147 @@ async function placeBooking(db, d, { source = 'shaleuz', guestChatId = '' } = {}
   return {
     ok: true, code, total: q.total, nights: q.nights, deposit: q.deposit, prepay: q.prepay, holdUntil,
     checkUrl: botName ? `https://t.me/${botName}?start=${code}` : null,
+    payUrl: click.payUrlOf(click.clickConfig(), code, q.prepay, d.returnUrl),
   };
 }
+
+// ── Онлайн-оплата Click (functions/click.js — протокол) ─────────────────────
+const CLICK_HOLD_MS = 30 * 60 * 1000; // на время оплаты бронь держим ещё 30 мин
+const clickTxRef = (db, id) => db.doc(`${BASE}/clickTransactions/${id}`);
+
+/**
+ * Prepare (action=0): бронь есть, ждёт оплаты, срок не прошёл, сумма = prepayPlanned.
+ * Транзакция clickTransactions/{click_trans_id} — повтор того же Prepare отдаёт тот же merchant_prepare_id.
+ * → ответ Click (reply).
+ */
+async function clickPrepare(db, p, cfg = click.clickConfig(), now = Date.now()) {
+  const E = click.ERR;
+  let err = click.precheck(p, cfg);
+  if (!err && String(p.action) !== '0') err = E.ACTION;
+  if (err) return click.reply(p, err);
+  const code = String(p.merchant_trans_id).toUpperCase();
+  const g = click.CODE_RE.test(code) ? await findByCode(db, code) : null;
+  if (!g) return click.reply(p, E.NOT_FOUND);
+  const amount = click.amountSum(p.amount);
+  const r = await db.runTransaction(async (tx) => {
+    const tref = clickTxRef(db, String(p.click_trans_id));
+    const [ts, s, seq] = [await tx.get(tref), await tx.get(g._ref), await tx.get(db.doc(`${BASE}/settings/clickSeq`))];
+    if (ts.exists) {
+      const t = ts.data();
+      if (t.code !== code) return { error: E.BAD_REQUEST };
+      if (t.status === 'completed') return { error: E.ALREADY_PAID };
+      if (t.status === 'cancelled') return { error: E.CANCELLED };
+      return { error: E.OK, prepareId: t.prepareId };
+    }
+    const x = s.data() || {};
+    if (!s.exists || x.deleted === true || x.hostelId !== chalet.HOSTEL_ID) return { error: E.NOT_FOUND };
+    if (x.status === 'booking' && x.confirmedAt) return { error: E.ALREADY_PAID };
+    if (x.status !== 'booking' || chalet.holdExpired(x, now)) return { error: E.NOT_FOUND };
+    if (amount !== Math.round(Number(x.prepayPlanned) || 0)) return { error: E.AMOUNT };
+    const prepareId = ((seq.exists && Number(seq.data().n)) || 0) + 1;
+    const nowIso = new Date(now).toISOString();
+    tx.set(db.doc(`${BASE}/settings/clickSeq`), { n: prepareId }, { merge: true });
+    tx.set(tref, {
+      code, guestId: s.id, amount, prepareId, status: 'prepared', clickPaydocId: String(p.click_paydoc_id || ''),
+      serviceId: String(p.service_id), preparedAt: nowIso,
+    });
+    const hold = Math.max(Date.parse(x.holdUntil || 0) || 0, now + CLICK_HOLD_MS);
+    if (x.holdUntil) tx.update(g._ref, { holdUntil: new Date(hold).toISOString(), clickPendingAt: nowIso, updatedAt: Timestamp.now() });
+    return { error: E.OK, prepareId };
+  });
+  return click.reply(p, r.error, r.error === E.OK ? { merchant_prepare_id: r.prepareId } : {});
+}
+
+/**
+ * Complete (action=1): деньги списаны — записать оплату как «подтвердить оплатой» (перевод с пометкой
+ * «онлайн Click», на кассира открытой смены шале; нет смены — staffId 'click'), бронь confirmedAt.
+ * Повтор того же Complete — тот же ответ. Click сообщил ошибку (error<0) — аннулируем, -9.
+ * Услугу дать нельзя (бронь отменили, даты заняли) — -9: Click сам вернёт деньги; персоналу — тревога.
+ * → { res: ответ Click, done?: { g, amount, cashier, paymentId }, failed?: { code, why } }
+ */
+async function clickComplete(db, p, cfg = click.clickConfig(), now = Date.now()) {
+  const E = click.ERR;
+  let err = click.precheck(p, cfg);
+  if (!err && String(p.action) !== '1') err = E.ACTION;
+  if (err) return { res: click.reply(p, err) };
+  const code = String(p.merchant_trans_id).toUpperCase();
+  const tref = clickTxRef(db, String(p.click_trans_id));
+  const payRef = db.collection(`${BASE}/payments`).doc();
+  const nowIso = new Date(now).toISOString();
+  const clickErr = Number(p.error) || 0;
+  const r = await db.runTransaction(async (tx) => {
+    const ts = await tx.get(tref);
+    if (!ts.exists) return { error: E.TRANS_NOT_FOUND };
+    const t = ts.data();
+    if (t.code !== code || String(t.prepareId) !== String(p.merchant_prepare_id)) return { error: E.TRANS_NOT_FOUND };
+    if (t.status === 'completed') return { error: E.OK, confirmId: t.confirmId, repeat: true };
+    if (t.status === 'cancelled') return { error: E.CANCELLED };
+    if (click.amountSum(p.amount) !== t.amount) return { error: E.AMOUNT };
+    const gref = db.doc(`${BASE}/guests/${t.guestId}`);
+    const s = await tx.get(gref);
+    const x = s.data() || {};
+    const cancel = (why) => { tx.update(tref, { status: 'cancelled', cancelledAt: nowIso, cancelWhy: why, clickError: clickErr }); return { error: E.CANCELLED, why }; };
+    if (clickErr < 0) return cancel('click_error');
+    if (!s.exists || x.deleted === true) return cancel('booking_gone');
+    if (x.status === 'booking' && x.confirmedAt) {
+      tx.update(tref, { status: 'cancelled', cancelledAt: nowIso, cancelWhy: 'already_paid' });
+      return { error: E.ALREADY_PAID, why: 'already_paid' };
+    }
+    const revive = x.status === 'cancelled' && x.cancelReason === 'unpaid';
+    if (x.status !== 'booking' && !revive) return cancel('booking_cancelled');
+    const locks = await tx.get(db.doc(`${BASE}/settings/shiftLocks`));
+    const sl = (locks.exists && locks.data()[chalet.HOSTEL_ID]) || null;
+    const shift = sl?.shiftId ? await tx.get(db.doc(`${BASE}/shifts/${sl.shiftId}`)) : null;
+    const sh = shift?.exists && !shift.data().endTime ? shift.data() : null;
+    const lk = await tx.get(lockRef(db, x.roomId));
+    const stays = await chaletStays(db, tx);
+    const nights = chalet.nightsOf(chalet.tashkentDay(x.checkInDate), chalet.tashkentDay(x.checkOutDate));
+    if (revive && chalet.conflictOf(stays, x.roomId, nights, now, [s.id])) return cancel('dates_taken');
+    const seq = await tx.get(db.doc(`${BASE}/settings/clickSeq`));
+    const confirmId = ((seq.exists && Number(seq.data().c)) || 0) + 1;
+    const amount = t.amount;
+    const cashierId = (sh && (sh.staffId || sl.staffId || sh.staffLogin)) || 'click';
+    tx.set(payRef, {
+      guestId: s.id, staffId: cashierId, guestName: x.fullName || '', roomId: x.roomId, roomNumber: x.roomNumber || '',
+      amount, cash: 0, card: 0, qr: 0, transfer: amount, balance: 0, date: nowIso,
+      type: 'income', category: 'accommodation', comment: `${x.fullName || ''} · предоплата онлайн Click`,
+      purpose: 'booking', days: x.days || nights.length, untilDate: x.checkOutDate, hostelId: chalet.HOSTEL_ID,
+      admin: 'click', method: 'click', via: 'click', clickTransId: String(p.click_trans_id), clickPaydocId: t.clickPaydocId || '',
+    });
+    tx.update(gref, {
+      status: 'booking', confirmedAt: nowIso, confirmedBy: 'click',
+      holdUntil: FieldValue.delete(), cancelReason: FieldValue.delete(), cancelledAt: FieldValue.delete(), clickPendingAt: FieldValue.delete(),
+      paidTransfer: (Number(x.paidTransfer) || 0) + amount, amountPaid: (Number(x.amountPaid) || 0) + amount,
+      updatedAt: Timestamp.now(),
+    });
+    tx.set(db.doc(`${BASE}/settings/clickSeq`), { c: confirmId }, { merge: true });
+    tx.update(tref, { status: 'completed', confirmId, completedAt: nowIso, paymentId: payRef.id });
+    tx.set(lockRef(db, x.roomId), { rev: ((lk.exists && lk.data().rev) || 0) + 1, updatedAt: nowIso, by: 'click',
+      stays: { ...lockStays(stays, x.roomId, now), [s.id]: { in: nights[0], out: chalet.tashkentDay(x.checkOutDate) } } });
+    return { error: E.OK, confirmId,
+      done: { g: { ...x, status: 'booking', confirmedAt: nowIso, amountPaid: (Number(x.amountPaid) || 0) + amount }, amount,
+        cashier: (sh && (sh.staffName || sl.staffName)) || '', paymentId: payRef.id, guestId: s.id } };
+  });
+  const res = click.reply(p, r.error, r.error === E.OK ? { merchant_confirm_id: r.confirmId } : {});
+  return { res, done: r.repeat ? null : r.done || null, failed: r.why && r.why !== 'click_error' ? { code, why: r.why } : null };
+}
+
+/** Состояние оплаты для сайта (?paid=SH-…): без персональных данных. */
+async function payStatusOf(db, codeIn) {
+  const code = String(codeIn || '').trim().toUpperCase();
+  if (!click.CODE_RE.test(code)) return { ok: false };
+  const g = await findByCode(db, code);
+  if (!g) return { ok: false };
+  const confirmed = g.status === 'booking' ? !!g.confirmedAt : g.status === 'active' || g.status === 'checked_out';
+  return { ok: true, paid: paidOf(g) > 0, confirmed };
+}
+
+const WHY_TEXT = {
+  already_paid: 'бронь уже была оплачена — Click вернёт деньги гостю',
+  booking_gone: 'брони нет — Click вернёт деньги гостю',
+  booking_cancelled: 'бронь отменена — Click вернёт деньги гостю',
+  dates_taken: 'даты уже заняты — Click вернёт деньги гостю',
+};
 
 module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
   const out = {};
@@ -593,7 +735,7 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
     }
   });
 
-  out.createChaletBooking = functions.runWith({ secrets: SHALE_SECRETS }).https.onRequest(async (req, res) => {
+  out.createChaletBooking = functions.runWith({ secrets: PAY_SECRETS }).https.onRequest(async (req, res) => {
     cors(req, res, 'POST');
     if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
     if (req.method !== 'POST') { res.status(405).json({ ok: false, error: 'bad_request' }); return; }
@@ -666,7 +808,7 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
    * POST { action, ... }, заголовок X-Shale-Key. Действия: whoami, availability, quote, book, myBookings,
    * status, link, cancel, notifyStaff. Подробно — docs/SHALE.md.
    */
-  out.shaleBotApi = functions.runWith({ secrets: SHALE_SECRETS }).https.onRequest(async (req, res) => {
+  out.shaleBotApi = functions.runWith({ secrets: PAY_SECRETS }).https.onRequest(async (req, res) => {
     if (req.method !== 'POST') { res.status(405).json({ ok: false, error: 'bad_request' }); return; }
     if (!sameKey(req.get('X-Shale-Key'), apiKey())) { res.status(401).json({ ok: false, error: 'unauthorized' }); return; }
     const d = req.body || {};
@@ -730,7 +872,8 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
           const today = todayTashkent();
           const list = snap.docs.map(x => ({ ...x.data(), id: x.id }))
             .filter(g => g.hostelId === chalet.HOSTEL_ID && !g.chaletCompanion && g.bookingCode && chalet.tashkentDay(g.checkOutDate) >= today)
-            .map(g => briefOf(g)).sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+            .map(g => { const b = briefOf(g); return b.state === 'hold' && b.paid === 0 ? { ...b, payUrl: click.payUrlOf(click.clickConfig(), b.code, b.prepay, d.returnUrl) } : b; })
+            .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
           res.json({ ok: true, bookings: list }); return;
         }
         case 'status': {
@@ -787,6 +930,59 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
     } catch (e) {
       console.error('shaleBotApi', e);
       res.status(500).json({ ok: false, error: 'server' });
+    }
+  });
+
+  /**
+   * Click SHOP API: Prepare и Complete на одном адресе (в кабинете Click указать его в обоих полях).
+   * POST x-www-form-urlencoded → JSON. Ошибка базы — -7 (Click повторит запрос).
+   */
+  out.chaletClick = functions.runWith({ secrets: PAY_SECRETS }).https.onRequest(async (req, res) => {
+    const p = req.body || {};
+    if (req.method !== 'POST') { res.status(405).json(click.reply(p, click.ERR.BAD_REQUEST)); return; }
+    const db = fdb();
+    try {
+      if (String(p.action) === '0') { res.json(await clickPrepare(db, p)); return; }
+      const r = await clickComplete(db, p);
+      res.json(r.res);
+      if (r.done) {
+        const { g, amount, cashier, paymentId, guestId } = r.done;
+        const code = g.bookingCode;
+        await db.collection(`${BASE}/auditLog`).add({
+          action: 'booking_accept',
+          details: { guestId, guestName: g.fullName || '', bookingCode: code, amount, paymentIds: [paymentId],
+            method: 'click', shiftCashier: cashier, via: 'click', chalet: true, clickTransId: String(p.click_trans_id) },
+          userId: 'click', userName: 'Онлайн-оплата Click', userRole: 'bot', hostelId: chalet.HOSTEL_ID, timestamp: new Date().toISOString(),
+        }).catch(() => {});
+        await sendShale(db, [
+          '💳 <b>Предоплата онлайн через Click</b>',
+          bookingCard(g, { staff: true }),
+          `Записано <b>${money(amount)} сум</b> переводом (онлайн Click)${cashier ? ` на смену: ${esc(cashier)}` : ' — открытой смены не было'}`,
+        ].join('\n'), checkButton(code), 'bookingAccepted');
+        // Гостю «Бронь подтверждена» пишет chaletBookingWatch (по confirmedAt) — здесь не дублируем
+      } else if (r.failed) {
+        await sendShale(db, `⚠️ <b>Оплата Click не принята</b> · ${esc(r.failed.code)}\n${WHY_TEXT[r.failed.why] || r.failed.why}`, checkButton(r.failed.code), 'payment');
+      }
+    } catch (e) {
+      console.error('chaletClick', e);
+      try { await alertOwnerError('Оплата Click (chaletClick)', e); } catch { /* */ }
+      if (!res.headersSent) res.json(click.reply(p, click.ERR.UPDATE_FAILED));
+    }
+  });
+
+  /** Сайт после оплаты: GET ?code=SH-XXXXXX → { ok, paid, confirmed } (без персональных данных). */
+  out.chaletPayStatus = functions.https.onRequest(async (req, res) => {
+    cors(req, res, 'GET');
+    if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
+    if (req.method !== 'GET') { res.status(405).json({ ok: false }); return; }
+    const lim = await rateLimit('chpay_' + trustedClientIp(req), 60, 10 * 60 * 1000);
+    if (!lim.allowed) { res.set('Retry-After', String(lim.retryAfterSec)); res.status(429).json({ ok: false, error: 'rate_limited' }); return; }
+    try {
+      res.set('Cache-Control', 'no-store');
+      res.json(await payStatusOf(fdb(), req.query.code));
+    } catch (e) {
+      console.error('chaletPayStatus', e);
+      res.status(500).json({ ok: false });
     }
   });
 
@@ -878,4 +1074,4 @@ async function handleUpdate(db, u, rateLimit) {
 }
 
 module.exports.sendShale = sendShale;
-module.exports._test = { bookingCard, sweepHolds, handleUpdate, webhookSecret, lockStays, ensureWebhook, recipientsOf, placeBooking, cancelByGuest, rescheduleByGuest, cancelByStaff, cleanButtons, apiKey, briefOf };
+module.exports._test = { clickPrepare, clickComplete, payStatusOf, bookingCard, sweepHolds, handleUpdate, webhookSecret, lockStays, ensureWebhook, recipientsOf, placeBooking, cancelByGuest, rescheduleByGuest, cancelByStaff, cleanButtons, apiKey, briefOf };

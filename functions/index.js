@@ -1498,3 +1498,17 @@ Object.assign(exports, require("./kadastrVault"));
 Object.assign(exports, require("./chaletFunctions")({ rateLimit, trustedClientIp, alertOwnerError }));
 // Распознавание паспорта по фото через API ChatGPT (секрет OPENAI_API_KEY ставит владелец)
 Object.assign(exports, require("./passportOcr")({ rateLimit }));
+
+// ── Зеркало в Европе (владелец 07.12.2026: «сделай зеркало, потом будем делать миграцию»).
+// База `hostella` — в eur3; функции в us-central1 читают её через океан (~0,1–0,2 с на чтение).
+// HTTP и callable-функции работают сразу в двух регионах: старые адреса us-central1 не меняются,
+// рядом появляются europe-west1-… — на них потом переключим программу, сайт шале, мост и ботов.
+// Расписания и триггеры базы НЕ зеркалим: в двух регионах они сработали бы дважды
+// (двойные сообщения в Telegram, двойное снятие броней). Их перенесём при самой миграции.
+const MIRROR_REGIONS = ['us-central1', 'europe-west1'];
+for (const fn of Object.values(exports)) {
+    // У HTTP/callable описание — обычное поле; у расписаний и триггеров — вычисляемое (его не трогаем вовсе)
+    const d = fn && Object.getOwnPropertyDescriptor(fn, '__endpoint');
+    const ep = d && 'value' in d ? d.value : null;
+    if (ep && (ep.httpsTrigger || ep.callableTrigger)) ep.region = [...MIRROR_REGIONS];
+}

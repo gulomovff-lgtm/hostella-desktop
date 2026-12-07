@@ -149,3 +149,30 @@ chaletId}`, персоналу просьба (тип reschedule). Админи�
 бронь confirmedAt; нет смены — no_open_shift. `staffCancel {code, staffChatId, staffName, reason?}` → {ok, paid} — как
 «Отменить бронь» в программе. `bookingLink` — ссылка на программу (прямой ссылки на бронь нет).
 В окне заселения/брони шале способ «На карту» (transfer); предоплата переводом засчитывается при заселении.
+
+## Онлайн-оплата предоплаты через Click (07.12.2026, не выложено)
+
+Протокол — Click SHOP API; код — `functions/click.js` (подпись, ссылка, коды) и `clickPrepare` / `clickComplete` /
+`payStatusOf` в `functions/chaletFunctions.js`; тесты — `tests/click.test.mjs`.
+
+- **Секреты** (значения вводит только владелец): `CLICK_SERVICE_ID`, `CLICK_MERCHANT_ID`, `CLICK_MERCHANT_USER_ID`,
+  `CLICK_SECRET_KEY`. Значение «-» = Click выключен: ссылки нет, запросы Click получают -8. Они объявлены у
+  `createChaletBooking`, `shaleBotApi` и `chaletClick` — **без созданных секретов выкладка этих функций не пройдёт**:
+  до первой выкладки задать все четыре (можно «-»).
+- **payUrl** в ответе `createChaletBooking`, `shaleBotApi book` и у броней в hold без оплаты в `myBookings`:
+  `https://my.click.uz/services/pay/?service_id=…&merchant_id=…&amount=<prepay>.00&transaction_param=SH-XXXXXX&return_url=…`.
+  return_url — `returnUrl` из тела, если начинается с `https://myshale.uz/`, иначе `https://myshale.uz/booking?paid=SH-XXXXXX`.
+  Click не подключён — `payUrl: null`.
+- **chaletClick** (POST x-www-form-urlencoded, Prepare и Complete на одном адресе) — в кабинете Click указать
+  `https://us-central1-hostella-app-a1e07.cloudfunctions.net/chaletClick` в обоих полях.
+  - Prepare: бронь есть, `booking`, не подтверждена, срок не прошёл, сумма = `prepayPlanned` → `merchant_prepare_id`
+    (счётчик `settings/clickSeq.n`); срок брони продлевается до «сейчас + 30 мин», если короче. Транзакция —
+    `clickTransactions/{click_trans_id}` (только сервер). Повтор — тот же ответ.
+  - Complete: оплата пишется как «Подтвердить оплатой», но `method:'click'`, сумма в **transfer** (в программе видна как
+    перевод, комментарий «предоплата онлайн Click»), на кассира открытой смены шале, без смены — `staffId:'click'`.
+    Бронь `confirmedAt`, `holdUntil` снят; гостю пишет `chaletBookingWatch`, персоналу — «💳 Предоплата онлайн через Click».
+    Повтор — тот же `merchant_confirm_id`. Click прислал error<0 — -9. Бронь уже подтверждена — -4, отменена / даты заняты —
+    -9 (Click возвращает деньги сам), персоналу тревога. Снятая за неуплату бронь оживает, если даты свободны.
+- **chaletPayStatus** — GET `?code=SH-XXXXXX` (CORS сайта шале, 60 запросов / 10 мин с IP) → `{ ok:true, paid, confirmed }`
+  или `{ ok:false }`.
+- Не сделано: фискализация (ИКПУ, ИНН, НДС — после данных от бухгалтера), возврат через Merchant API.
