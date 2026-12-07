@@ -48,29 +48,35 @@ html.lg {
   --lg-modal-drop: 0 16px 40px -18px rgba(20, 60, 44, 0.3), 0 2px 6px rgba(20, 60, 44, 0.05);
 }
 html.lg[data-theme='dark'] {
-  --lg-page: #15231e;
-  --lg-page-grad: radial-gradient(80% 60% at 50% -10%, #1f362d 0%, transparent 70%), linear-gradient(160deg, #172a23 0%, #12201b 100%);
-  --lg-ink: #e6efea;
-  --lg-muted: #9db7ab;
-  --lg-solid: #1c2e27;
-  --lg-tint-top: rgba(255, 255, 255, 0.06);
-  --lg-tint-bottom: rgba(179, 179, 179, 0.035);
+  /* Тёмная тема «Полночь» (владелец 07.12.2026): глубокий тёмно-синий, мятные акценты. На токенах:
+     поверхности s1–s4 (карточка → приподнятое), тексты t1–t8 (ярче → тише) */
+  --dk-page: #0e141c; --dk-g1: #16202c; --dk-g2: #111823; --dk-g3: #0b1017;
+  --dk-glass-top: rgba(150, 180, 220, 0.085); --dk-glass-bottom: rgba(150, 180, 220, 0.05);
+  --dk-s1: #18212c; --dk-s1-rgb: 24, 33, 44; --dk-s2: #202b38; --dk-s3: #273342; --dk-s4: #2f3c4c;
+  --dk-t1: #edf1f6; --dk-t2: #e0e6ee; --dk-t3: #c1cad5; --dk-t4: #a2adba; --dk-t5: #8e99a7; --dk-t6: #768292; --dk-t7: #5d6877; --dk-t8: #424b57;
+  --lg-page: var(--dk-page);
+  --lg-page-grad: radial-gradient(80% 60% at 50% -10%, var(--dk-g1) 0%, transparent 70%), linear-gradient(160deg, var(--dk-g2) 0%, var(--dk-g3) 100%);
+  --lg-ink: var(--dk-t2);
+  --lg-muted: var(--dk-t5);
+  --lg-solid: var(--dk-s1);
+  --lg-tint-top: var(--dk-glass-top);
+  --lg-tint-bottom: var(--dk-glass-bottom);
   --lg-rim-top: rgba(255, 255, 255, 0.22);
   --lg-rim-hairline: rgba(255, 255, 255, 0.06);
   --lg-rim-bottom: rgba(255, 255, 255, 0.04);
   --lg-border: rgba(255, 255, 255, 0.08);
   --lg-drop: 0 18px 40px -16px rgba(0, 0, 0, 0.5);
-  --lg-bar: rgba(28, 46, 39, 0.62);
+  --lg-bar: rgba(var(--dk-s1-rgb), 0.62);
   --lg-hover: rgba(255, 255, 255, 0.065);
   --lg-track: rgba(0, 0, 0, 0.25);
   --lg-sel-top: rgba(255, 255, 255, 0.17);
   --lg-sel-bottom: rgba(255, 255, 255, 0.09);
-  --lg-sel-ink: #f1f7f4;
+  --lg-sel-ink: var(--dk-t1);
   --lg-sel-border: rgba(255, 255, 255, 0.18);
   --lg-sel-drop: rgba(0, 0, 0, 0.35);
   --lg-sel-rim: rgba(255, 255, 255, 0.2);
   --lg-accent: #f5b574;
-  --lg-nav-popup: rgba(28, 46, 39, 0.97);
+  --lg-nav-popup: rgba(var(--dk-s1-rgb), 0.97);
   --lg-scrim: rgba(0, 0, 0, 0.5);
   --lg-modal-drop: 0 22px 50px -20px rgba(0, 0, 0, 0.65);
 }
@@ -167,7 +173,7 @@ html.lg .chl :is(.bg-white, .bg-slate-50) { box-shadow: none; }
 
 @media (prefers-reduced-transparency: reduce) {
   html.lg { --lg-tint-top: #ffffff; --lg-tint-bottom: #ffffff; --lg-bar: #ffffff; }
-  html.lg[data-theme='dark'] { --lg-tint-top: #1c2e27; --lg-tint-bottom: #1c2e27; --lg-bar: #1c2e27; }
+  html.lg[data-theme='dark'] { --lg-tint-top: var(--dk-s1); --lg-tint-bottom: var(--dk-s1); --lg-bar: var(--dk-s1); }
   .lg-glass { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 }
 
@@ -284,35 +290,35 @@ html.lg .lg-glass.lg-top {
 /* ── Тёмная тема — тёплый графит, как в work (вместо синих #0f172a / #1e293b из index.css).
    Селектор html.lg[data-theme] сильнее, чем [data-theme] .x в index.css, поэтому без перестановок. ── */
 html.lg[data-theme='dark'] {
-  --nav-bg: #1a1916;
-  --nav-popup: #22211d;
-  --nav-muted: #9db7ab;
-  --mob-nav-bg: #1a1916;
+  --nav-bg: var(--dk-s1);
+  --nav-popup: var(--dk-s2);
+  --nav-muted: var(--dk-t5);
+  --mob-nav-bg: var(--dk-s1);
   --mob-nav-border: rgba(255, 255, 255, 0.08);
-  --mob-nav-muted: #84a194;
+  --mob-nav-muted: var(--dk-t6);
   --mob-nav-chip: rgba(255, 255, 255, 0.06);
 }
 html.lg[data-theme='dark'] body { color: var(--lg-ink); }
-html.lg[data-theme='dark'] :is(.bg-white, .bg-slate-50, .bg-gray-50) { background-color: #1c2e27 !important; }
-html.lg[data-theme='dark'] :is(.bg-slate-100, .bg-gray-100) { background-color: #294739 !important; }
-html.lg[data-theme='dark'] .bg-slate-200 { background-color: #2e4d3f !important; }
-html.lg[data-theme='dark'] .bg-slate-300 { background-color: #395c4c !important; }
+html.lg[data-theme='dark'] :is(.bg-white, .bg-slate-50, .bg-gray-50) { background-color: var(--dk-s1) !important; }
+html.lg[data-theme='dark'] :is(.bg-slate-100, .bg-gray-100) { background-color: var(--dk-s2) !important; }
+html.lg[data-theme='dark'] .bg-slate-200 { background-color: var(--dk-s3) !important; }
+html.lg[data-theme='dark'] .bg-slate-300 { background-color: var(--dk-s4) !important; }
 html.lg[data-theme='dark'] :is(.bg-\[\#f0f2f5\], .bg-\[\#f6f8fc\], .bg-\[\#f8fafc\]) { background-color: transparent !important; }
-html.lg[data-theme='dark'] :is(.bg-white\/80, .bg-white\/60, .bg-white\/40, .bg-white\/90) { background-color: rgba(28, 46, 39, 0.92) !important; }
+html.lg[data-theme='dark'] :is(.bg-white\/80, .bg-white\/60, .bg-white\/40, .bg-white\/90) { background-color: rgba(var(--dk-s1-rgb), 0.92) !important; }
 html.lg[data-theme='dark'] :is(.bg-slate-50\/80, .bg-slate-50\/70, .bg-slate-50\/60, .bg-slate-50\/50, .bg-slate-50\/40, .bg-slate-100\/80) { background-color: rgba(255, 255, 255, 0.04) !important; }
 html.lg[data-theme='dark'] :is(.hover\:bg-slate-50, .hover\:bg-slate-100, .hover\:bg-gray-50):hover { background-color: rgba(255, 255, 255, 0.06) !important; }
 html.lg[data-theme='dark'] .from-slate-50, html.lg[data-theme='dark'] .from-slate-100, html.lg[data-theme='dark'] .from-slate-50\/80 {
   --tw-gradient-from: rgba(255, 255, 255, 0.04) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(255, 255, 255, 0)) !important; }
 html.lg[data-theme='dark'] .to-white { --tw-gradient-to: rgba(255, 255, 255, 0) !important; }
 
-html.lg[data-theme='dark'] :is(.text-slate-900, .text-gray-900) { color: #f1f7f4 !important; }
-html.lg[data-theme='dark'] :is(.text-slate-800, .text-gray-800) { color: #e6efea !important; }
-html.lg[data-theme='dark'] :is(.text-slate-700, .text-gray-700) { color: #cbdcd3 !important; }
-html.lg[data-theme='dark'] :is(.text-slate-600, .text-gray-600) { color: #adc4b9 !important; }
-html.lg[data-theme='dark'] :is(.text-slate-500, .text-gray-500) { color: #9db7ab !important; }
-html.lg[data-theme='dark'] .text-slate-400 { color: #84a194 !important; }
-html.lg[data-theme='dark'] .text-slate-300 { color: #688478 !important; }
-html.lg[data-theme='dark'] .text-slate-200 { color: #475e54 !important; }
+html.lg[data-theme='dark'] :is(.text-slate-900, .text-gray-900) { color: var(--dk-t1) !important; }
+html.lg[data-theme='dark'] :is(.text-slate-800, .text-gray-800) { color: var(--dk-t2) !important; }
+html.lg[data-theme='dark'] :is(.text-slate-700, .text-gray-700) { color: var(--dk-t3) !important; }
+html.lg[data-theme='dark'] :is(.text-slate-600, .text-gray-600) { color: var(--dk-t4) !important; }
+html.lg[data-theme='dark'] :is(.text-slate-500, .text-gray-500) { color: var(--dk-t5) !important; }
+html.lg[data-theme='dark'] .text-slate-400 { color: var(--dk-t6) !important; }
+html.lg[data-theme='dark'] .text-slate-300 { color: var(--dk-t7) !important; }
+html.lg[data-theme='dark'] .text-slate-200 { color: var(--dk-t8) !important; }
 /* Мята (07.12.2026): серые тексты светлой темы — зелёно-серые, в тон фону (было сине-серое slate) */
 html.lg:not([data-theme='dark']) .app-root { color: #16302a; }
 html.lg:not([data-theme='dark']) :is(.text-slate-900, .text-gray-900, .text-slate-800, .text-gray-800) { color: #16302a !important; }
@@ -332,11 +338,11 @@ html.lg[data-theme='dark'] :is(input:not([type="checkbox"]):not([type="radio"]):
   color: var(--lg-ink) !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
-html.lg[data-theme='dark'] :is(input, textarea)::placeholder { color: #688478 !important; }
+html.lg[data-theme='dark'] :is(input, textarea)::placeholder { color: var(--dk-t7) !important; }
 html.lg[data-theme='dark'] ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); }
 html.lg[data-theme='dark'] .ci-card {
-  --ci-surface: #1c2e27; --ci-surface-2: #294739; --ci-line: rgba(255, 255, 255, 0.09); --ci-line-strong: rgba(255, 255, 255, 0.15);
-  --ci-ink: #f1f7f4; --ci-ink-2: #cbdcd3; --ci-ink-3: #9db7ab;
+  --ci-surface: var(--dk-s1); --ci-surface-2: var(--dk-s2); --ci-line: rgba(255, 255, 255, 0.09); --ci-line-strong: rgba(255, 255, 255, 0.15);
+  --ci-ink: var(--dk-t1); --ci-ink-2: var(--dk-t3); --ci-ink-3: var(--dk-t5);
 }
 
 /* ── Выделение — как в Domus work (владелец 05.12.2026: «полностью скопируй стиль и выделение без
@@ -377,7 +383,7 @@ html.lg svg.lucide { stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: 
    Плотная подложка 86 % — текст читается над чем угодно — и размытие 16 px. Размытие только у этих
    панелей (они маленькие и появляются ненадолго) и у шапки; карточки и окна — без него. ── */
 html.lg { --lg-menu: rgba(243, 248, 245, 0.88); --lg-pop-shadow: 0 16px 40px -18px rgba(30, 32, 28, 0.24), 0 2px 6px rgba(30, 32, 28, 0.05); }
-html.lg[data-theme='dark'] { --lg-menu: rgba(28, 46, 39, 0.84); --lg-pop-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.65); }
+html.lg[data-theme='dark'] { --lg-menu: rgba(var(--dk-s1-rgb), 0.84); --lg-pop-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.65); }
 html.lg .lg-glass.lg-pop, html.lg .lg-glass.lg-mob {
   background: var(--lg-menu) !important;
   border: 1px solid var(--lg-border) !important;
@@ -431,7 +437,7 @@ html.lg .lg-top .tb-ver { border: 1px solid var(--lg-outline); }
 
 /* Шторка «Ещё» — прозрачнее (владелец 05.12.2026: «у меню ещё сделай более прозрачность») */
 html.lg { --lg-sheet: rgba(242, 247, 244, 0.78); }
-html.lg[data-theme='dark'] { --lg-sheet: rgba(28, 46, 39, 0.8); }
+html.lg[data-theme='dark'] { --lg-sheet: rgba(var(--dk-s1-rgb), 0.8); }
 html.lg .lg-glass.lg-pop.lg-sheet { background: var(--lg-sheet) !important;
   backdrop-filter: blur(18px) saturate(160%) !important; -webkit-backdrop-filter: blur(18px) saturate(160%) !important; }
 
@@ -689,11 +695,11 @@ html[data-theme="dark"] .nav-act.is-shift svg { color: #f2aaa3; }
 .bed-booking { --bc: #fdf4dd; --bb: #e6c46e; --bh: #f8e5b4; --bn: #7a5408; }
 .bed-limited { --bc: #e6f1f9; --bb: #a3c9e3; --bh: #d0e5f3; --bn: #1d4f72; }
 .bed-bonus   { --bc: #fdeedf; --bb: #eeb985; --bh: #f9dbbd; --bn: #8a4410; }
-html[data-theme="dark"] .bed-ok      { --bc: #1e3b2e; --bb: #3c6f58; --bh: #26463f; --bn: #bfe5dc; }
-html[data-theme="dark"] .bed-debt    { --bc: #3a2427; --bb: #7a3e3d; --bh: #472b2d; --bn: #f4b6ae; }
-html[data-theme="dark"] .bed-overdue { --bc: #2c2742; --bb: #5b4c8c; --bh: #352e50; --bn: #d3c6f5; }
-html[data-theme="dark"] .bed-worker  { --bc: #263038; --bb: #4a5866; --bh: #2e3a44; --bn: #cbd5e1; }
-html[data-theme="dark"] .bed-booking { --bc: #3a3220; --bb: #7d6630; --bh: #463c25; --bn: #f1d48a; }
+html[data-theme="dark"] .bed-ok      { --bc: rgba(92, 201, 154, 0.10); --bb: rgba(92, 201, 154, 0.34); --bh: rgba(92, 201, 154, 0.14); --bn: #c4ecd9; }
+html[data-theme="dark"] .bed-debt    { --bc: rgba(240, 113, 103, 0.11); --bb: rgba(240, 113, 103, 0.40); --bh: rgba(240, 113, 103, 0.16); --bn: #f6bdb6; }
+html[data-theme="dark"] .bed-overdue { --bc: rgba(165, 145, 235, 0.11); --bb: rgba(165, 145, 235, 0.38); --bh: rgba(165, 145, 235, 0.16); --bn: #d8ccf7; }
+html[data-theme="dark"] .bed-worker  { --bc: rgba(200, 210, 220, 0.06); --bb: rgba(200, 210, 220, 0.22); --bh: rgba(200, 210, 220, 0.09); --bn: #d3dbe3; }
+html[data-theme="dark"] .bed-booking { --bc: rgba(232, 190, 100, 0.10); --bb: rgba(232, 190, 100, 0.36); --bh: rgba(232, 190, 100, 0.14); --bn: #f2d896; }
 html[data-theme="dark"] .bed-limited { --bc: #1f3342; --bb: #3d6684; --bh: #263d4f; --bn: #b9dbf2; }
 html[data-theme="dark"] .bed-bonus   { --bc: #3b2c20; --bb: #82552f; --bh: #483426; --bn: #f5c597; }
 

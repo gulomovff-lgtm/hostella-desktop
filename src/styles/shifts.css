@@ -27,7 +27,7 @@ html[data-theme='dark'] .sh {
   --sh-red-soft: rgba(222, 104, 104, 0.14);
   --sh-orange: #f0b26e;
   --sh-orange-soft: rgba(232, 140, 64, 0.14);
-  --sh-solid: #1c2e27;
+  --sh-solid: var(--dk-s1);
   --sh-alt: #1e362b;
   --sh-head: #254034;
   --sh-today: rgba(139, 190, 167, 0.07);

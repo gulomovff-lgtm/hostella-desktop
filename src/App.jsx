@@ -120,7 +120,6 @@ import ClientEditModal from './components/Modals/ClientEditModal';
 import CreateDebtModal from './components/Modals/CreateDebtModal';
 // --- Views ---
 import DashboardView from './components/Views/DashboardView';
-import EmehmonPendingBanner from './components/UI/EmehmonPendingBanner';
 import StaffView from './components/Views/StaffView';
 import TaskManager from './components/Views/TasksView';
 import DebtsView from './components/Views/DebtsView';
@@ -2594,16 +2593,6 @@ return (
             />
 
             <main className="flex-1 flex flex-col overflow-hidden relative">
-                <EmehmonPendingBanner
-                    lang={lang}
-                    guests={filteredGuests}
-                    emehmonIgnore={emehmonIgnore}
-                    onDepart={(g) => handleEmehmonDepart(g)}
-                    onDone={(g) => handleEmehmonDone(g)}
-                    checkingId={emehmonChecking}
-                    departingIds={emehmonDepartingIds}
-                    onOpen={(g) => setGuestDetailsModal({ open: true, guest: g })}
-                />
                 <div ref={contentScrollRef}
                     onScroll={(e) => setShowScrollTop(e.currentTarget.scrollTop > 400)}
                     className={`app-content-scroll flex-1 overflow-y-auto overflow-x-hidden ${
