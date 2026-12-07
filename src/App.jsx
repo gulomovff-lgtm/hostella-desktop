@@ -239,11 +239,11 @@ const versionLt = (a, b) => {
 
 // ─── Экран устаревшей версии ──────────────────────────────────────────────
 function OutdatedVersionScreen({ currentVersion, minVersion, latestVersion, downloadUrl }) {
-  const C = { primary: '#1a3c40', accent: '#e88c40' };
+  const C = { primary: '#134a33', accent: '#e88c40' };
   const url = downloadUrl || 'https://github.com/gulomovff-lgtm/hostella-desktop/releases';
   return (
     <div className="fixed inset-0 flex items-center justify-center z-[200]"
-         style={{ background: 'linear-gradient(135deg, #1a3c40 0%, #2a5c60 100%)' }}>
+         style={{ background: 'linear-gradient(135deg, #134a33 0%, #296148 100%)' }}>
       <div className="bg-white rounded-2xl shadow-2xl p-10 max-w-md w-full text-center mx-4">
         <div className="text-6xl mb-4">⚠️</div>
         <h1 className="text-2xl font-black mb-2" style={{ color: C.primary }}>

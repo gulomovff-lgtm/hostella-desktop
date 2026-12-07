@@ -76,7 +76,7 @@ const printDocument = (type, guest, hostel, lang = 'ru') => {
                 ${Number(guest.servicesTotal) > 0 ? `<div class="info-row"><span>${t('shServicesOnAccount')}:</span><span>${Number(guest.servicesTotal).toLocaleString()} ${t('sum')}</span></div>` : ''}
                 <div class="info-row"><span>${t('total')}:</span><span>${total.toLocaleString()} ${t('sum')}</span></div>
                 <div class="info-row"><span>${t('paid')}:</span><span>${paid.toLocaleString()} ${t('sum')}</span></div>
-                <div class="info-row"><span>${t('debt')}:</span><span style="color: ${(total - paid) > 0 ? '#d63031' : '#00b894'};">${Math.max(0, total - paid).toLocaleString()} ${t('sum')}</span></div>
+                <div class="info-row"><span>${t('debt')}:</span><span style="color: ${(total - paid) > 0 ? '#d63031' : '#00b865'};">${Math.max(0, total - paid).toLocaleString()} ${t('sum')}</span></div>
             </div>
             <div class="footer">${t('rcptThanks').replace('{name}', hostel.name)}<br/>${t('rcptComeAgain')}</div>`;
     } else if (type === 'regcard') {
@@ -1448,7 +1448,7 @@ const GuestDetailsModalInner = ({ guest, room, currentUser, clients = [], guests
 
                         {kadAct && (
                             <div className="fixed inset-0 z-[175] flex items-center justify-center p-4"
-                                style={{ background: 'rgba(8,18,20,0.55)' }}
+                                style={{ background: 'rgba(8,20,15,0.55)' }}
                                 onClick={(e) => { if (e.target === e.currentTarget && !kadAct.busy) setKadAct(null); }}>
                                 <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">
                                     <div className="flex items-center justify-between gap-2">
@@ -1466,7 +1466,7 @@ const GuestDetailsModalInner = ({ guest, room, currentUser, clients = [], guests
                         )}
                         {cadMove && (
                             <div className="fixed inset-0 z-[175] flex items-center justify-center p-4"
-                                style={{ background: 'rgba(8,18,20,0.55)' }}
+                                style={{ background: 'rgba(8,20,15,0.55)' }}
                                 onClick={(e) => { if (e.target === e.currentTarget && !cadMove.busy) setCadMove(null); }}
                                 onKeyDown={(e) => { if (e.key === 'Escape' && !cadMove.busy) { e.stopPropagation(); setCadMove(null); } }}>
                                 <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">

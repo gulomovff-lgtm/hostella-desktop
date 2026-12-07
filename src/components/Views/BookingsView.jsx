@@ -30,11 +30,11 @@ const BookingCard = ({ booking, onAccept, onReject, lang = 'ru' }) => {
     return (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-all hover:shadow-md">
             {/* Header stripe */}
-            <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-[#1a3c40]/5 to-[#e88c40]/5 border-b border-slate-100">
+            <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-[#134a33]/5 to-[#e88c40]/5 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                     {/* Откуда бронь: сайт или Telegram-бот */}
                     {booking.channel === 'telegram' ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#229ED9] uppercase tracking-wide bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#229ed9] uppercase tracking-wide bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">
                             ✈️ Telegram
                         </span>
                     ) : (
@@ -134,7 +134,7 @@ const BookingCard = ({ booking, onAccept, onReject, lang = 'ru' }) => {
                     <button
                         onClick={() => onAccept(booking)}
                         className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl
-                                   bg-[#1a3c40] hover:bg-[#2a5c60] text-white text-sm font-black
+                                   bg-[#134a33] hover:bg-[#296148] text-white text-sm font-black
                                    transition-all active:scale-[0.98]"
                     >
                         <BedDouble size={14} strokeWidth={2.5} />
@@ -263,7 +263,7 @@ const BookingsView = ({ bookings, onAccept, onReject, currentUser, lang = 'ru', 
                     onClick={() => setTab('website')}
                     className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all"
                     style={tab === 'website'
-                        ? { background: '#fff', color: '#1a3c40', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }
+                        ? { background: '#fff', color: '#134a33', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }
                         : { color: '#64748b' }}
                 >
                     <Globe size={14} />

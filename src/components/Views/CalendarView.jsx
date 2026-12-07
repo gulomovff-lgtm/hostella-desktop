@@ -95,7 +95,7 @@ const RentalInfoPopup = ({ onNeedHistory, room, rental, historical = false, pos,
     const top  = Math.min(pos.y + 10, window.innerHeight - 470);
     const TEAL = historical
         ? { bg: 'linear-gradient(135deg,#64748b,#475569)', border: '#94a3b8' }
-        : { bg: 'linear-gradient(135deg,#0f9688,#0d7a6e)', border: '#0f9688' };
+        : { bg: 'linear-gradient(135deg,#0c995a,#0a7d49)', border: '#0c995a' };
 
     const Row = ({ label, children }) => (
         <div className="flex justify-between gap-3 text-xs">
@@ -135,7 +135,7 @@ const RentalInfoPopup = ({ onNeedHistory, room, rental, historical = false, pos,
                     <div className="rounded-xl border overflow-hidden" style={{ borderColor: debt > 0 ? '#fecaca' : '#bbf7d0' }}>
                         <div className="px-3 py-2 flex items-center justify-between gap-2" style={{ background: debt > 0 ? '#fef2f2' : '#f0fdf4' }}>
                             {hasContract ? (
-                                <span className="inline-flex items-center gap-1.5 text-[11px] font-black truncate" style={{ color: '#0f9688' }}>
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-black truncate" style={{ color: '#0c995a' }}>
                                     <FileText size={11} className="shrink-0"/> {group.name || r.contractGroupName || t('calContract')}
                                 </span>
                             ) : <span className="text-[11px] font-bold text-slate-500">{t('calRentalFinance')}</span>}
@@ -195,7 +195,7 @@ const RentalInfoPopup = ({ onNeedHistory, room, rental, historical = false, pos,
                     {debt > 0 && onPayRental && (
                         <button onClick={() => { onClose(); onPayRental(room); }}
                             className="w-full py-2.5 flex items-center justify-center gap-1.5 text-white rounded-xl font-black text-xs transition-colors"
-                            style={{ background: 'linear-gradient(135deg,#0f9688,#0d7a6e)' }}>
+                            style={{ background: 'linear-gradient(135deg,#0c995a,#0a7d49)' }}>
                             <Wallet size={13}/> {t('calPayDebt')} · {fmtMoney(debt)}
                         </button>
                     )}
@@ -664,7 +664,7 @@ const CalendarView = ({ onNeedHistory, rooms, guests, onSlotClick, lang, current
                         <div className="shrink-0 flex items-center justify-center bg-slate-50 border-r-2 border-slate-300 text-[9px] font-black text-slate-400 uppercase sticky left-0 z-40" style={{ width: LABEL_W }}>{t('occupancy')}</div>
                         {dailyOcc.map((o, i) => {
                             const isToday = days[i].str === todayStr;
-                            const color = o.pct >= 90 ? '#10b981' : o.pct >= 60 ? '#f59e0b' : o.pct >= 30 ? '#0f9688' : '#94a3b8';
+                            const color = o.pct >= 90 ? '#10b981' : o.pct >= 60 ? '#f59e0b' : o.pct >= 30 ? '#0c995a' : '#94a3b8';
                             return (
                                 <div key={i} className={`shrink-0 flex flex-col items-center justify-center border-r border-slate-100 ${isToday ? 'bg-teal-50' : ''}`} style={{ width: DAY_W }}>
                                     <div className="w-full px-0.5" style={{ height: 4 }}><div style={{ width:`${o.pct}%`, height:'100%', background:color, borderRadius:2 }}/></div>
@@ -718,7 +718,7 @@ const CalendarView = ({ onNeedHistory, rooms, guests, onSlotClick, lang, current
                                         <span className="flex items-center gap-1.5 font-black text-xs text-slate-700 whitespace-nowrap"><Building2 size={11} className="text-slate-500"/>№{room.number}</span>
                                         <span
                                             className={`text-[9px] font-black px-1.5 py-0.5 rounded-md transition-colors ${isRented ? 'cursor-pointer' : ''} ${occColor}`}
-                                            style={isRented && isPopupOpen ? { background: '#0f9688' } : {}}
+                                            style={isRented && isPopupOpen ? { background: '#0c995a' } : {}}
                                             onClick={isRented ? (e) => { e.stopPropagation(); setRentalPopup(p => p?.room.id === room.id ? null : { room, pos: { x: e.clientX, y: e.clientY } }); } : undefined}
                                         >{isRented ? `🏢 ${t('checkinRental')}` : `${occupied}/${capNum}`}</span>
                                     </div>

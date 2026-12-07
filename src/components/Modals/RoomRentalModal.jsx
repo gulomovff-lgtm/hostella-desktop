@@ -34,8 +34,8 @@ const STYLE = `
   transition: border-color .15s, box-shadow .15s;
 }
 .pos-input:focus {
-  border-color: #0f9688;
-  box-shadow: 0 0 0 3px rgba(15,150,136,0.12);
+  border-color: #0c995a;
+  box-shadow: 0 0 0 3px rgba(12,153,90,0.12);
 }
 .pos-label { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
 `;
@@ -269,17 +269,17 @@ const RoomRentalModal = ({
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3">
             <style>{STYLE}</style>
             <div className="pos-modal w-full max-w-md flex flex-col max-h-[95vh] overflow-hidden rounded-2xl shadow-2xl"
-                style={{ background: '#1a3c40' }}>
+                style={{ background: '#134a33' }}>
 
                 {/* POS HEADER */}
                 <div className="shrink-0 px-5 pt-5 pb-4 relative overflow-hidden">
                     {/* Декоративные круги */}
-                    <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full pointer-events-none" style={{ background: 'rgba(94,234,212,0.06)' }}/>
-                    <div className="absolute -bottom-6 -left-6 w-32 h-32 rounded-full pointer-events-none" style={{ background: 'rgba(94,234,212,0.04)' }}/>
+                    <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full pointer-events-none" style={{ background: 'rgba(90,237,171,0.06)' }}/>
+                    <div className="absolute -bottom-6 -left-6 w-32 h-32 rounded-full pointer-events-none" style={{ background: 'rgba(90,237,171,0.04)' }}/>
                     <div className="relative z-10 flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2.5">
                             <div className="w-8 h-8 rounded-xl flex items-center justify-center"
-                                style={{ background: 'linear-gradient(135deg,#0f9688,#0d7a6e)' }}>
+                                style={{ background: 'linear-gradient(135deg,#0c995a,#0a7d49)' }}>
                                 <Receipt size={15} className="text-white" />
                             </div>
                             <div>
@@ -302,18 +302,18 @@ const RoomRentalModal = ({
 
                     {/* LED display */}
                     <div className="relative z-10 rounded-xl px-4 py-3 flex items-end justify-between"
-                        style={{ background: '#0e2428', border: '1px solid rgba(94,234,212,0.1)' }}>
+                        style={{ background: '#0d291c', border: '1px solid rgba(90,237,171,0.1)' }}>
                         <div>
                             <div className="text-[9px] font-bold uppercase tracking-widest text-slate-600 mb-0.5">
                                 {t('rrTotalDue')}
                             </div>
                             <div className="font-mono font-black leading-none" style={{
                                 fontSize: '26px',
-                                color: totalAmount > 0 ? '#5eead4' : '#374151',
-                                textShadow: totalAmount > 0 ? '0 0 12px rgba(94,234,212,0.4)' : 'none',
+                                color: totalAmount > 0 ? '#7fdcae' : '#374151',
+                                textShadow: totalAmount > 0 ? '0 0 12px rgba(90,237,171,0.4)' : 'none',
                             }}>
                                 {totalAmount > 0 ? totalAmount.toLocaleString() : '0'}
-                                <span className="ml-1.5" style={{ color: 'rgba(94,234,212,0.45)', fontSize: '11px' }}>{t('rrSumCaps')}</span>
+                                <span className="ml-1.5" style={{ color: 'rgba(90,237,171,0.45)', fontSize: '11px' }}>{t('rrSumCaps')}</span>
                             </div>
                             {pricePerDay > 0 && (
                                 <div className="text-[10px] text-slate-600 mt-0.5 font-mono">
@@ -348,7 +348,7 @@ const RoomRentalModal = ({
                                         ? 'text-white'
                                         : 'bg-white/6 text-slate-500 hover:text-slate-300 hover:bg-white/10'
                                 }`}
-                                style={tab === tb.id ? { background: '#0f9688' } : {}}>
+                                style={tab === tb.id ? { background: '#0c995a' } : {}}>
                                 <tb.icon size={11} />
                                 {tb.label}
                             </button>
@@ -647,7 +647,7 @@ const RoomRentalModal = ({
                             {tab !== 'history' && (
                                 <button onClick={() => handleSubmit('debt')} disabled={!canSubmit || submitting}
                                     className="flex-1 flex items-center justify-center gap-2 py-3 text-white rounded-xl font-black text-sm transition-all active:scale-98 disabled:opacity-40"
-                                    style={{ background: canSubmit && !submitting ? 'linear-gradient(135deg,#0f9688,#0d7a6e)' : '#374151' }}>
+                                    style={{ background: canSubmit && !submitting ? 'linear-gradient(135deg,#0c995a,#0a7d49)' : '#374151' }}>
                                     <RefreshCw size={15} /> {submitting ? t('rrSaving') : t('rrSaveChanges')}
                                 </button>
                             )}
@@ -667,7 +667,7 @@ const RoomRentalModal = ({
                                     onClick={() => setTab(STEP_ORDER[stepIdx + 1])}
                                     disabled={tab === 'info' && !canNextFromInfo}
                                     className="flex-1 flex items-center justify-center gap-2 py-3 text-white rounded-xl font-black text-sm transition-all active:scale-98 disabled:opacity-40"
-                                    style={{ background: (tab === 'info' && !canNextFromInfo) ? '#374151' : 'linear-gradient(135deg,#0f9688,#0d7a6e)' }}>
+                                    style={{ background: (tab === 'info' && !canNextFromInfo) ? '#374151' : 'linear-gradient(135deg,#0c995a,#0a7d49)' }}>
                                     {t('rrNext')} <ChevronRight size={15} />
                                 </button>
                             ) : (
@@ -680,7 +680,7 @@ const RoomRentalModal = ({
                                     </button>
                                     <button onClick={() => handleSubmit('paid')} disabled={!canSubmit || submitting}
                                         className="flex-1 flex items-center justify-center gap-1.5 py-3 text-white rounded-xl font-black text-sm transition-all active:scale-98 disabled:opacity-40"
-                                        style={{ background: canSubmit && !submitting ? 'linear-gradient(135deg,#0f9688,#0d7a6e)' : '#374151' }}>
+                                        style={{ background: canSubmit && !submitting ? 'linear-gradient(135deg,#0c995a,#0a7d49)' : '#374151' }}>
                                         <CheckCircle2 size={15} /> {t('rrWithPayment')}
                                     </button>
                                 </>

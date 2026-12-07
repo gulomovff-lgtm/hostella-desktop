@@ -458,7 +458,7 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
                     { label: t('income'),  Icon: TrendingUp,   bg: ['#34a874', '#23805a'], val: `+${totalIncome.toLocaleString()}`,  count: filteredData.filter(x=>x.type==='income').length },
                     { label: t('expense'), Icon: TrendingDown, bg: ['#d9534a', '#b2362e'], val: `-${totalExpense.toLocaleString()}`, count: filteredData.filter(x=>x.type==='expense'&&x.category!=='Возврат').length },
                     { label: t('refund'),  Icon: Undo2,        bg: ['#d9a21c', '#ad7c0a'], val: `-${totalRefund.toLocaleString()}`,  count: filteredData.filter(x=>x.type==='expense'&&x.category==='Возврат').length },
-                    { label: t('balance'), Icon: Wallet,       bg: net >= 0 ? ['#2f7a80', '#1f5559'] : ['#5b6b70', '#414e52'], val: `${net >= 0 ? '+' : ''}${net.toLocaleString()}`, count: `${filteredData.length} ${t('allTotalWord')}` },
+                    { label: t('balance'), Icon: Wallet,       bg: net >= 0 ? ['#1f8a5b', '#145a3c'] : ['#5b6b70', '#414e52'], val: `${net >= 0 ? '+' : ''}${net.toLocaleString()}`, count: `${filteredData.length} ${t('allTotalWord')}` },
                 ].map(({ label, Icon, bg, val, count }) => (
                     <div key={label} className="dash-card relative overflow-hidden rounded-3xl p-4 sm:p-5 text-white"
                         style={{ background: `linear-gradient(135deg, ${bg[0]}, ${bg[1]})`, boxShadow: `0 10px 24px -12px ${bg[1]}` }}>

@@ -70,7 +70,7 @@ const defaultPerms = (role) => ({
 const enabledCount = (perms = {}) => PERM_DEFS.filter(d => perms[d.key]).length;
 
 // Фирменный зелёный приложения
-const BRAND = '#0f9688';
+const BRAND = '#0c995a';
 
 // ─── Переключатель (toggle) ───────────────────────────────────────────────────
 const Toggle = ({ on, onClick }) => (
@@ -98,7 +98,7 @@ const PermissionsModal = ({ role, perms, onChange, onClose, t = (k) => k }) => {
             <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
                 {/* Header */}
                 <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-100">
-                    <div className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'rgba(15,150,136,0.12)' }}>
+                    <div className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'rgba(12,153,90,0.12)' }}>
                         <ShieldCheck size={20} style={{ color: BRAND }} />
                     </div>
                     <div className="flex-1">
@@ -129,7 +129,7 @@ const PermissionsModal = ({ role, perms, onChange, onClose, t = (k) => k }) => {
                                             <div key={d.key} onClick={() => toggle(d.key)}
                                                 className="flex items-center gap-3 px-3.5 py-3 cursor-pointer hover:bg-slate-50 transition-colors">
                                                 <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
-                                                    style={on ? { background: 'rgba(15,150,136,0.12)', color: BRAND } : { background: '#f1f5f9', color: '#94a3b8' }}>
+                                                    style={on ? { background: 'rgba(12,153,90,0.12)', color: BRAND } : { background: '#f1f5f9', color: '#94a3b8' }}>
                                                     <Icon size={16} />
                                                 </div>
                                                 <span className={`flex-1 text-sm font-semibold ${on ? 'text-slate-800' : 'text-slate-400'}`}>{t(d.labelKey)}</span>
@@ -157,7 +157,7 @@ const PermsButton = ({ perms, role, onClick, t = (k) => k }) => (
         className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors text-left">
         <ShieldCheck size={16} className="shrink-0" style={{ color: BRAND }} />
         <span className="text-xs font-bold text-slate-600 flex-1">{t('staffPermsTitle')}</span>
-        <span className="text-[10px] font-black px-2 py-0.5 rounded-full" style={{ background: 'rgba(15,150,136,0.12)', color: BRAND }}>{enabledCount(perms || defaultPerms(role))} / {PERM_DEFS.length}</span>
+        <span className="text-[10px] font-black px-2 py-0.5 rounded-full" style={{ background: 'rgba(12,153,90,0.12)', color: BRAND }}>{enabledCount(perms || defaultPerms(role))} / {PERM_DEFS.length}</span>
     </button>
 );
 

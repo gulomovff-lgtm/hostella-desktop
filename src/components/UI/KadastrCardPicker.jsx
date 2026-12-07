@@ -93,7 +93,7 @@ export default function KadastrCardPicker({ value, onChange, t, canSetup = false
 export function KadastrOtpModal({ t, otp, onClose, onPaid }) {
     if (otp?.stage === 'working' || otp?.stage === 'error') {
         return (
-            <div className="fixed inset-0 z-[185] flex items-center justify-center p-4" style={{ background: 'rgba(8,18,20,0.55)' }}>
+            <div className="fixed inset-0 z-[185] flex items-center justify-center p-4" style={{ background: 'rgba(8,20,15,0.55)' }}>
                 <div className="bg-white rounded-2xl w-full max-w-xs shadow-2xl p-5 space-y-3">
                     <div className="flex items-center justify-between">
                         <h3 className="font-black text-base text-slate-800 flex items-center gap-2"><CreditCard size={16} className="text-rose-600" /> {t('cadPortalPayBtn')}</h3>
@@ -134,7 +134,7 @@ function KadastrOtpCode({ t, otp, onClose, onPaid }) {
         setErr(r?.status === 'no_otp_form' ? t('cadOtpGone') : `${t('cadOtpFail')}${r?.message ? ': ' + r.message : ''}`);
     };
     return (
-        <div className="fixed inset-0 z-[185] flex items-center justify-center p-4" style={{ background: 'rgba(8,18,20,0.55)' }}>
+        <div className="fixed inset-0 z-[185] flex items-center justify-center p-4" style={{ background: 'rgba(8,20,15,0.55)' }}>
             <div className="bg-white rounded-2xl w-full max-w-xs shadow-2xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
                     <h3 className="font-black text-base text-slate-800 flex items-center gap-2"><CreditCard size={16} className="text-rose-600" /> {t('cadOtpTitle')}</h3>
@@ -215,7 +215,7 @@ export function KadastrSetupModal({ t, onClose, hostelId: initialHostel = 'hoste
         }
     };
     return (
-        <div className="fixed inset-0 z-[180] flex items-center justify-center p-4" style={{ background: 'rgba(8,18,20,0.55)' }}
+        <div className="fixed inset-0 z-[180] flex items-center justify-center p-4" style={{ background: 'rgba(8,20,15,0.55)' }}
             onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
             <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between">

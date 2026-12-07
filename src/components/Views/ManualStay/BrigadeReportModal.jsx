@@ -136,20 +136,20 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
     const hasData = entries.length > 0 || members.length > 0 || workers.length > 0;
 
     return (
-        <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(13,43,48,0.72)' }}>
+        <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(12,49,32,0.72)' }}>
             <div className="rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col"
                 style={{ background: dk ? '#1e293b' : '#fff' }}>
                 <div className="flex items-center justify-between px-6 py-4 shrink-0"
                     style={{ borderBottom: `1px solid ${dk ? '#334155' : '#f1f5f9'}` }}>
                     <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#0f9688' }}>{t('brmGroupReport')}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#0c995a' }}>{t('brmGroupReport')}</div>
                         <div className="text-lg font-black mt-0.5" style={{ color: dk ? '#f1f5f9' : '#1e293b' }}>{group.name}</div>
                     </div>
                     <div className="flex items-center gap-2">
                         {hasData && (
                             <button onClick={copyReport}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white transition-colors"
-                                style={{ background: '#0f9688' }}>
+                                style={{ background: '#0c995a' }}>
                                 {t('copy')}
                             </button>
                         )}
@@ -176,9 +176,9 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                     { label: t('brmTotalPN'),      value: totalPersonNights },
                                 ].map(s => (
                                     <div key={s.label} className="rounded-xl p-4 text-center"
-                                        style={{ background: dk ? 'rgba(15,150,136,0.15)' : 'linear-gradient(135deg,#f0fdfa,#ccfbf1)', border: `1px solid ${dk ? 'rgba(15,150,136,0.3)' : '#99f6e4'}` }}>
-                                        <div className="text-2xl font-black" style={{ color: dk ? '#5eead4' : '#0f766e' }}>{s.value}</div>
-                                        <div className="text-[11px] font-semibold mt-0.5" style={{ color: '#0d9488' }}>{s.label}</div>
+                                        style={{ background: dk ? 'rgba(12,153,90,0.15)' : 'linear-gradient(135deg,#f0fdfa,#ccfbf1)', border: `1px solid ${dk ? 'rgba(12,153,90,0.3)' : '#97f8cc'}` }}>
+                                        <div className="text-2xl font-black" style={{ color: dk ? '#7fdcae' : '#1a774e' }}>{s.value}</div>
+                                        <div className="text-[11px] font-semibold mt-0.5" style={{ color: '#0a9758' }}>{s.label}</div>
                                     </div>
                                 ))}
                             </div>
@@ -221,7 +221,7 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                         </div>
                                         <div className="flex justify-between items-center px-4 py-3" style={{ borderBottom: (group.debt || 0) > 0 ? `1px solid ${dk ? '#334155' : '#f8fafc'}` : 'none' }}>
                                             <span className="text-sm" style={{ color: dk ? '#94a3b8' : '#64748b' }}>{t('paid')}</span>
-                                            <span className="text-sm font-black" style={{ color: '#0f9688' }}>{fmt(group.amountPaid || 0)} {t('sum')}</span>
+                                            <span className="text-sm font-black" style={{ color: '#0c995a' }}>{fmt(group.amountPaid || 0)} {t('sum')}</span>
                                         </div>
                                         {(group.debt || 0) > 0 && (
                                             <div className="flex justify-between items-center px-4 py-3"
@@ -251,7 +251,7 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                                     </div>
                                                 </div>
                                                 <div className="shrink-0 text-right">
-                                                    <div className="text-sm font-black tabular-nums" style={{ color: '#0f9688' }}>{w.days} {t('msNightShort')}</div>
+                                                    <div className="text-sm font-black tabular-nums" style={{ color: '#0c995a' }}>{w.days} {t('msNightShort')}</div>
                                                     <div className="text-[10px] tabular-nums" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{fmt(w.charge || 0)} {t('sum')}</div>
                                                 </div>
                                             </div>
@@ -267,7 +267,7 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                     <div className="flex flex-wrap gap-1.5">
                                         {members.map((m, i) => (
                                             <span key={i} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium"
-                                                style={{ background: dk ? 'rgba(15,150,136,0.15)' : '#f0fdfa', border: `1px solid ${dk ? 'rgba(15,150,136,0.3)' : '#99f6e4'}`, color: dk ? '#5eead4' : '#0f766e' }}>
+                                                style={{ background: dk ? 'rgba(12,153,90,0.15)' : '#f0fdfa', border: `1px solid ${dk ? 'rgba(12,153,90,0.3)' : '#97f8cc'}`, color: dk ? '#7fdcae' : '#1a774e' }}>
                                                 {m.name}
                                                 {m.totalNights > 0 && <span className="text-[10px] opacity-60">{m.totalNights} {t('msNightShort')}</span>}
                                             </span>
@@ -284,7 +284,7 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                         <div key={i} className="last:border-0 transition-colors" style={{ borderBottom: `1px solid ${dk ? '#1e293b' : '#f8fafc'}` }}>
                                             <div className="flex items-center gap-3 px-4 py-3">
                                                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0"
-                                                    style={{ background: dk ? 'rgba(15,150,136,0.2)' : '#f0fdfa', color: '#0f9688' }}>{i + 1}</div>
+                                                    style={{ background: dk ? 'rgba(12,153,90,0.2)' : '#f0fdfa', color: '#0c995a' }}>{i + 1}</div>
                                                 <div className="flex-1 min-w-0">
                                                     <div className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : '#1e293b' }}>
                                                         {entry.checkIn && entry.checkOut
@@ -301,7 +301,7 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                                         <div className="flex flex-wrap gap-1 mt-1.5">
                                                             {entry.wgs.map((wg, wi) => (
                                                                 <span key={wi} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-medium"
-                                                                    style={{ background: dk ? 'rgba(15,150,136,0.12)' : 'rgba(15,150,136,0.08)', color: dk ? '#5eead4' : '#0f766e' }}>
+                                                                    style={{ background: dk ? 'rgba(12,153,90,0.12)' : 'rgba(12,153,90,0.08)', color: dk ? '#7fdcae' : '#1a774e' }}>
                                                                     <span className="font-black">{wg.count}</span> {wg.specialty}
                                                                 </span>
                                                             ))}
@@ -310,7 +310,7 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                                 </div>
                                                 {entry.nights > 0 && (
                                                     <div className="shrink-0 text-right">
-                                                        <div className="text-sm font-black" style={{ color: '#0f9688' }}>{entry.nights}</div>
+                                                        <div className="text-sm font-black" style={{ color: '#0c995a' }}>{entry.nights}</div>
                                                         <div className="text-[10px]" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('nightsMany')}</div>
                                                     </div>
                                                 )}
@@ -336,13 +336,13 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                                     style={{ borderBottom: `1px solid ${dk ? '#1e293b' : '#f8fafc'}` }}>
                                                     <div className="px-4 py-3 text-sm font-semibold" style={{ color: dk ? '#e2e8f0' : '#1e293b' }}>{sp}</div>
                                                     <div className="px-3 py-3 text-sm font-bold text-right" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{daysSet.size}</div>
-                                                    <div className="px-4 py-3 text-sm font-black text-right" style={{ color: '#0f9688' }}>{total}</div>
+                                                    <div className="px-4 py-3 text-sm font-black text-right" style={{ color: '#0c995a' }}>{total}</div>
                                                 </div>
                                             ))}
-                                            <div className="grid grid-cols-[1fr_72px_88px]" style={{ background: '#f0fdfa', borderTop: '1px solid #99f6e4' }}>
+                                            <div className="grid grid-cols-[1fr_72px_88px]" style={{ background: '#f0fdfa', borderTop: '1px solid #97f8cc' }}>
                                                 <div className="px-4 py-3 text-sm font-black text-slate-700">{t('total')}</div>
                                                 <div className="px-3 py-3 text-sm font-black text-slate-400 text-right">{wgDays.length}</div>
-                                                <div className="px-4 py-3 text-sm font-black text-right" style={{ color: '#0f766e' }}>{totalPersonDays}</div>
+                                                <div className="px-4 py-3 text-sm font-black text-right" style={{ color: '#1a774e' }}>{totalPersonDays}</div>
                                             </div>
                                         </div>
                                     </div>
@@ -365,13 +365,13 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                                         <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
                                                             {day.wgs.map((wg, wi) => (
                                                                 <span key={wi} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium"
-                                                                    style={{ background: 'rgba(15,150,136,0.08)', color: '#0f766e' }}>
+                                                                    style={{ background: 'rgba(12,153,90,0.08)', color: '#1a774e' }}>
                                                                     <span className="font-black">{wg.count}</span> {wg.specialty}
                                                                 </span>
                                                             ))}
                                                         </div>
                                                         <div className="shrink-0 min-w-[52px] text-right">
-                                                            <span className="text-sm font-black" style={{ color: '#0f9688' }}>{total}</span>
+                                                            <span className="text-sm font-black" style={{ color: '#0c995a' }}>{total}</span>
                                                             <span className="text-[10px] text-slate-400 ml-0.5">{t('msPeopleWord')}</span>
                                                         </div>
                                                     </div>

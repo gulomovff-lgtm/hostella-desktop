@@ -92,7 +92,7 @@ const KppFixDataModal = ({ guest, notFoundText = '', lang = 'ru', onSave, onRetr
                 <div className="shrink-0 px-5 py-4 bg-white border-t border-slate-200 flex flex-col gap-2">
                     <button onClick={saveAndRetry} disabled={busy}
                         className="w-full py-3 rounded-xl text-white font-black text-sm flex items-center justify-center gap-2 disabled:opacity-60"
-                        style={{ background: 'linear-gradient(135deg,#0f9688,#0d7a6e)' }}>
+                        style={{ background: 'linear-gradient(135deg,#0c995a,#0a7d49)' }}>
                         <RefreshCw size={15} className={busy ? 'animate-spin' : ''} /> {t('kppFixSaveRetry')}
                     </button>
                     <div className="flex gap-2">

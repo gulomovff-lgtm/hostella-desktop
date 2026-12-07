@@ -25,8 +25,8 @@ const STYLE = `
   transition: border-color .15s, box-shadow .15s;
 }
 .pos-input-ext:focus {
-  border-color: #0f9688;
-  box-shadow: 0 0 0 3px rgba(15,150,136,0.12);
+  border-color: #0c995a;
+  box-shadow: 0 0 0 3px rgba(12,153,90,0.12);
 }
 .receipt-divider-ext {
   border: none;
@@ -160,7 +160,7 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
     const ledAmount   = tab === 'extend' ? extCost     : existingDebt;
     const ledDebt     = tab === 'extend' ? newDebt     : evDebt;
     const ledPaid     = tab === 'extend' ? extPaid     : evPaid;
-    const activeColor = tab === 'extend' ? '#0f9688'   : '#f59e0b';
+    const activeColor = tab === 'extend' ? '#0c995a'   : '#f59e0b';
 
     const handleExtend = async () => {
         if (!extDays || extDays < 1) return;
@@ -204,7 +204,7 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
     };
 
     const tabs = [
-        { id: 'extend', label: t('extend'),   icon: RefreshCw, color: '#0f9688' },
+        { id: 'extend', label: t('extend'),   icon: RefreshCw, color: '#0c995a' },
         { id: 'evict',  label: t('checkout'), icon: LogOut,    color: '#f59e0b' },
     ];
 
@@ -212,16 +212,16 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
         <div className="fixed inset-0 z-[210] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3">
             <style>{STYLE}</style>
             <div className={`pos-modal w-full ${tab === 'extend' ? 'max-w-2xl' : 'max-w-md'} flex flex-col max-h-[95vh] overflow-hidden rounded-2xl shadow-2xl transition-all`}
-                style={{ background: '#1a3c40' }}>
+                style={{ background: '#134a33' }}>
 
                 <div className="shrink-0 px-5 pt-5 pb-4 relative overflow-hidden">
                     {/* Декоративные круги */}
-                    <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full pointer-events-none" style={{ background: 'rgba(94,234,212,0.06)' }}/>
+                    <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full pointer-events-none" style={{ background: 'rgba(90,237,171,0.06)' }}/>
                     <div className="absolute -bottom-6 -left-6 w-32 h-32 rounded-full pointer-events-none" style={{ background: `${activeColor}1a` }}/>
                     <div className="relative z-10 flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2.5">
                             <div className="w-8 h-8 rounded-xl flex items-center justify-center"
-                                style={{ background: `linear-gradient(135deg,${activeColor},${tab === 'extend' ? '#0d7a6e' : '#ea580c'})`, transition: 'background .2s' }}>
+                                style={{ background: `linear-gradient(135deg,${activeColor},${tab === 'extend' ? '#0a7d49' : '#ea580c'})`, transition: 'background .2s' }}>
                                 {tab === 'extend' ? <RefreshCw size={15} className="text-white" /> : <LogOut size={15} className="text-white" />}
                             </div>
                             <div>
@@ -240,7 +240,7 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
                     </div>
 
                     <div className="relative z-10 rounded-xl px-4 py-3 flex items-end justify-between"
-                        style={{ background: '#0e2428', border: '1px solid rgba(94,234,212,0.1)' }}>
+                        style={{ background: '#0d291c', border: '1px solid rgba(90,237,171,0.1)' }}>
                         <div>
                             <div className="text-[9px] font-bold uppercase tracking-widest text-slate-600 mb-0.5">
                                 {tab === 'extend' ? t('reSurcharge') : t('debt')}
@@ -343,8 +343,8 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
                                         <button key={d} onClick={() => setExtDays(d)}
                                             className="flex-1 py-1.5 rounded-xl border text-xs font-bold transition-all"
                                             style={{
-                                                background: extDays === d ? '#0f9688' : 'transparent',
-                                                borderColor: extDays === d ? '#0f9688' : '#e2e8f0',
+                                                background: extDays === d ? '#0c995a' : 'transparent',
+                                                borderColor: extDays === d ? '#0c995a' : '#e2e8f0',
                                                 color: extDays === d ? '#fff' : '#64748b',
                                             }}>
                                             +{d}
@@ -517,7 +517,7 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
                             onClick={handleExtend}
                             disabled={busy || extDays < 1 || extConflicts.length > 0}
                             className="flex-1 flex items-center justify-center gap-2 py-3 text-white rounded-xl font-black text-sm transition-all disabled:opacity-40"
-                            style={{ background: !busy ? 'linear-gradient(135deg,#0f9688,#0d7a6e)' : '#374151' }}>
+                            style={{ background: !busy ? 'linear-gradient(135deg,#0c995a,#0a7d49)' : '#374151' }}>
                             {busy
                                 ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                                 : <RefreshCw size={15} />

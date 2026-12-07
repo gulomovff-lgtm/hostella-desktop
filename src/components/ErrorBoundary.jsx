@@ -55,12 +55,12 @@ export default class ErrorBoundary extends React.Component {
             <div style={{
                 minHeight: '100dvh', display: 'flex', flexDirection: 'column',
                 alignItems: 'center', justifyContent: 'center', gap: 18,
-                padding: 24, textAlign: 'center', background: '#0f1e20', color: '#e2f7f8',
+                padding: 24, textAlign: 'center', background: '#0f2018', color: '#e1f9ee',
                 fontFamily: 'system-ui, sans-serif',
             }}>
                 <div style={{ fontSize: 48 }}>🛠️</div>
                 <div style={{ fontSize: 20, fontWeight: 800 }}>{s.title}</div>
-                <div style={{ fontSize: 14, color: '#9ecdd0', maxWidth: 420, lineHeight: 1.5 }}>
+                <div style={{ fontSize: 14, color: '#a6dcbf', maxWidth: 420, lineHeight: 1.5 }}>
                     {s.desc}
                 </div>
                 <button
@@ -75,7 +75,7 @@ export default class ErrorBoundary extends React.Component {
                 </button>
                 {this.state.message && (
                     <div style={{
-                        marginTop: 8, fontSize: 11, color: '#5b7d80', maxWidth: 420,
+                        marginTop: 8, fontSize: 11, color: '#5a816f', maxWidth: 420,
                         wordBreak: 'break-word', fontFamily: 'monospace',
                     }}>
                         {this.state.message}

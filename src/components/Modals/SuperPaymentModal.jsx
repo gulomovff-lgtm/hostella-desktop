@@ -80,7 +80,7 @@ const SuperPaymentModal = ({ payment = null, users = [], guests = [], hostels = 
     const debt = guest ? Math.max(0, (Number(guest.totalPrice) || 0) - paidOf(guest)) : 0;
 
     return (
-        <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(8,18,20,0.55)' }}
+        <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(8,20,15,0.55)' }}
             onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose?.(); }}>
             <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col" style={{ maxHeight: '92vh' }}>
                 <div className="shrink-0 px-5 py-4 border-b border-slate-100 flex items-start gap-3">

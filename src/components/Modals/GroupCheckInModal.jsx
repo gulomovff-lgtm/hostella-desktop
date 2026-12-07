@@ -206,25 +206,25 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
     return (
         <>
         <style>{MODAL_STYLE}</style>
-        <div className="gci-backdrop fixed inset-0 z-[200] flex items-center justify-center p-4" style={{ background: 'rgba(15,30,32,0.7)' }}>
+        <div className="gci-backdrop fixed inset-0 z-[200] flex items-center justify-center p-4" style={{ background: 'rgba(15,32,24,0.7)' }}>
             <div className="gci-card w-full max-w-3xl flex flex-col" style={{ borderRadius: 24, boxShadow: '0 32px 80px rgba(0,0,0,0.35)', maxHeight: '95vh', overflow: 'hidden', background: '#fff' }}>
                 {/* Header */}
-                <div style={{ background: '#1a3c40', padding: '18px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, position: 'relative', overflow: 'hidden' }}>
-                    <div style={{ position: 'absolute', top: -40, right: 60, width: 130, height: 130, borderRadius: '50%', background: 'rgba(94,234,212,0.06)', pointerEvents: 'none' }}/>
+                <div style={{ background: '#134a33', padding: '18px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, position: 'relative', overflow: 'hidden' }}>
+                    <div style={{ position: 'absolute', top: -40, right: 60, width: 130, height: 130, borderRadius: '50%', background: 'rgba(90,237,171,0.06)', pointerEvents: 'none' }}/>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(94,234,212,0.12)', border: '1px solid rgba(94,234,212,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                            <Users size={18} color="#5eead4"/>
+                        <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(90,237,171,0.12)', border: '1px solid rgba(90,237,171,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            <Users size={18} color="#7fdcae"/>
                         </div>
                         <div>
-                            <div style={{ color: 'rgba(158,205,208,0.55)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 2 }}>{t('checkinGroupTitle')}</div>
-                            <div style={{ color: '#e2f7f8', fontSize: 14, fontWeight: 700 }}>
+                            <div style={{ color: 'rgba(157,209,186,0.55)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 2 }}>{t('checkinGroupTitle')}</div>
+                            <div style={{ color: '#e1f9ee', fontSize: 14, fontWeight: 700 }}>
                                 {guestList.length} {t('gciGuests')} {grandTotal > 0 ? '· ' + grandTotal.toLocaleString() + ' ' + t('sum') : ''}
                             </div>
                         </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <DraftResetButton draft={draft} label={t('draftClear')} className="text-xs font-bold rounded-lg px-2.5 py-1 border border-teal-300/30 text-teal-200 hover:text-white"/>
-                    <button onClick={onClose} style={{ background: 'rgba(94,234,212,0.1)', border: '1px solid rgba(94,234,212,0.15)', borderRadius: 8, padding: 8, cursor: 'pointer', color: '#5eead4', display: 'flex' }}>
+                    <button onClick={onClose} style={{ background: 'rgba(90,237,171,0.1)', border: '1px solid rgba(90,237,171,0.15)', borderRadius: 8, padding: 8, cursor: 'pointer', color: '#7fdcae', display: 'flex' }}>
                         <X size={16}/>
                     </button>
                     </div>
@@ -310,12 +310,12 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                             && !(hostelId === 'hostel1' && currentUser?.permissions?.canPayInHostel1 === false)
                             && !(hostelId === 'hostel2' && currentUser?.permissions?.canPayInHostel2 === false);
                         return (
-                            <div key={g.id} className="bg-white rounded-xl border overflow-hidden" style={{ borderColor: 'rgba(15,150,136,0.2)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
-                                <div className="flex items-center justify-between px-4 py-3" style={{ background: '#f0fdfa', borderBottom: '1px solid rgba(15,150,136,0.12)' }}>
+                            <div key={g.id} className="bg-white rounded-xl border overflow-hidden" style={{ borderColor: 'rgba(12,153,90,0.2)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+                                <div className="flex items-center justify-between px-4 py-3" style={{ background: '#f0fdfa', borderBottom: '1px solid rgba(12,153,90,0.12)' }}>
                                     <div className="flex items-center gap-2">
-                                        <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-black" style={{ background: '#0f9688' }}>{idx + 1}</div>
+                                        <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-black" style={{ background: '#0c995a' }}>{idx + 1}</div>
                                         <span className="text-sm font-bold text-slate-700">{g.fullName || `${t('guestNum')} ${idx + 1}`}</span>
-                                        {g.bedId && <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{ background: 'rgba(15,150,136,0.12)', color: '#0f766e' }}>{t('bed2')} {g.bedId}</span>}
+                                        {g.bedId && <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{ background: 'rgba(12,153,90,0.12)', color: '#1a774e' }}>{t('bed2')} {g.bedId}</span>}
                                         {total > 0 && <span className="text-xs text-slate-400 font-semibold">{total.toLocaleString()} {t('sum')}</span>}
                                         {debt > 0 && <span className="text-xs text-rose-600 font-bold">{t('debt')}: {debt.toLocaleString()}</span>}
                                     </div>
@@ -381,8 +381,8 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                 {/* Footer */}
                 <div className="px-6 py-4 shrink-0 flex items-center justify-between gap-3" style={{ borderTop: '1px solid #f1f5f9', background: '#fff' }}>
                     <button onClick={addGuest} disabled={guestList.length >= (room?.capacity || 1)}
-                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors disabled:opacity-40" style={{ border: '2px dashed rgba(15,150,136,0.4)', color: '#0f9688' }}
-                        onMouseEnter={e => e.currentTarget.style.background='rgba(15,150,136,0.06)'}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors disabled:opacity-40" style={{ border: '2px dashed rgba(12,153,90,0.4)', color: '#0c995a' }}
+                        onMouseEnter={e => e.currentTarget.style.background='rgba(12,153,90,0.06)'}
                         onMouseLeave={e => e.currentTarget.style.background='transparent'}>
                         <Plus size={16}/>
                         {t('addGuest')}
@@ -394,7 +394,7 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                         </button>
                         <button onClick={handleSubmit} disabled={!canSubmit}
                             className="flex items-center gap-2 px-6 py-2.5 text-white rounded-xl font-black transition-opacity disabled:opacity-50 text-sm"
-                            style={{ background: 'linear-gradient(135deg,#0f9688,#0d7a6e)', boxShadow: '0 4px 14px rgba(15,150,136,0.3)' }}
+                            style={{ background: 'linear-gradient(135deg,#0c995a,#0a7d49)', boxShadow: '0 4px 14px rgba(12,153,90,0.3)' }}
                             onMouseEnter={e => e.currentTarget.style.opacity='0.9'}
                             onMouseLeave={e => e.currentTarget.style.opacity='1'}>
                             <Users size={16}/>

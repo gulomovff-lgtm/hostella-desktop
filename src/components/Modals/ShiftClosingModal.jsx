@@ -135,18 +135,18 @@ const ShiftClosingModal = ({
         }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, color }}>
                 {icon}
-                <span style={{ fontSize: 13, color: color || (isDark ? '#9ecdd0' : '#475569'), fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+                <span style={{ fontSize: 13, color: color || (isDark ? '#a6dcbf' : '#475569'), fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
             </div>
-            <span style={{ color: color || (isDark ? '#e2f7f8' : '#0f172a'), fontWeight: 700, fontSize: isPhone ? 15 : 14, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+            <span style={{ color: color || (isDark ? '#e1f9ee' : '#0f172a'), fontWeight: 700, fontSize: isPhone ? 15 : 14, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
                 {sign}{money(value)}
             </span>
         </div>
     );
 
     // Способы оплаты — каждый своим цветом (владелец 05.12.2026); расход, возврат и передача смены — одним зелёным акцентом.
-    const acc = { color: isDark ? '#9fd3d0' : '#2f7a80', bg: isDark ? 'rgba(47,122,128,0.12)' : '#f3f8f7', border: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(47,122,128,0.16)' };
+    const acc = { color: isDark ? '#9ed4bc' : '#1f8a5b', bg: isDark ? 'rgba(31,138,91,0.12)' : '#f3f8f6', border: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(31,138,91,0.16)' };
     const incomeRows = [
-        { key: 'cash', icon: <DollarSign size={13}/>, label: t('cash'), value: income.cash, color: '#0f9688', bg: isDark ? 'rgba(15,150,136,0.15)' : '#f0fdfa', border: '#0f968822' },
+        { key: 'cash', icon: <DollarSign size={13}/>, label: t('cash'), value: income.cash, color: '#0c995a', bg: isDark ? 'rgba(12,153,90,0.15)' : '#f0fdfa', border: '#0f968822' },
         { key: 'card', icon: <CreditCard size={13}/>, label: t('card'), value: income.card, color: isDark ? '#60a5fa' : '#2563eb', bg: isDark ? 'rgba(37,99,235,0.15)' : '#eff6ff', border: isDark ? '#60a5fa22' : '#3b82f622' },
         { key: 'qr',   icon: <Smartphone size={13}/>, label: t('qr'),   value: income.qr,   color: isDark ? '#a78bfa' : '#7c3aed', bg: isDark ? 'rgba(124,58,237,0.15)' : '#f5f3ff', border: isDark ? '#a78bfa22' : '#7c3aed22' },
     ];
@@ -187,15 +187,15 @@ const ShiftClosingModal = ({
 
             <div style={{
                 padding: isPhone ? '14px 16px' : '13px 16px', borderRadius: 12, marginTop: 10,
-                background: isDark ? 'rgba(15,150,136,0.15)' : 'linear-gradient(135deg,#f0fdfa,#ccfbf1)',
-                border: `1px solid ${isDark ? 'rgba(94,234,212,0.25)' : '#99f6e4'}`,
+                background: isDark ? 'rgba(12,153,90,0.15)' : 'linear-gradient(135deg,#f0fdfa,#ccfbf1)',
+                border: `1px solid ${isDark ? 'rgba(90,237,171,0.25)' : '#97f8cc'}`,
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10,
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <CheckCircle size={14} color="#0f9688"/>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: isDark ? '#5eead4' : '#0f766e', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('total')}</span>
+                    <CheckCircle size={14} color="#0c995a"/>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: isDark ? '#7fdcae' : '#1a774e', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('total')}</span>
                 </div>
-                <span style={{ fontSize: isPhone ? 20 : 22, fontWeight: 900, color: isDark ? '#e2f7f8' : '#0f172a', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: isPhone ? 20 : 22, fontWeight: 900, color: isDark ? '#e1f9ee' : '#0f172a', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
                     {money(totalRevenue)}
                 </span>
             </div>
@@ -208,7 +208,7 @@ const ShiftClosingModal = ({
         <div key={r.id} style={{ display: 'flex', gap: 10, padding: '6px 4px 6px 10px', borderBottom: `1px solid ${isDark ? 'rgba(255,255,255,0.05)' : '#f1f5f9'}` }}>
             <div style={{ width: 36, flexShrink: 0, fontSize: 11, fontWeight: 700, color: '#94a3b8', fontVariantNumeric: 'tabular-nums', paddingTop: 1 }}>{r.date ? hhmm(r.date) : ''}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: isDark ? '#e2f7f8' : '#0f172a', lineHeight: 1.35 }}>{r.text}</div>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: isDark ? '#e1f9ee' : '#0f172a', lineHeight: 1.35 }}>{r.text}</div>
                 {r.extra && <div style={{ fontSize: 10.5, color: '#94a3b8' }}>{r.extra}</div>}
             </div>
             <div style={{ flexShrink: 0, fontSize: 12.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color }}>{sign}{money(r.amount)}</div>
@@ -224,7 +224,7 @@ const ShiftClosingModal = ({
         <>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '2px 0 8px' }}>
                 <button onClick={() => setDetails(false)} aria-label={t('back')}
-                    style={{ background: 'transparent', border: 'none', padding: 2, cursor: 'pointer', color: '#0f9688', display: 'flex' }}><ChevronLeft size={16}/></button>
+                    style={{ background: 'transparent', border: 'none', padding: 2, cursor: 'pointer', color: '#0c995a', display: 'flex' }}><ChevronLeft size={16}/></button>
                 <div style={{ fontSize: 9, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('scmByMethodTitle')}</div>
             </div>
             {['cash', 'card', 'qr', 'transfer'].map(k => {
@@ -251,7 +251,7 @@ const ShiftClosingModal = ({
             {!['cash', 'card', 'qr', 'transfer'].some(k => byMethod.groups[k].length) && !byMethod.expenses.length && (
                 <div style={{ fontSize: 13, color: '#94a3b8', padding: '20px 0', textAlign: 'center' }}>{t('scmDetailsEmpty')}</div>
             )}
-            <div style={{ fontSize: 12, fontWeight: 700, color: isDark ? '#5eead4' : '#0f766e', padding: '4px 2px' }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: isDark ? '#7fdcae' : '#1a774e', padding: '4px 2px' }}>
                 {t('scmCashFormula').replace('{cash}', money(income.cash)).replace('{exp}', money(cashboxExpenses)).replace('{left}', money(cashInHand))}
             </div>
         </>
@@ -259,9 +259,9 @@ const ShiftClosingModal = ({
 
     // ── Кнопки ──────────────────────────────────────────────────────────────
     const ghostBtn = {
-        background: isDark ? '#1e3a3e' : '#f8fafc',
+        background: isDark ? '#1d3f30' : '#f8fafc',
         border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0'}`,
-        borderRadius: 12, color: isDark ? '#9ecdd0' : '#64748b',
+        borderRadius: 12, color: isDark ? '#a6dcbf' : '#64748b',
         fontWeight: 600, fontSize: 13, cursor: 'pointer',
         padding: isPhone ? '13px' : '11px',
     };
@@ -271,7 +271,7 @@ const ShiftClosingModal = ({
         <div style={{
             padding: isPhone ? '14px 16px 18px' : '16px 24px 22px',
             borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.07)' : '#f1f5f9'}`,
-            background: isDark ? 'rgba(47,122,128,0.08)' : '#f3f8f7',
+            background: isDark ? 'rgba(31,138,91,0.08)' : '#f3f8f6',
             display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0,
         }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -289,8 +289,8 @@ const ShiftClosingModal = ({
                         {cashiersForTransfer.map(u => (
                             <button key={u.id} onClick={() => setTransferTo(u.id)}
                                 style={{ padding: isPhone ? '13px 14px' : '11px 14px', borderRadius: 12, textAlign: 'left', cursor: 'pointer',
-                                    background: isDark ? '#22323a' : '#fff', border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : acc.border}`,
-                                    color: isDark ? '#e2f7f8' : '#0f172a', fontWeight: 700, fontSize: 13 }}>
+                                    background: isDark ? '#1c2e27' : '#fff', border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : acc.border}`,
+                                    color: isDark ? '#e1f9ee' : '#0f172a', fontWeight: 700, fontSize: 13 }}>
                                 {u.name || u.login}
                             </button>
                         ))}
@@ -303,9 +303,9 @@ const ShiftClosingModal = ({
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
                         <button onClick={() => setTransferTo(cashiersForTransfer.length === 1 ? null : '')} disabled={submitting}
-                            style={{ ...ghostBtn, flex: 1, background: isDark ? '#1e3a3e' : '#fff', opacity: submitting ? 0.5 : 1, cursor: submitting ? 'default' : 'pointer' }}>{t('back')}</button>
+                            style={{ ...ghostBtn, flex: 1, background: isDark ? '#1d3f30' : '#fff', opacity: submitting ? 0.5 : 1, cursor: submitting ? 'default' : 'pointer' }}>{t('back')}</button>
                         <button onClick={handleTransfer} disabled={submitting}
-                            style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#3a8c92,#2f7a80)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(79,70,229,0.35)' }}>
+                            style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#38946b,#1f8a5b)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(79,70,229,0.35)' }}>
                             <ArrowRightLeft size={14}/> {submitting ? t('scmClosing') : t('scmTransfer5050')}
                         </button>
                     </div>
@@ -333,9 +333,9 @@ const ShiftClosingModal = ({
                 </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => setConfirming(false)} disabled={submitting} style={{ ...ghostBtn, flex: 1, background: isDark ? '#1e3a3e' : '#fff', opacity: submitting ? 0.5 : 1, cursor: submitting ? 'default' : 'pointer' }}>{t('cancel')}</button>
+                <button onClick={() => setConfirming(false)} disabled={submitting} style={{ ...ghostBtn, flex: 1, background: isDark ? '#1d3f30' : '#fff', opacity: submitting ? 0.5 : 1, cursor: submitting ? 'default' : 'pointer' }}>{t('cancel')}</button>
                 <button onClick={handleEndShiftWithNotify} disabled={submitting}
-                    style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#3a8c92,#2f7a80)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(220,38,38,0.3)' }}>
+                    style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#38946b,#1f8a5b)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(220,38,38,0.3)' }}>
                     <LogOut size={14}/> {submitting ? t('scmClosing') : t('scmYesClose')}
                 </button>
             </div>
@@ -348,10 +348,10 @@ const ShiftClosingModal = ({
         }}>
             <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={() => setDetails(d => !d)} style={{ ...ghostBtn, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: isPhone ? '12px' : '10px',
-                    background: details ? (isDark ? 'rgba(15,150,136,0.2)' : '#f0fdfa') : ghostBtn.background, color: isDark ? '#5eead4' : '#0f766e', border: `1px solid ${isDark ? 'rgba(94,234,212,0.3)' : '#99f6e4'}` }}>
+                    background: details ? (isDark ? 'rgba(12,153,90,0.2)' : '#f0fdfa') : ghostBtn.background, color: isDark ? '#7fdcae' : '#1a774e', border: `1px solid ${isDark ? 'rgba(90,237,171,0.3)' : '#97f8cc'}` }}>
                     <List size={14}/> {details ? t('scmSummary') : t('scmDetails')}
                 </button>
-                <button onClick={copyReport} style={{ ...ghostBtn, flex: 1, color: isDark ? '#9ecdd0' : '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: isPhone ? '12px' : '10px' }}>
+                <button onClick={copyReport} style={{ ...ghostBtn, flex: 1, color: isDark ? '#a6dcbf' : '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: isPhone ? '12px' : '10px' }}>
                     <Copy size={14}/> {t('reportSingular')}
                 </button>
                 {canTransfer && (
@@ -366,7 +366,7 @@ const ShiftClosingModal = ({
             <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={onClose} style={{ ...ghostBtn, flex: 1 }}>{t('cancel')}</button>
                 <button onClick={() => setConfirming(true)}
-                    style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#0f9688,#0d7a6e)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(15,150,136,0.35)' }}>
+                    style={{ flex: 2, padding: isPhone ? '13px' : '11px', background: 'linear-gradient(135deg,#0c995a,#0a7d49)', border: 'none', borderRadius: 12, color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: '0 4px 14px rgba(12,153,90,0.35)' }}>
                     <LogOut size={14}/> {t('shiftClose')}
                 </button>
             </div>
@@ -375,7 +375,7 @@ const ShiftClosingModal = ({
 
     const closeBtn = (
         <button onClick={onClose} aria-label={t('cancel')}
-            style={{ background: isPhone ? 'rgba(255,255,255,0.1)' : (isDark ? '#1e3a3e' : '#f8fafc'), border: 'none', borderRadius: 10, padding: 8, cursor: 'pointer', color: isPhone ? '#9ecdd0' : (isDark ? '#9ecdd0' : '#94a3b8'), display: 'flex', flexShrink: 0 }}>
+            style={{ background: isPhone ? 'rgba(255,255,255,0.1)' : (isDark ? '#1d3f30' : '#f8fafc'), border: 'none', borderRadius: 10, padding: 8, cursor: 'pointer', color: isPhone ? '#a6dcbf' : (isDark ? '#a6dcbf' : '#94a3b8'), display: 'flex', flexShrink: 0 }}>
             <X size={16}/>
         </button>
     );
@@ -385,10 +385,10 @@ const ShiftClosingModal = ({
         return (
             <>
                 <style>{MODAL_STYLE}</style>
-                <div className="scm-backdrop fixed inset-0 z-[200] flex items-end justify-center" style={{ background: 'rgba(15,30,32,0.7)' }}>
+                <div className="scm-backdrop fixed inset-0 z-[200] flex items-end justify-center" style={{ background: 'rgba(15,32,24,0.7)' }}>
                     <div className="scm-sheet" role="dialog" aria-modal="true" aria-label={t('shiftClose')}
                         style={{
-                            background: isDark ? '#162a2e' : '#fff',
+                            background: isDark ? '#152f23' : '#fff',
                             borderRadius: '20px 20px 0 0', width: '100%', maxHeight: '92dvh',
                             display: 'flex', flexDirection: 'column', overflow: 'hidden',
                             boxShadow: '0 -12px 40px rgba(0,0,0,0.35)',
@@ -396,23 +396,23 @@ const ShiftClosingModal = ({
                         }}>
 
                         {/* Шапка: кассир, дата и касса — одним блоком, без узкой колонки */}
-                        <div style={{ background: 'linear-gradient(135deg,#1a3c40 0%,#14494f 100%)', padding: '14px 16px 16px', flexShrink: 0 }}>
+                        <div style={{ background: 'linear-gradient(135deg,#134a33 0%,#135035 100%)', padding: '14px 16px 16px', flexShrink: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                <div style={{ width: 40, height: 40, borderRadius: 13, background: 'rgba(94,234,212,0.12)', border: '1px solid rgba(94,234,212,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    <Lock size={18} color="#5eead4"/>
+                                <div style={{ width: 40, height: 40, borderRadius: 13, background: 'rgba(90,237,171,0.12)', border: '1px solid rgba(90,237,171,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    <Lock size={18} color="#7fdcae"/>
                                 </div>
                                 <div style={{ minWidth: 0, flex: 1 }}>
-                                    <div style={{ color: 'rgba(158,205,208,0.55)', fontSize: 9.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>{t('shiftClose')}</div>
-                                    <div style={{ color: '#e2f7f8', fontSize: 16, fontWeight: 800, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</div>
-                                    <div style={{ color: 'rgba(158,205,208,0.45)', fontSize: 11 }}>
+                                    <div style={{ color: 'rgba(157,209,186,0.55)', fontSize: 9.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>{t('shiftClose')}</div>
+                                    <div style={{ color: '#e1f9ee', fontSize: 16, fontWeight: 800, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</div>
+                                    <div style={{ color: 'rgba(157,209,186,0.45)', fontSize: 11 }}>
                                         {dateStr}{openingFrom ? ` · ${t('scmAcceptedFrom').replace('{name}', openingFrom)}` : ''}
                                     </div>
                                 </div>
                                 {closeBtn}
                             </div>
-                            <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 14, background: 'rgba(94,234,212,0.1)', border: '1px solid rgba(94,234,212,0.2)', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-                                <span style={{ color: 'rgba(94,234,212,0.7)', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em' }}>{t('cashInHand')}</span>
-                                <span style={{ color: '#5eead4', fontSize: 28, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{money(cashInHand)}</span>
+                            <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 14, background: 'rgba(90,237,171,0.1)', border: '1px solid rgba(90,237,171,0.2)', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+                                <span style={{ color: 'rgba(90,237,171,0.7)', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em' }}>{t('cashInHand')}</span>
+                                <span style={{ color: '#7fdcae', fontSize: 28, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{money(cashInHand)}</span>
                             </div>
                         </div>
 
@@ -432,32 +432,32 @@ const ShiftClosingModal = ({
     return (
         <>
             <style>{MODAL_STYLE}</style>
-            <div className="scm-backdrop fixed inset-0 z-[200] flex items-center justify-center p-4" style={{ background: 'rgba(15,30,32,0.7)' }}>
+            <div className="scm-backdrop fixed inset-0 z-[200] flex items-center justify-center p-4" style={{ background: 'rgba(15,32,24,0.7)' }}>
                 <div className="scm-card" role="dialog" aria-modal="true" aria-label={t('shiftClose')}
-                    style={{ background: isDark ? '#162a2e' : '#fff', borderRadius: 24, width: '100%', maxWidth: details ? 780 : 560, display: 'flex', overflow: 'hidden', boxShadow: '0 32px 80px rgba(0,0,0,0.35)', minHeight: 380, maxHeight: '92dvh' }}>
+                    style={{ background: isDark ? '#152f23' : '#fff', borderRadius: 24, width: '100%', maxWidth: details ? 780 : 560, display: 'flex', overflow: 'hidden', boxShadow: '0 32px 80px rgba(0,0,0,0.35)', minHeight: 380, maxHeight: '92dvh' }}>
 
                     {/* == Left dark column == */}
-                    <div style={{ width: 190, background: '#1a3c40', display: 'flex', flexDirection: 'column', padding: '30px 22px', flexShrink: 0, position: 'relative', overflow: 'hidden' }}>
-                        <div style={{ position: 'absolute', top: -40, right: -40, width: 140, height: 140, borderRadius: '50%', background: 'rgba(94,234,212,0.06)', pointerEvents: 'none' }}/>
-                        <div style={{ position: 'absolute', bottom: -20, left: -30, width: 100, height: 100, borderRadius: '50%', background: 'rgba(94,234,212,0.04)', pointerEvents: 'none' }}/>
-                        <div style={{ width: 44, height: 44, borderRadius: 14, background: 'rgba(94,234,212,0.12)', border: '1px solid rgba(94,234,212,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
-                            <Lock size={20} color="#5eead4"/>
+                    <div style={{ width: 190, background: '#134a33', display: 'flex', flexDirection: 'column', padding: '30px 22px', flexShrink: 0, position: 'relative', overflow: 'hidden' }}>
+                        <div style={{ position: 'absolute', top: -40, right: -40, width: 140, height: 140, borderRadius: '50%', background: 'rgba(90,237,171,0.06)', pointerEvents: 'none' }}/>
+                        <div style={{ position: 'absolute', bottom: -20, left: -30, width: 100, height: 100, borderRadius: '50%', background: 'rgba(90,237,171,0.04)', pointerEvents: 'none' }}/>
+                        <div style={{ width: 44, height: 44, borderRadius: 14, background: 'rgba(90,237,171,0.12)', border: '1px solid rgba(90,237,171,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
+                            <Lock size={20} color="#7fdcae"/>
                         </div>
-                        <div style={{ color: 'rgba(158,205,208,0.55)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 5 }}>{t('shiftClose')}</div>
-                        <div style={{ color: '#e2f7f8', fontSize: 16, fontWeight: 800, lineHeight: 1.35, marginBottom: 4 }}>{user.name}</div>
-                        <div style={{ color: 'rgba(158,205,208,0.45)', fontSize: 11, marginBottom: 'auto' }}>
+                        <div style={{ color: 'rgba(157,209,186,0.55)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 5 }}>{t('shiftClose')}</div>
+                        <div style={{ color: '#e1f9ee', fontSize: 16, fontWeight: 800, lineHeight: 1.35, marginBottom: 4 }}>{user.name}</div>
+                        <div style={{ color: 'rgba(157,209,186,0.45)', fontSize: 11, marginBottom: 'auto' }}>
                             {dateStr}{openingFrom ? <><br/>{t('scmAcceptedFrom').replace('{name}', openingFrom)}</> : null}
                         </div>
                         <div style={{ padding: '14px 0 0', borderTop: '1px solid rgba(255,255,255,0.07)', marginTop: 28 }}>
-                            <div style={{ color: 'rgba(94,234,212,0.45)', fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 5 }}>{t('cashInHand')}</div>
-                            <div style={{ color: '#5eead4', fontSize: 30, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{money(cashInHand)}</div>
+                            <div style={{ color: 'rgba(90,237,171,0.45)', fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 5 }}>{t('cashInHand')}</div>
+                            <div style={{ color: '#7fdcae', fontSize: 30, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{money(cashInHand)}</div>
                         </div>
                     </div>
 
                     {/* == Right light column == */}
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                         <div style={{ padding: '20px 24px', borderBottom: `1px solid ${isDark ? 'rgba(255,255,255,0.07)' : '#f1f5f9'}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: isDark ? '#e2f7f8' : '#0f172a' }}>{t('shiftClose')}</div>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: isDark ? '#e1f9ee' : '#0f172a' }}>{t('shiftClose')}</div>
                             {closeBtn}
                         </div>
 

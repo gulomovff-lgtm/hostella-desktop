@@ -417,23 +417,23 @@ const GuestHistoryView = ({ guests = [], payments = [], shifts = [], users = [],
         const hR  = (...cs)     => `<Row ss:Height="22">${cs.join('')}</Row>`;
 
         const styles = `<Styles>
-          <Style ss:ID="title"><Font ss:Bold="1" ss:Size="12" ss:Color="#1a3c40"/><Alignment ss:Vertical="Center"/></Style>
+          <Style ss:ID="title"><Font ss:Bold="1" ss:Size="12" ss:Color="#134a33"/><Alignment ss:Vertical="Center"/></Style>
           <Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#FFFFFF" ss:Size="10"/>
-            <Interior ss:Color="#1a3c40" ss:Pattern="Solid"/>
+            <Interior ss:Color="#134a33" ss:Pattern="Solid"/>
             <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
             <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#e88c40"/></Borders></Style>
-          <Style ss:ID="e"><Interior ss:Color="#f0f7f8" ss:Pattern="Solid"/><Font ss:Size="10"/><Alignment ss:Vertical="Center"/></Style>
+          <Style ss:ID="e"><Interior ss:Color="#f0f8f4" ss:Pattern="Solid"/><Font ss:Size="10"/><Alignment ss:Vertical="Center"/></Style>
           <Style ss:ID="o"><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Font ss:Size="10"/><Alignment ss:Vertical="Center"/></Style>
-          <Style ss:ID="ne"><Interior ss:Color="#f0f7f8" ss:Pattern="Solid"/><Font ss:Size="10"/><NumberFormat ss:Format="#,##0"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style>
+          <Style ss:ID="ne"><Interior ss:Color="#f0f8f4" ss:Pattern="Solid"/><Font ss:Size="10"/><NumberFormat ss:Format="#,##0"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style>
           <Style ss:ID="no"><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Font ss:Size="10"/><NumberFormat ss:Format="#,##0"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style>
           <Style ss:ID="warn"><Interior ss:Color="#fff3cd" ss:Pattern="Solid"/><Font ss:Color="#856404" ss:Bold="1" ss:Size="10"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
           <Style ss:ID="ok"><Interior ss:Color="#d1fae5" ss:Pattern="Solid"/><Font ss:Color="#065f46" ss:Bold="1" ss:Size="10"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
-          <Style ss:ID="ge"><Interior ss:Color="#f0f7f8" ss:Pattern="Solid"/><Font ss:Color="#16a34a" ss:Bold="1" ss:Size="10"/><NumberFormat ss:Format="#,##0"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style>
+          <Style ss:ID="ge"><Interior ss:Color="#f0f8f4" ss:Pattern="Solid"/><Font ss:Color="#16a34a" ss:Bold="1" ss:Size="10"/><NumberFormat ss:Format="#,##0"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style>
           <Style ss:ID="go"><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Font ss:Color="#16a34a" ss:Bold="1" ss:Size="10"/><NumberFormat ss:Format="#,##0"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style>
-          <Style ss:ID="de"><Interior ss:Color="#f0f7f8" ss:Pattern="Solid"/><Font ss:Color="#dc2626" ss:Bold="1" ss:Size="10"/><NumberFormat ss:Format="#,##0"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style>
+          <Style ss:ID="de"><Interior ss:Color="#f0f8f4" ss:Pattern="Solid"/><Font ss:Color="#dc2626" ss:Bold="1" ss:Size="10"/><NumberFormat ss:Format="#,##0"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style>
           <Style ss:ID="do"><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Font ss:Color="#dc2626" ss:Bold="1" ss:Size="10"/><NumberFormat ss:Format="#,##0"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style>
-          <Style ss:ID="tot"><Interior ss:Color="#1a3c40" ss:Pattern="Solid"/><Font ss:Bold="1" ss:Color="#FFFFFF" ss:Size="10"/><NumberFormat ss:Format="#,##0"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style>
-          <Style ss:ID="totl"><Interior ss:Color="#1a3c40" ss:Pattern="Solid"/><Font ss:Bold="1" ss:Color="#e88c40" ss:Size="10"/><Alignment ss:Vertical="Center"/></Style>
+          <Style ss:ID="tot"><Interior ss:Color="#134a33" ss:Pattern="Solid"/><Font ss:Bold="1" ss:Color="#FFFFFF" ss:Size="10"/><NumberFormat ss:Format="#,##0"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style>
+          <Style ss:ID="totl"><Interior ss:Color="#134a33" ss:Pattern="Solid"/><Font ss:Bold="1" ss:Color="#e88c40" ss:Size="10"/><Alignment ss:Vertical="Center"/></Style>
         </Styles>`;
 
         // ═══ ЛИСТ 1 — Сводка (то что на экране) ════════════════════════

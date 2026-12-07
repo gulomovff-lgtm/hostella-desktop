@@ -20,7 +20,7 @@ const BUILTIN_CATS = [
     { key: 'Продукты',            icon: '🛒', bg: '#dcfce7', text: '#15803d' },
     { key: 'Налоги',              icon: '🏛️', bg: '#f1f5f9', text: '#475569' },
     { key: 'Регистрация',          icon: '📋', bg: '#ffedd5', text: '#c2410c' },
-    { key: 'Интернет',            icon: '🌐', bg: '#ccfbf1', text: '#0f766e' },
+    { key: 'Интернет',            icon: '🌐', bg: '#ccfbf1', text: '#1a774e' },
     { key: 'Реклама',             icon: '📣', bg: '#fce7f3', text: '#be185d' },
     { key: 'Газ',                 icon: '🔥', bg: '#fff7ed', text: '#c2410c' },
     { key: 'Электричество',       icon: '⚡', bg: '#fefce8', text: '#ca8a04' },
@@ -34,7 +34,7 @@ const BUILTIN_CATS = [
     // Платит админ, не касса — кассиру в плитках не показываем
     { key: 'Турсбор',             icon: '🧳', bg: '#ede9fe', text: '#6d28d9', adminOnly: true },
     { key: 'Охрана',              icon: '🛡️', bg: '#f1f5f9', text: '#475569', adminOnly: true },
-    { key: 'Сервисы',             icon: '💻', bg: '#ecfeff', text: '#0e7490', adminOnly: true },
+    { key: 'Сервисы',             icon: '💻', bg: '#ecfff6', text: '#0b9356', adminOnly: true },
     { key: 'Другое',              icon: '📦', bg: '#f8fafc', text: '#64748b' },
 ];
 // Единый стиль (владелец 05.12.2026): все плитки в фирменном зелёном
@@ -110,9 +110,9 @@ const MODAL_STYLE = `
     .exp-card { animation: exp-card-in 0.28s cubic-bezier(0.34,1.3,0.64,1) forwards; will-change: transform, opacity; }
     .exp-step-fwd { animation: exp-step-in 0.22s cubic-bezier(0.4,0,0.2,1) forwards; }
     .exp-step-bwd { animation: exp-step-back 0.22s cubic-bezier(0.4,0,0.2,1) forwards; }
-    .exp-input:focus { border-color: #0f9688 !important; box-shadow: 0 0 0 3px rgba(15,150,136,0.12); }
+    .exp-input:focus { border-color: #0c995a !important; box-shadow: 0 0 0 3px rgba(12,153,90,0.12); }
     .exp-tile { transition: all .16s cubic-bezier(.4,0,.2,1); }
-    .exp-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15,30,32,0.08); }
+    .exp-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15,32,24,0.08); }
     .exp-tile:active { transform: translateY(0) scale(.96); }
     .exp-chip { transition: all .15s; }
     .exp-chip:hover { transform: translateY(-1px); }
@@ -297,11 +297,11 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
     };
 
     // ── Общие цвета темы ──
-    const cardBg   = isDark ? '#162a2e' : '#fff';
-    const fieldBg  = isDark ? '#1e3a3e' : '#f8fafc';
-    const fieldBrd = isDark ? 'rgba(94,234,212,0.18)' : '#e2e8f0';
-    const txtMain  = isDark ? '#e2f7f8' : '#0f172a';
-    const txtMuted = isDark ? '#9ecdd0' : '#64748b';
+    const cardBg   = isDark ? '#152f23' : '#fff';
+    const fieldBg  = isDark ? '#1d3f30' : '#f8fafc';
+    const fieldBrd = isDark ? 'rgba(90,237,171,0.18)' : '#e2e8f0';
+    const txtMain  = isDark ? '#e1f9ee' : '#0f172a';
+    const txtMuted = isDark ? '#a6dcbf' : '#64748b';
     const lbl = { display: 'block', fontSize: 9, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 };
 
     // Пилюля-переключатель дополнительного поля
@@ -310,9 +310,9 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
             style={{
                 display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 99,
                 cursor: 'pointer', outline: 'none', fontSize: 12, fontWeight: 700,
-                background: active ? 'rgba(15,150,136,0.12)' : fieldBg,
-                border: `1.5px solid ${active ? '#0f9688' : fieldBrd}`,
-                color: active ? '#0f9688' : txtMuted,
+                background: active ? 'rgba(12,153,90,0.12)' : fieldBg,
+                border: `1.5px solid ${active ? '#0c995a' : fieldBrd}`,
+                color: active ? '#0c995a' : txtMuted,
             }}>
             <Icon size={13}/> {label}
         </button>
@@ -321,33 +321,33 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
     return (
         <>
             <style>{MODAL_STYLE}</style>
-            <div className="exp-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style={{ background: 'rgba(15,30,32,0.7)' }}>
+            <div className="exp-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style={{ background: 'rgba(15,32,24,0.7)' }}>
                 <div className="exp-card sm:rounded-2xl rounded-t-2xl shadow-2xl w-full max-w-lg flex flex-col overflow-hidden" style={{ maxHeight: '92dvh', boxShadow: '0 32px 80px rgba(0,0,0,0.35)', background: cardBg }}>
 
                     {/* Dark header */}
-                    <div style={{ background: '#1a3c40', padding: '18px 22px 16px', flexShrink: 0, position: 'relative', overflow: 'hidden' }}>
-                        <div style={{ position: 'absolute', top: -30, right: -30, width: 110, height: 110, borderRadius: '50%', background: 'rgba(94,234,212,0.06)', pointerEvents: 'none' }}/>
+                    <div style={{ background: '#134a33', padding: '18px 22px 16px', flexShrink: 0, position: 'relative', overflow: 'hidden' }}>
+                        <div style={{ position: 'absolute', top: -30, right: -30, width: 110, height: 110, borderRadius: '50%', background: 'rgba(90,237,171,0.06)', pointerEvents: 'none' }}/>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                             {step === 2 && !initialCategory ? (
                                 <button type="button" onClick={goBack}
-                                    style={{ background: 'rgba(255,255,255,0.07)', border: 'none', borderRadius: 11, padding: 9, cursor: 'pointer', color: '#9ecdd0', display: 'flex', transition: 'background .15s' }}
+                                    style={{ background: 'rgba(255,255,255,0.07)', border: 'none', borderRadius: 11, padding: 9, cursor: 'pointer', color: '#a6dcbf', display: 'flex', transition: 'background .15s' }}
                                     onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.14)'}
                                     onMouseLeave={e => e.currentTarget.style.background='rgba(255,255,255,0.07)'}
                                     title={t('emBackToCategories')}>
                                     <ChevronLeft size={18}/>
                                 </button>
                             ) : (
-                                <div style={{ width: 42, height: 42, borderRadius: 13, background: 'rgba(94,234,212,0.12)', border: '1px solid rgba(94,234,212,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: '#5eead4' }}>
+                                <div style={{ width: 42, height: 42, borderRadius: 13, background: 'rgba(90,237,171,0.12)', border: '1px solid rgba(90,237,171,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: '#7fdcae' }}>
                                     {step === 2 && catMeta
-                                        ? <CategoryIcon cat={catMeta.key} emoji={catMeta.icon} size={20} color="#5eead4" />
-                                        : <Banknote size={20} color="#5eead4" />}
+                                        ? <CategoryIcon cat={catMeta.key} emoji={catMeta.icon} size={20} color="#7fdcae" />
+                                        : <Banknote size={20} color="#7fdcae" />}
                                 </div>
                             )}
                             <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ color: '#e2f7f8', fontSize: 15, fontWeight: 800 }}>
+                                <div style={{ color: '#e1f9ee', fontSize: 15, fontWeight: 800 }}>
                                     {step === 1 ? t('emNewExpense') : (category ? catLabel(category) : t('emNewExpense'))}
                                 </div>
-                                <div style={{ color: 'rgba(158,205,208,0.6)', fontSize: 11, marginTop: 2 }}>
+                                <div style={{ color: 'rgba(157,209,186,0.6)', fontSize: 11, marginTop: 2 }}>
                                     {step === 1 ? t('emChooseCategory') : (currentUser?.name || currentUser?.login)}
                                 </div>
                             </div>
@@ -355,11 +355,11 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                             <div style={{ display: 'flex', gap: 5, marginRight: 4 }}>
                                 {[1, 2].map(s => (
                                     <span key={s} style={{ width: s === step ? 18 : 7, height: 7, borderRadius: 99, transition: 'all .25s cubic-bezier(.4,0,.2,1)',
-                                        background: s === step ? '#5eead4' : 'rgba(94,234,212,0.25)' }}/>
+                                        background: s === step ? '#7fdcae' : 'rgba(90,237,171,0.25)' }}/>
                                 ))}
                             </div>
                             <DraftResetButton draft={draft} label={t('draftClear')} className="text-xs font-bold rounded-lg px-2.5 py-1 border border-teal-300/30 text-teal-200 hover:text-white"/>
-                            <button onClick={onClose} style={{ background: 'rgba(255,255,255,0.07)', border: 'none', borderRadius: 9, padding: 8, cursor: 'pointer', color: '#9ecdd0', display: 'flex', transition: 'background .15s' }}
+                            <button onClick={onClose} style={{ background: 'rgba(255,255,255,0.07)', border: 'none', borderRadius: 9, padding: 8, cursor: 'pointer', color: '#a6dcbf', display: 'flex', transition: 'background .15s' }}
                                 onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.12)'}
                                 onMouseLeave={e => e.currentTarget.style.background='rgba(255,255,255,0.07)'}>
                                 <X size={16}/>
@@ -383,7 +383,7 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                         <span style={{ width: 44, height: 44, borderRadius: 14, background: c.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>
                                             <CategoryIcon cat={c.key} emoji={c.icon} size={22} color={c.text} />
                                         </span>
-                                        <span style={{ fontSize: 11, lineHeight: 1.25, textAlign: 'center', fontWeight: 700, color: isDark ? '#9ecdd0' : '#475569' }}>{catLabel(c.key)}</span>
+                                        <span style={{ fontSize: 11, lineHeight: 1.25, textAlign: 'center', fontWeight: 700, color: isDark ? '#a6dcbf' : '#475569' }}>{catLabel(c.key)}</span>
                                     </button>
                                 ))}
                             </div>
@@ -403,8 +403,8 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                         {[['uzs','UZS'],['usd','USD']].map(([v,l]) => (
                                             <button key={v} type="button" onClick={() => setCurrency(v)}
                                                 style={{ padding: '3px 10px', fontSize: 11, fontWeight: 700, border: 'none', borderRadius: 7, cursor: 'pointer', transition: 'all 0.15s',
-                                                    background: currency === v ? '#0f9688' : 'transparent',
-                                                    boxShadow: currency === v ? '0 2px 6px rgba(15,150,136,0.35)' : 'none',
+                                                    background: currency === v ? '#0c995a' : 'transparent',
+                                                    boxShadow: currency === v ? '0 2px 6px rgba(12,153,90,0.35)' : 'none',
                                                     color: currency === v ? '#fff' : txtMuted }}>
                                                 {l}
                                             </button>
@@ -425,13 +425,13 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                                 onKeyDown={e => { if (e.key === 'Enter' && (hasOperator(amount) || /[.,]/.test(amount))) { e.preventDefault(); evaluateAmount(); } }}
                                                 placeholder="0" required autoFocus={!!initialCategory}
                                                 style={{ width: '100%', padding: '16px 64px 16px 18px', border: `2px solid ${fieldBrd}`, borderRadius: 16, outline: 'none',
-                                                    fontSize: 28, fontWeight: 900, letterSpacing: '0.02em', color: txtMain, background: isDark ? '#1e3a3e' : '#fff',
+                                                    fontSize: 28, fontWeight: 900, letterSpacing: '0.02em', color: txtMain, background: isDark ? '#1d3f30' : '#fff',
                                                     boxSizing: 'border-box', fontVariantNumeric: 'tabular-nums', textAlign: 'center', transition: 'border-color 0.15s, box-shadow 0.15s' }}
                                             />
                                             <span style={{ position: 'absolute', right: 18, top: '50%', transform: 'translateY(-50%)', fontSize: 13, fontWeight: 800, color: txtMuted, pointerEvents: 'none' }}>{t('sum')}</span>
                                         </div>
                                         {(amountFocused || hasOperator(amount) || /[.,]/.test(amount)) && isFinite(evalExpr(amount)) && evalExpr(amount) > 0 && (
-                                            <div style={{ marginTop: 6, textAlign: 'center', fontSize: 13, fontWeight: 800, color: '#0f9688', fontVariantNumeric: 'tabular-nums' }}>
+                                            <div style={{ marginTop: 6, textAlign: 'center', fontSize: 13, fontWeight: 800, color: '#0c995a', fontVariantNumeric: 'tabular-nums' }}>
                                                 = {fmtSum(String(Math.round(evalExpr(amount))))} {t('sum')}{hasOperator(amount) ? ' · Enter' : ''}
                                             </div>
                                         )}
@@ -455,7 +455,7 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                                 <input type="text" inputMode="decimal" className="exp-input" autoFocus
                                                     value={usdAmount} onChange={e => setUsdAmount(e.target.value.replace(/[^0-9.]/g, ''))}
                                                     placeholder="0.00" required
-                                                    style={{ width: '100%', padding: '12px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 14, outline: 'none', fontSize: 22, fontWeight: 900, color: txtMain, background: isDark ? '#1e3a3e' : '#fff', boxSizing: 'border-box', fontVariantNumeric: 'tabular-nums', textAlign: 'center', transition: 'border-color 0.15s, box-shadow 0.15s' }}
+                                                    style={{ width: '100%', padding: '12px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 14, outline: 'none', fontSize: 22, fontWeight: 900, color: txtMain, background: isDark ? '#1d3f30' : '#fff', boxSizing: 'border-box', fontVariantNumeric: 'tabular-nums', textAlign: 'center', transition: 'border-color 0.15s, box-shadow 0.15s' }}
                                                 />
                                             </div>
                                             <div>
@@ -463,14 +463,14 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                                 <input type="text" inputMode="decimal" className="exp-input"
                                                     value={usdRate} onChange={e => setUsdRate(e.target.value.replace(/[^0-9.]/g, ''))}
                                                     placeholder="12900" required
-                                                    style={{ width: '100%', padding: '12px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 14, outline: 'none', fontSize: 22, fontWeight: 900, color: txtMain, background: isDark ? '#1e3a3e' : '#fff', boxSizing: 'border-box', fontVariantNumeric: 'tabular-nums', textAlign: 'center', transition: 'border-color 0.15s, box-shadow 0.15s' }}
+                                                    style={{ width: '100%', padding: '12px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 14, outline: 'none', fontSize: 22, fontWeight: 900, color: txtMain, background: isDark ? '#1d3f30' : '#fff', boxSizing: 'border-box', fontVariantNumeric: 'tabular-nums', textAlign: 'center', transition: 'border-color 0.15s, box-shadow 0.15s' }}
                                                 />
                                             </div>
                                         </div>
                                         {computedUzs > 0 && (
-                                            <div style={{ background: isDark ? 'rgba(15,150,136,0.15)' : '#f0fdfa', border: '1.5px solid #99f6e4', borderRadius: 12, padding: '8px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                                <span style={{ fontSize: 11, color: '#0f9688', fontWeight: 600 }}>{t('emTotalInSum')}</span>
-                                                <span style={{ fontSize: 18, fontWeight: 900, color: '#0f9688', fontVariantNumeric: 'tabular-nums' }}>{computedUzs.toLocaleString()} {t('sum')}</span>
+                                            <div style={{ background: isDark ? 'rgba(12,153,90,0.15)' : '#f0fdfa', border: '1.5px solid #97f8cc', borderRadius: 12, padding: '8px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                <span style={{ fontSize: 11, color: '#0c995a', fontWeight: 600 }}>{t('emTotalInSum')}</span>
+                                                <span style={{ fontSize: 18, fontWeight: 900, color: '#0c995a', fontVariantNumeric: 'tabular-nums' }}>{computedUzs.toLocaleString()} {t('sum')}</span>
                                             </div>
                                         )}
                                     </div>
@@ -511,7 +511,7 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                 <textarea
                                     value={comment} onChange={e => setComment(e.target.value)}
                                     placeholder={t('emCommentPlaceholder')} rows={2} className="exp-input"
-                                    style={{ width: '100%', padding: '11px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 12, outline: 'none', fontSize: 13, color: txtMuted, background: isDark ? '#1e3a3e' : '#fff', resize: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s, box-shadow 0.15s', fontFamily: 'inherit' }}
+                                    style={{ width: '100%', padding: '11px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 12, outline: 'none', fontSize: 13, color: txtMuted, background: isDark ? '#1d3f30' : '#fff', resize: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s, box-shadow 0.15s', fontFamily: 'inherit' }}
                                 />
                             </div>
 
@@ -526,7 +526,7 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                     onChange={e => handlePhotoSelect(e.target.files[0])}/>
 
                                 {photoPreview && (
-                                    <div style={{ position: 'relative', marginTop: 8, borderRadius: 12, overflow: 'hidden', border: '2px solid #99f6e4' }}
+                                    <div style={{ position: 'relative', marginTop: 8, borderRadius: 12, overflow: 'hidden', border: '2px solid #97f8cc' }}
                                         onDrop={handleDrop} onDragOver={e => e.preventDefault()}>
                                         <img src={photoPreview} alt={t('emReceiptAlt')} style={{ width: '100%', maxHeight: 130, objectFit: 'cover', display: 'block' }}/>
                                         <button type="button" onClick={() => { setPhotoFile(null); setPhotoPreview(null); }}
@@ -541,14 +541,14 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                         type="datetime-local" className="exp-input"
                                         value={expenseDate} max={maxExpenseDate}
                                         onChange={e => setExpenseDate(e.target.value)}
-                                        style={{ width: '100%', marginTop: 8, padding: '11px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 12, outline: 'none', fontSize: 13, fontWeight: 600, color: txtMain, background: isDark ? '#1e3a3e' : '#fff', boxSizing: 'border-box', transition: 'border-color 0.15s, box-shadow 0.15s' }}
+                                        style={{ width: '100%', marginTop: 8, padding: '11px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 12, outline: 'none', fontSize: 13, fontWeight: 600, color: txtMain, background: isDark ? '#1d3f30' : '#fff', boxSizing: 'border-box', transition: 'border-color 0.15s, box-shadow 0.15s' }}
                                     />
                                 )}
 
                                 {canSkipCashbox && (
-                                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: isDark ? '#d1f5f3' : '#334155', marginTop: 10 }}>
+                                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: isDark ? '#d0f6e5' : '#334155', marginTop: 10 }}>
                                         <input type="checkbox" checked={skipCashbox} onChange={e => setSkipCashbox(e.target.checked)}
-                                            style={{ width: 16, height: 16, accentColor: '#0f9688' }} />
+                                            style={{ width: 16, height: 16, accentColor: '#0c995a' }} />
                                         <span>{t('emSkipCashbox')}</span>
                                     </label>
                                 )}
@@ -559,17 +559,17 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                         <div style={{ padding: '12px 20px 16px', borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.07)' : '#f1f5f9'}`, display: 'flex', gap: 8, flexShrink: 0, background: cardBg }}>
                             <button type="button" onClick={onClose}
                                 style={{ flex: 1, padding: '12px', background: fieldBg, border: `1px solid ${fieldBrd}`, borderRadius: 13, color: txtMuted, fontWeight: 600, fontSize: 13, cursor: 'pointer', outline: 'none', transition: 'background .15s' }}
-                                onMouseEnter={e => e.currentTarget.style.background= isDark ? '#2d4e52' : '#f1f5f9'}
+                                onMouseEnter={e => e.currentTarget.style.background= isDark ? '#2c5341' : '#f1f5f9'}
                                 onMouseLeave={e => e.currentTarget.style.background= fieldBg}>
                                 {t('cancel')}
                             </button>
                             <button type="submit" disabled={!canSubmit} className="btn-add"
-                                style={{ flex: 2, padding: '12px', background: !canSubmit ? (isDark ? '#1e3a3e' : '#e2e8f0') : 'linear-gradient(135deg,#0f9688,#0d7a6e)',
+                                style={{ flex: 2, padding: '12px', background: !canSubmit ? (isDark ? '#1d3f30' : '#e2e8f0') : 'linear-gradient(135deg,#0c995a,#0a7d49)',
                                     border: 'none', borderRadius: 13, color: !canSubmit ? '#94a3b8' : '#fff', fontWeight: 800, fontSize: 14,
                                     cursor: !canSubmit ? 'not-allowed' : 'pointer', outline: 'none',
                                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, transition: 'all 0.15s',
                                     fontVariantNumeric: 'tabular-nums',
-                                    boxShadow: !canSubmit ? 'none' : '0 4px 14px rgba(15,150,136,0.35)' }}>
+                                    boxShadow: !canSubmit ? 'none' : '0 4px 14px rgba(12,153,90,0.35)' }}>
                                 {photoUploading ? t('emUploadingPhoto') : loading ? t('emSaving')
                                     : computedUzs > 0 ? `${t('add')} · ${computedUzs.toLocaleString()} ${t('sum')}` : t('addExpense2')}
                             </button>

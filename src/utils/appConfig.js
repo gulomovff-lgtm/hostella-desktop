@@ -8,7 +8,7 @@ import { db, PUBLIC_DATA_PATH } from '../firebase';
 
 export const DEFAULT_APP_CONFIG = {
     appName: 'Hostella',
-    brandColor: '#0f9688',
+    brandColor: '#0c995a',
     currency: 'сум',
     companyAddress: '',
     companyPhone: '',

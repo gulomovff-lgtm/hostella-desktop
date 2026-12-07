@@ -333,7 +333,7 @@ const Navigation = ({
             <style>{`
                 .dsb:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
                 @keyframes booking-pulse{0%,100%{box-shadow:0 0 0 0 rgba(232,140,64,0.8)}50%{box-shadow:0 0 0 6px rgba(232,140,64,0)}}
-                @keyframes checkin-border{0%,100%{box-shadow:0 0 0 0 rgba(20,184,166,0.55)}50%{box-shadow:0 0 0 4px rgba(20,184,166,0)}}
+                @keyframes checkin-border{0%,100%{box-shadow:0 0 0 0 rgba(16,188,111,0.55)}50%{box-shadow:0 0 0 4px rgba(16,188,111,0)}}
                 .nav-sec-head{padding:14px 12px 4px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--nav-muted);opacity:.7}
                 .nav-sec-rule{height:1px;margin:6px 14px;background:currentColor;color:var(--nav-muted);opacity:.18}
                 .nav-item{padding-top:9px;padding-bottom:9px;position:relative;transition:all .18s cubic-bezier(.4,0,.2,1)}
@@ -342,8 +342,8 @@ const Navigation = ({
                 .nav-item:active svg{transform:scale(.92)}
                 .nav-lbl{font-size:10px;font-weight:700;letter-spacing:.02em;line-height:1;margin-top:2px;text-align:center;transition:color .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74px}
                 /* Hover через CSS вместо onMouseOver-мутаций (не «залипает», меньше кода) */
-                .hov-soft:not(.act):hover{background:rgba(255,255,255,0.05)!important;color:#c8d8da!important}
-                .hov-soft6:hover{background:rgba(255,255,255,0.06)!important;color:#c8d8da!important}
+                .hov-soft:not(.act):hover{background:rgba(255,255,255,0.05)!important;color:#c8dad2!important}
+                .hov-soft6:hover{background:rgba(255,255,255,0.06)!important;color:#c8dad2!important}
                 .hov-row:not(.act):hover{background:rgba(255,255,255,0.08)!important}
                 .hov-row-strong:hover{background:rgba(255,255,255,0.1)!important}
                 .hov-indigo:hover{background:rgba(165,180,252,0.1)!important}
@@ -517,7 +517,7 @@ const Navigation = ({
 
                         {/* Position picker */}
                         <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-                            <div style={{ color: 'rgba(158,205,208,0.5)', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10 }}>
+                            <div style={{ color: 'rgba(157,209,186,0.5)', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10 }}>
                                 {t('navMenuPosition')}
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
@@ -527,7 +527,7 @@ const Navigation = ({
                                             padding: '10px 4px', borderRadius: 10, cursor: 'pointer',
                                             border: `1.5px solid ${position === id ? '#e88c40' : 'rgba(255,255,255,0.1)'}`,
                                             background: position === id ? 'rgba(232,140,64,0.2)' : 'rgba(255,255,255,0.04)',
-                                            color: position === id ? '#f5b574' : 'rgba(158,205,208,0.6)',
+                                            color: position === id ? '#f5b574' : 'rgba(157,209,186,0.6)',
                                             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
                                             transition: 'all 0.15s',
                                         }}>
@@ -541,7 +541,7 @@ const Navigation = ({
                         {/* Style picker */}
                         {!isHoriz && (
                             <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-                                <div style={{ color: 'rgba(158,205,208,0.5)', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10 }}>
+                                <div style={{ color: 'rgba(157,209,186,0.5)', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10 }}>
                                     {t('navMenuStyle')}
                                 </div>
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -554,7 +554,7 @@ const Navigation = ({
                                                 padding: '10px 12px', borderRadius: 10, cursor: 'pointer',
                                                 border: `1.5px solid ${navStyle === s.id ? '#e88c40' : 'rgba(255,255,255,0.1)'}`,
                                                 background: navStyle === s.id ? 'rgba(232,140,64,0.2)' : 'rgba(255,255,255,0.04)',
-                                                color: navStyle === s.id ? '#f5b574' : 'rgba(158,205,208,0.6)',
+                                                color: navStyle === s.id ? '#f5b574' : 'rgba(157,209,186,0.6)',
                                                 display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3,
                                                 transition: 'all 0.15s', textAlign: 'left',
                                             }}
@@ -602,7 +602,7 @@ const Navigation = ({
                                     hidden: [], position: 'left', navMenu: 'wide',
                                 })}
                                 className="hov-row-strong"
-                                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.06)', color: 'rgba(158,205,208,0.7)', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}
+                                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.06)', color: 'rgba(157,209,186,0.7)', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}
                             >
                                 <RotateCcw size={13}/> {t('resetBtn')}
                             </button>

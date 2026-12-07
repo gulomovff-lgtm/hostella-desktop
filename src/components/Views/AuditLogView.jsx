@@ -325,7 +325,7 @@ const AuditLogView = ({ auditLog: rawLog = [], currentUser, lang = 'ru', onEditE
                 )}
             </div>
         {editing && (
-            <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(8,18,20,0.55)' }}
+            <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(8,20,15,0.55)' }}
                 onMouseDown={ev => { if (ev.target === ev.currentTarget) setEditing(null); }}>
                 <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col" style={{ maxHeight: '90vh' }}>
                     <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">

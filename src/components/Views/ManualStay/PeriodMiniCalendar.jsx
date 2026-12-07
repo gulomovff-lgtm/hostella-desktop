@@ -75,7 +75,7 @@ const PeriodMiniCalendar = ({ entries = [], onAddPeriod, onEditPeriod, onDeleteP
                                 title={info ? `${info.people} ${t('msPeopleWord')}` : t('mslDayAddHint')}
                                 className={`relative flex flex-col items-center justify-center rounded-lg border transition-colors ${info ? 'border-teal-300' : 'border-slate-100 hover:border-slate-300 hover:bg-slate-50'}`}
                                 style={{ height: 42, opacity: inMonth ? 1 : 0.35,
-                                    background: info ? `rgba(20,184,166,${intensity})` : undefined,
+                                    background: info ? `rgba(16,188,111,${intensity})` : undefined,
                                     boxShadow: isToday ? 'inset 0 0 0 2px #6366f1' : 'none' }}>
                                 <span className={`text-xs font-bold leading-none tabular-nums ${info ? 'text-teal-900' : 'text-slate-600'}`}>{d.getDate()}</span>
                                 {info && info.people > 0 && <span className="text-[10px] font-black leading-none mt-0.5 text-teal-900 tabular-nums">{info.people} {t('msPeopleWord')}</span>}

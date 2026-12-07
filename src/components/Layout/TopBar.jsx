@@ -41,7 +41,7 @@ const TopBar = ({ isOnline, onOpenSearch, lang,
                     </div>
                     <div className="w-px h-5 shrink-0" style={{background:'currentColor', color:'var(--nav-muted)', opacity:0.3}}/>
                     <div className="flex items-center justify-center shrink-0" style={{WebkitAppRegion:'no-drag'}} title={isOnline ? t('online') : t('offline')}>
-                        {isOnline ? <Wifi size={15} style={{color:'#2f7a80'}}/> : <WifiOff size={15} style={{color:'#cc4646'}}/>}
+                        {isOnline ? <Wifi size={15} style={{color:'#1f8a5b'}}/> : <WifiOff size={15} style={{color:'#cc4646'}}/>}
                     </div>
                     <div className="flex-1 self-stretch" style={{WebkitAppRegion:'drag'}}/>
                 </div>
@@ -65,8 +65,8 @@ const TopBar = ({ isOnline, onOpenSearch, lang,
                     {/* Версия приложения — видна всегда, в том числе кассиру */}
                     <div title={updateDownloaded ? t('tbUpdateReady') : (hasUpdate ? t('tbUpdateLoading') : t('hsVersion'))}>
                         <span className="tb-ver" style={{fontSize:10, fontWeight:700, letterSpacing:'0.02em', padding:'2px 7px', borderRadius:6,
-                            background: updateDownloaded ? 'rgba(47,122,128,0.14)' : hasUpdate ? 'rgba(232,140,64,0.14)' : 'transparent',
-                            color: updateDownloaded ? '#276a70' : hasUpdate ? '#cc7128' : 'var(--nav-muted)'}}>
+                            background: updateDownloaded ? 'rgba(31,138,91,0.14)' : hasUpdate ? 'rgba(232,140,64,0.14)' : 'transparent',
+                            color: updateDownloaded ? '#1a774e' : hasUpdate ? '#cc7128' : 'var(--nav-muted)'}}>
                             v{APP_VERSION}{(hasUpdate || updateDownloaded) ? ' ↑' : ''}
                         </span>
                     </div>

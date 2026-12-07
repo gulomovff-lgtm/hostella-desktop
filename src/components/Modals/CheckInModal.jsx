@@ -1094,7 +1094,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
     return (
         <>
         <style>{MODAL_STYLE}</style>
-        <div className="ci-backdrop modal-centered fixed inset-0 z-[200] flex items-center justify-center p-4 pb-[84px] sm:pb-4" style={{ background: 'rgba(15,30,32,0.7)' }}>
+        <div className="ci-backdrop modal-centered fixed inset-0 z-[200] flex items-center justify-center p-4 pb-[84px] sm:pb-4" style={{ background: 'rgba(15,32,24,0.7)' }}>
             {/* ── ОКНО — БЛАНК, А НЕ АНКЕТА В ТРИ ШАГА ────────────────────
                 Шагов было три: койка, гость, оплата. Высота окна одна
                 на все три, под самый длинный, — и на коротких шагах
@@ -1329,7 +1329,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                                         <span className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--ci-ink-3)' }}>↓ {t('lowerTier')}</span>
                                                         {_hasTiers && (
                                                             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
-                                                                  style={{ color: 'var(--ci-accent-ink)', background: 'rgba(15,150,136,.12)' }}>
+                                                                  style={{ color: 'var(--ci-accent-ink)', background: 'rgba(12,153,90,.12)' }}>
                                                                 {_pLow.toLocaleString()} {t('sumPerNight')}
                                                             </span>
                                                         )}
@@ -1401,7 +1401,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                 <button type="button"
                                     onClick={() => { setScanMode('usb'); setTimeout(() => scanInputRef.current?.focus(), 80); }}
                                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold"
-                                    style={{ background: 'rgba(15,150,136,.1)', color: 'var(--ci-accent-ink)' }}>
+                                    style={{ background: 'rgba(12,153,90,.1)', color: 'var(--ci-accent-ink)' }}>
                                     <ScanLine size={13}/> {t('scanUsb')}
                                 </button>
                                 <button type="button"
@@ -1774,13 +1774,13 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                 <div className="mt-3">
                                     {clientWhitelisted ? (
                                         <div className="flex items-start gap-2 rounded-xl px-3 py-2.5"
-                                             style={{ background: 'rgba(15,150,136,.12)', color: 'var(--ci-accent-ink)' }}>
+                                             style={{ background: 'rgba(12,153,90,.12)', color: 'var(--ci-accent-ink)' }}>
                                             <CheckCircle2 size={15} className="shrink-0 mt-0.5"/>
                                             <p className="text-[11.5px] font-semibold">{t('clientWhitelistedMsg')}</p>
                                         </div>
                                     ) : priceReqStatus === 'approved' ? (
                                         <div className="flex items-start gap-2 rounded-xl px-3 py-2.5"
-                                             style={{ background: 'rgba(15,150,136,.12)', color: 'var(--ci-accent-ink)' }}>
+                                             style={{ background: 'rgba(12,153,90,.12)', color: 'var(--ci-accent-ink)' }}>
                                             <CheckCircle2 size={15} className="shrink-0 mt-0.5"/>
                                             <p className="text-[11.5px] font-semibold">{t('priceApprovedMsg').replace('{n}', priceReqApproved.toLocaleString())}</p>
                                         </div>
@@ -2048,7 +2048,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                         <button type="button" onClick={() => handleSubmit('active')}
                             disabled={isSubmitting || !!rentalConflict}
                             className="px-10 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold transition-opacity flex items-center gap-2"
-                            style={{ background: 'linear-gradient(135deg,#0f9688,#0d7a6e)', boxShadow: '0 4px 14px rgba(15,150,136,0.3)' }}>
+                            style={{ background: 'linear-gradient(135deg,#0c995a,#0a7d49)', boxShadow: '0 4px 14px rgba(12,153,90,0.3)' }}>
                             {isSubmitting
                                 ? <span className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full inline-block"/>
                                 : <CheckCircle2 size={20}/>} {t('checkin').toUpperCase()}

@@ -391,7 +391,7 @@ const DashboardDetailModal = ({ kind, onClose, t, data, expired = [], users = []
     const statCols = view.stats?.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
 
     return createPortal(
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3" style={{ background: 'rgba(8,18,20,0.55)' }} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3" style={{ background: 'rgba(8,20,15,0.55)' }} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
             <div className="dd-pop bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden" role="dialog" aria-modal="true" aria-label={view.title}>
                 <div className="shrink-0 px-5 pt-4 pb-3.5 border-b border-slate-200">
                     <div className="flex items-center gap-3">

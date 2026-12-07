@@ -114,8 +114,8 @@ const ShiftBlockScreen = ({ activeShift, activeUser, currentUser, onLogout, onSw
     const clr = isRed
         ? { shackle: 'rgba(239,68,68,.9)', body: 'rgba(239,68,68,.6)', fill: 'rgba(239,68,68,.45)',
             glow: 'drop-shadow(0 0 28px rgba(239,68,68,.75))', glowBg: 'radial-gradient(circle,rgba(239,68,68,.28),transparent 70%)', status: 'rgba(239,68,68,.85)' }
-        : { shackle: 'rgba(94,234,212,.9)', body: 'rgba(94,234,212,.6)', fill: 'rgba(94,234,212,.45)',
-            glow: 'drop-shadow(0 0 22px rgba(94,234,212,.5))', glowBg: 'radial-gradient(circle,rgba(94,234,212,.22),transparent 70%)', status: 'rgba(94,234,212,.7)' };
+        : { shackle: 'rgba(90,237,171,.9)', body: 'rgba(90,237,171,.6)', fill: 'rgba(90,237,171,.45)',
+            glow: 'drop-shadow(0 0 22px rgba(90,237,171,.5))', glowBg: 'radial-gradient(circle,rgba(90,237,171,.22),transparent 70%)', status: 'rgba(90,237,171,.7)' };
 
     // ── Phase → inline style ─────────────────────────────────────────
     const LOCK_STYLE = {
@@ -138,12 +138,12 @@ const ShiftBlockScreen = ({ activeShift, activeUser, currentUser, onLogout, onSw
     const fadeDown = (key) => ({ opacity: rv(key) ? 1 : 0, transform: rv(key) ? 'translateY(0)' : 'translateY(-8px)', transition: 'opacity .3s ease, transform .3s ease' });
 
     return (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 100, background: isRed ? '#0f0202' : '#010d0b', overflow: 'hidden', transition: 'background 0.6s ease' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 100, background: isRed ? '#0f0202' : '#010d08', overflow: 'hidden', transition: 'background 0.6s ease' }}>
 
             {/* Background blobs */}
             <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', animation: 'sbBg 7s ease-in-out infinite',
                 opacity: isRed ? 0 : 1, transition: 'opacity 0.6s ease',
-                background: 'radial-gradient(ellipse 70% 50% at 25% 25%,rgba(94,234,212,.09),transparent),radial-gradient(ellipse 60% 50% at 75% 75%,rgba(52,211,153,.07),transparent)' }}/>
+                background: 'radial-gradient(ellipse 70% 50% at 25% 25%,rgba(90,237,171,.09),transparent),radial-gradient(ellipse 60% 50% at 75% 75%,rgba(52,211,153,.07),transparent)' }}/>
 
             {/* Red danger overlay */}
             <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none',
@@ -203,17 +203,17 @@ const ShiftBlockScreen = ({ activeShift, activeUser, currentUser, onLogout, onSw
 
                 {/* ── INFO CARD ── */}
                 <div style={{ position: 'absolute', top: '50%', left: '50%', width: 310,
-                    background: 'rgba(2,18,15,.96)',
-                    border: `1.5px solid ${isRed ? 'rgba(239,68,68,.55)' : 'rgba(94,234,212,.35)'}`,
+                    background: 'rgba(2,18,11,.96)',
+                    border: `1.5px solid ${isRed ? 'rgba(239,68,68,.55)' : 'rgba(90,237,171,.35)'}`,
                     borderRadius: 20, overflow: 'hidden',
                     boxShadow: isRed
                         ? '0 0 0 1px rgba(239,68,68,.12),0 0 60px rgba(239,68,68,.18),0 40px 80px rgba(0,0,0,.65)'
-                        : '0 0 0 1px rgba(94,234,212,.07),0 0 60px rgba(94,234,212,.10),0 40px 80px rgba(0,0,0,.65)',
+                        : '0 0 0 1px rgba(90,237,171,.07),0 0 60px rgba(90,237,171,.10),0 40px 80px rgba(0,0,0,.65)',
                     transition: 'border-color 0.5s ease, box-shadow 0.5s ease',
                     ...CARD_STYLE[cardPhase] }}>
 
                     {/* Animated top bar */}
-                    <div style={{ height: 4, background: 'linear-gradient(90deg,#134e4a,#5eead4,#99f6e4,#5eead4,#134e4a)',
+                    <div style={{ height: 4, background: 'linear-gradient(90deg,#124f34,#7fdcae,#97f8cc,#7fdcae,#124f34)',
                         backgroundSize: '200%', animation: 'sbTopBar 3s linear infinite' }}/>
 
                     <div style={{ padding: '20px 20px 12px' }}>
@@ -274,7 +274,7 @@ const ShiftBlockScreen = ({ activeShift, activeUser, currentUser, onLogout, onSw
                                 style={{ width: '100%', padding: '12px 14px', marginBottom: 8, cursor: 'pointer',
                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                                     fontSize: 12.5, fontWeight: 800, borderRadius: 11,
-                                    background: 'rgba(94,234,212,.08)', border: '1.5px solid rgba(94,234,212,.4)', color: '#99f6e4',
+                                    background: 'rgba(90,237,171,.08)', border: '1.5px solid rgba(90,237,171,.4)', color: '#97f8cc',
                                     ...slideUp('bs') }}>
                                 <span>→ Перейти в {HOSTEL_NAMES[myOtherActiveShiftHostelId] || myOtherActiveShiftHostelId}</span>
                                 <span style={{ animation: 'sbArrow 1s ease-in-out infinite' }}>↗</span>
@@ -285,7 +285,7 @@ const ShiftBlockScreen = ({ activeShift, activeUser, currentUser, onLogout, onSw
                         <button onClick={onLogout}
                             style={{ width: '100%', padding: 11, borderRadius: 11, cursor: 'pointer',
                                 fontSize: 12.5, fontWeight: 800, border: 'none',
-                                background: 'linear-gradient(135deg,#0f766e,#14b8a6)', color: '#fff',
+                                background: 'linear-gradient(135deg,#1a774e,#22a06b)', color: '#fff',
                                 ...slideUp('bo') }}>
                             🚪 {t('logout2')}
                         </button>

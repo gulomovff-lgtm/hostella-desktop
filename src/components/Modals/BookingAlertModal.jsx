@@ -23,7 +23,7 @@ const BookingAlertModal = ({ bookings = [], onAccept, onClose, lang = 'ru' }) =>
         <div className="fixed inset-0 z-[350] flex items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4">
             <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col" style={{ maxHeight: '92vh' }}>
                 {/* Шапка */}
-                <div className="shrink-0 px-6 py-5 flex items-center gap-4" style={{ background: 'linear-gradient(135deg,#1a3c40,#0f9688)' }}>
+                <div className="shrink-0 px-6 py-5 flex items-center gap-4" style={{ background: 'linear-gradient(135deg,#134a33,#0c995a)' }}>
                     <div className="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-3xl shrink-0 animate-pulse">🔔</div>
                     <div className="flex-1 min-w-0">
                         <h2 className="text-xl font-black text-white leading-tight">
@@ -39,7 +39,7 @@ const BookingAlertModal = ({ bookings = [], onAccept, onClose, lang = 'ru' }) =>
                         <div key={b.id} className="bg-white rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden">
                             <div className="px-4 py-2.5 flex items-center gap-2 border-b border-slate-100 bg-slate-50/60 flex-wrap">
                                 {b.channel === 'telegram'
-                                    ? <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#229ED9] uppercase bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">✈️ {t('bamTgChat')}</span>
+                                    ? <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#229ed9] uppercase bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">✈️ {t('bamTgChat')}</span>
                                     : <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#e88c40] uppercase bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200"><Globe size={10}/> {t('bamWebsite')}</span>}
                                 <span className="text-xs font-bold text-slate-500">{HOSTELS[b.hostelId] || b.hostelId}</span>
                                 {b.bookingCode && <span className="text-[10px] font-black font-mono text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md">{b.bookingCode}</span>}
@@ -71,7 +71,7 @@ const BookingAlertModal = ({ bookings = [], onAccept, onClose, lang = 'ru' }) =>
                                     </div>
                                 )}
                                 <button onClick={() => onAccept(b)}
-                                    className="mt-3 w-full flex items-center justify-center gap-1.5 py-3 rounded-xl bg-[#1a3c40] hover:bg-[#2a5c60] text-white text-sm font-black transition-all active:scale-[0.98]">
+                                    className="mt-3 w-full flex items-center justify-center gap-1.5 py-3 rounded-xl bg-[#134a33] hover:bg-[#296148] text-white text-sm font-black transition-all active:scale-[0.98]">
                                     <BedDouble size={15} strokeWidth={2.5} />
                                     {(b.seatedCount || 0) > 0
                                         ? t('bamSeatNext').replace('{n}', (b.seatedCount || 0) + 1).replace('{total}', b.beds)

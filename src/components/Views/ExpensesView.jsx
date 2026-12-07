@@ -14,13 +14,13 @@ import { exportExpensesToExcel } from '../../utils/expensesExcel';
 // ─── Category metadata ────────────────────────────────────────────────────────
 const CAT_META = [
     { key: 'Аренда',              icon: '🏠', bg: '#ede9fe', text: '#6d28d9', bar: '#7c3aed', darkBg: 'rgba(124,58,237,0.2)',  darkText: '#c4b5fd' },
-    { key: 'Коммунальные услуги', icon: '💡', bg: '#e0f2fe', text: '#0369a1', bar: '#0284c7', darkBg: 'rgba(2,132,199,0.2)',   darkText: '#7dd3fc' },
+    { key: 'Коммунальные услуги', icon: '💡', bg: '#e0f2fe', text: '#0369a1', bar: '#0284c7', darkBg: 'rgba(2,132,199,0.2)',   darkText: '#7affc3' },
     { key: 'Зарплата',            icon: '💼', bg: '#eef2ff', text: '#4338ca', bar: '#4f46e5', darkBg: 'rgba(79,70,229,0.2)',   darkText: '#a5b4fc' },
     { key: 'Аванс',               icon: '💰', bg: '#fef9c3', text: '#a16207', bar: '#ca8a04', darkBg: 'rgba(202,138,4,0.2)',   darkText: '#fcd34d' },
     { key: 'Продукты',            icon: '🛒', bg: '#dcfce7', text: '#15803d', bar: '#16a34a', darkBg: 'rgba(22,163,74,0.2)',   darkText: '#86efac' },
     { key: 'Налоги',              icon: '🏛️', bg: '#f1f5f9', text: '#475569', bar: '#94a3b8', darkBg: 'rgba(100,116,139,0.2)', darkText: '#94a3b8' },
     { key: 'Регистрация',         icon: '📋', bg: '#ffedd5', text: '#c2410c', bar: '#ea580c', darkBg: 'rgba(234,88,12,0.2)',   darkText: '#fdba74' },
-    { key: 'Интернет',            icon: '🌐', bg: '#ccfbf1', text: '#0f766e', bar: '#0d9488', darkBg: 'rgba(13,148,136,0.2)',  darkText: '#5eead4' },
+    { key: 'Интернет',            icon: '🌐', bg: '#ccfbf1', text: '#1a774e', bar: '#0a9758', darkBg: 'rgba(10,151,88,0.2)',  darkText: '#7fdcae' },
     { key: 'Реклама',             icon: '📣', bg: '#fce7f3', text: '#be185d', bar: '#db2777', darkBg: 'rgba(219,39,119,0.2)',  darkText: '#f9a8d4' },
     { key: 'Газ',                 icon: '🔥', bg: '#fff7ed', text: '#c2410c', bar: '#f97316', darkBg: 'rgba(249,115,22,0.2)',  darkText: '#fdba74' },
     { key: 'Электричество',       icon: '⚡', bg: '#fefce8', text: '#ca8a04', bar: '#eab308', darkBg: 'rgba(234,179,8,0.2)',   darkText: '#fde047' },
@@ -30,9 +30,9 @@ const CAT_META = [
     { key: 'Яндекс (рабочие)',    icon: '🚕', bg: '#fef9c3', text: '#a16207', bar: '#eab308', darkBg: 'rgba(234,179,8,0.2)',   darkText: '#fde047' },
     { key: 'Турсбор',             icon: '🧳', bg: '#ede9fe', text: '#6d28d9', bar: '#8b5cf6', darkBg: 'rgba(139,92,246,0.2)',  darkText: '#c4b5fd' },
     { key: 'Охрана',              icon: '🛡️', bg: '#f1f5f9', text: '#475569', bar: '#64748b', darkBg: 'rgba(100,116,139,0.2)', darkText: '#94a3b8' },
-    { key: 'Сервисы',             icon: '💻', bg: '#ecfeff', text: '#0e7490', bar: '#06b6d4', darkBg: 'rgba(6,182,212,0.2)',   darkText: '#67e8f9' },
+    { key: 'Сервисы',             icon: '💻', bg: '#ecfff6', text: '#0b9356', bar: '#01d978', darkBg: 'rgba(1,217,120,0.2)',   darkText: '#63fdb8' },
     { key: 'Вода для кулера',     icon: '🚰', bg: '#eff6ff', text: '#1d4ed8', bar: '#60a5fa', darkBg: 'rgba(96,165,250,0.2)',  darkText: '#93c5fd' },
-    { key: 'Хозтовары',           icon: '🧴', bg: '#e0f2fe', text: '#0369a1', bar: '#0ea5e9', darkBg: 'rgba(14,165,233,0.2)',  darkText: '#7dd3fc' },
+    { key: 'Хозтовары',           icon: '🧴', bg: '#e0f2fe', text: '#0369a1', bar: '#09ee87', darkBg: 'rgba(9,238,135,0.2)',  darkText: '#7affc3' },
     { key: 'Другое',              icon: '📦', bg: '#f8fafc', text: '#64748b', bar: '#94a3b8', darkBg: 'rgba(100,116,139,0.2)', darkText: '#94a3b8' },
 ];
 // Единый стиль (владелец 05.12.2026): все категории в фирменном зелёном, графики — оттенками зелёного

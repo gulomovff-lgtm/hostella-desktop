@@ -222,7 +222,7 @@ const ShopView = ({
 
             {/* Правка позиции справочника */}
             {editItem && (
-                <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(8,18,20,0.55)' }}
+                <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(8,20,15,0.55)' }}
                     onMouseDown={e => { if (e.target === e.currentTarget) closeItem(); }}>
                     <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-3">
                         <div className="flex items-center justify-between">
@@ -293,7 +293,7 @@ const ShopView = ({
 
             {/* Приход / инвентаризация */}
             {stockForm && (
-                <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(8,18,20,0.55)' }}
+                <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(8,20,15,0.55)' }}
                     onMouseDown={e => { if (e.target === e.currentTarget) setStockForm(null); }}>
                     <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-3">
                         <div className="flex items-center justify-between">

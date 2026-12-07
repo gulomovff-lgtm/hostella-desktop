@@ -27,7 +27,7 @@ const inputClass = "w-full px-4 py-2.5 bg-white border border-slate-300 rounded-
 const labelClass = "block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wide";
 
 // Фирменный зелёный приложения
-const BRAND = '#2f7a80';
+const BRAND = '#1f8a5b';
 
 // Lite-версия SDK: прямой запрос к серверу мимо локального кэша. Обычный getDocs
 // без связи молча вернул бы кэш (то же окно истории), а getDocsFromServer гонит
@@ -540,7 +540,7 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
             {tab === 'general' && (
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 max-w-2xl">
                     <div className="flex items-center gap-3 mb-1">
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(47,122,128,0.12)' }}><Palette size={18} style={{ color: BRAND }}/></div>
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(31,138,91,0.12)' }}><Palette size={18} style={{ color: BRAND }}/></div>
                         <div><div className="font-black text-slate-800">{t('hsGeneral')}</div><div className="text-xs text-slate-400">{t('hsGeneralDesc')}</div></div>
                     </div>
                     <div>
@@ -556,8 +556,8 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
                         <div>
                             <label className={labelClass}>{t('hsAccentColor')}</label>
                             <div className="flex items-center gap-2">
-                                <input type="color" value={appCfg.brandColor || '#0f9688'} onChange={e => cfgChange('brandColor', e.target.value)} className="w-11 h-10 rounded-lg border border-slate-200 cursor-pointer shrink-0"/>
-                                <input className={inputClass} value={appCfg.brandColor || ''} onChange={e => cfgChange('brandColor', e.target.value)} placeholder="#0f9688"/>
+                                <input type="color" value={appCfg.brandColor || '#0c995a'} onChange={e => cfgChange('brandColor', e.target.value)} className="w-11 h-10 rounded-lg border border-slate-200 cursor-pointer shrink-0"/>
+                                <input className={inputClass} value={appCfg.brandColor || ''} onChange={e => cfgChange('brandColor', e.target.value)} placeholder="#0c995a"/>
                             </div>
                         </div>
                     </div>
@@ -1042,7 +1042,7 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
                 {/* Принципы безопасности */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                     <div className="flex items-center gap-3 mb-3">
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(47,122,128,0.12)' }}><CheckCircle2 size={18} style={{ color: BRAND }}/></div>
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(31,138,91,0.12)' }}><CheckCircle2 size={18} style={{ color: BRAND }}/></div>
                         <div className="font-black text-slate-800">{t('hsDataProtection')}</div>
                     </div>
                     <div className="space-y-2">
