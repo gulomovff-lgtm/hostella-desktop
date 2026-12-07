@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bot, Plus, Trash2, UserPlus } from 'lucide-react';
+import { Bot, Plus, Trash2 } from 'lucide-react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db, PUBLIC_DATA_PATH } from '../../firebase';
 
@@ -63,11 +63,6 @@ const ShaleBotPanel = ({ notify = () => {} }) => {
         save([...recipients, { chatId: id, name: String(name || '').trim().slice(0, 60) || id, active: true, off: [] }]);
         setNewId(''); setNewName('');
     };
-
-    const seen = Object.entries(sh?.seenChats || {})
-        .filter(([id]) => !recipients.some(r => String(r.chatId) === id))
-        .sort((a, b) => String(b[1]?.at || '').localeCompare(String(a[1]?.at || '')))
-        .slice(0, 8);
 
     if (!sh) return null;
     return (
@@ -133,22 +128,6 @@ const ShaleBotPanel = ({ notify = () => {} }) => {
                 </div>
                 <p className="text-xs text-slate-400">Человек должен сначала написать боту (или добавить бота в группу) — иначе Telegram не даст боту ему писать.</p>
             </div>
-
-            {seen.length > 0 && (
-                <div className="space-y-1.5">
-                    <span className={lbl}>Писали боту / добавили в группу</span>
-                    {seen.map(([id, c]) => (
-                        <div key={id} className="flex flex-wrap items-center gap-2 text-sm">
-                            <span className="font-bold text-slate-700">{c?.title || '—'}</span>
-                            <span className="text-xs text-slate-400 tabular-nums">{c?.type === 'private' ? 'личный' : 'группа'} · ID {id}</span>
-                            <button disabled={saving} onClick={() => add(id, c?.title)}
-                                className="flex items-center gap-1 text-xs font-bold text-slate-600 border border-slate-200 hover:border-orange-300 rounded-lg px-2.5 py-1">
-                                <UserPlus size={13}/>В получатели
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            )}
         </div>
     );
 };

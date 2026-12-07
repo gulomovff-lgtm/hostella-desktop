@@ -71,9 +71,9 @@
 - Бот: уведомление о брони с кнопкой «🔄 Проверить актуальность» (обновляет статус в сообщении).
   Гость: ссылка `https://t.me/<бот>?start=SH-XXXXXX` (сайт получает `checkUrl`) или код в чат — бот
   показывает статус (без телефона), запоминает чат (`guestChatId`) и пишет гостю о подтверждении,
-  отмене и снятии. Функции: `shaleBotWebhook` (секретный заголовок из ключа бота), `chaletBookingWatch`.
-  Вебхук @Shaleuzbot ведёт PHP-бот сайта (hostella.uz/myshale.uz/bot/shale-bot.php); функции его НЕ ставят
-  (`shaleBotSetup` удалена 07.12.2026). Имя бота `settings/telegram.shale.botUsername` запоминает chaletHoldSweep (getMe).
+  отмене и снятии. Разговор с ботом ведёт PHP-бот сайта (hostella.uz/myshale.uz/bot/shale-bot.php) через
+  `shaleBotApi`; вебхук @Shaleuzbot его, функции Hostella вебхук НЕ ставят (`shaleBotSetup` и
+  `shaleBotWebhook` удалены 07.12.2026). Сообщения гостю — `chaletBookingWatch`. Имя бота `settings/telegram.shale.botUsername` запоминает chaletHoldSweep (getMe).
 - Когда владелец создаст бота: `firebase functions:secrets:set SHALE_BOT_TOKEN`, вписать имя в
   `SHALE_SECRETS` (functions/chaletFunctions.js) и в `sendTelegramMessage` (index.js), выложить функции
   шале.
@@ -121,10 +121,8 @@ hostel1/hostel2. Бот шале видит только hostel3 (`findByCode`, 
 
 **Получатели** — `settings/telegram.shale.recipients = [{ chatId, name, active, off:[типы] }]`, экран
 «Настройки → Бот шале» (только в режиме шале). Старый `chatIds` тоже считается получателями.
-`seenChats` — кто писал боту / куда добавили (кнопка «В получатели»).
 
-**Вебхук** ставится сам (chaletHoldSweep раз в 10 мин, `shale.hookKey` — отпечаток ключа). Когда бот сайта
-шале будет готов, он ставит setWebhook на свой адрес; Hostella обратно не перебивает (пока ключ бота тот же).
+**Вебхук** — только у PHP-бота сайта. Hostella его не ставит и не меняет (07.12.2026).
 
 **API** `POST /shaleBotApi`, заголовок `X-Shale-Key` = первые 48 hex sha256("shale-api:" + токен бота).
 `{action}`: whoami {chatId} · availability {from?,to?} · quote {chaletId,checkIn,checkOut,guests,extras?} ·

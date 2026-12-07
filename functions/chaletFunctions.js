@@ -195,7 +195,7 @@ const CODE_RE = /SH-[A-HJ-NP-Z2-9]{6}/;
  * (hostella.uz/myshale.uz/bot/shale-bot.php) — перехватывать его нельзя (07.12.2026).
  */
 async function ensureBotName(db) {
-  if (!webhookSecret()) return null;
+  if (!String(process.env.SHALE_BOT_TOKEN || '').trim()) return null;
   const ref = db.doc(`${BASE}/settings/telegram`);
   const s = await ref.get();
   const sh = (s.exists && s.data().shale) || {};
@@ -206,13 +206,6 @@ async function ensureBotName(db) {
   return me.result.username;
 }
 
-/** Запомнить чат, писавший боту / добавивший его в группу, — чтобы супер выбрал получателей. */
-async function rememberChat(db, chat, staffIds) {
-  if (!chat || staffIds.has(String(chat.id))) return;
-  const title = chat.title || [chat.first_name, chat.last_name].filter(Boolean).join(' ') || chat.username || '';
-  await db.doc(`${BASE}/settings/telegram`).set({ shale: { seenChats: { [String(chat.id)]: {
-    title: String(title).slice(0, 80), type: chat.type || '', at: new Date().toISOString() } } } }, { merge: true }).catch(() => {});
-}
 /** Ключ API для бота шале на сайте: тот же токен бота, отдельный секрет не нужен. */
 const apiKey = () => {
   const t = String(process.env.SHALE_BOT_TOKEN || '').trim();
@@ -478,11 +471,6 @@ async function rescheduleByGuest(db, d, chatId) {
   ].join('\n'), checkButton(code), 'reschedule');
   return { ok: true, booking: briefOf(after), oldTotal: r.oldTotal, total: q.total, diff: q.total - r.oldTotal };
 }
-
-const webhookSecret = () => {
-  const t = String(process.env.SHALE_BOT_TOKEN || '').trim();
-  return t ? crypto.createHash('sha256').update('shale-webhook:' + t).digest('hex').slice(0, 48) : '';
-};
 
 const SOURCE_TITLE = { shaleuz: 'Бронь с сайта шале', shalebot: 'Бронь через бот шале' };
 /**
@@ -787,16 +775,6 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
       return null;
     });
 
-  /** Вебхук бота шале. Telegram шлёт секрет в заголовке — без него запрос отклоняется. */
-  out.shaleBotWebhook = functions.runWith({ secrets: SHALE_SECRETS }).https.onRequest(async (req, res) => {
-    const secret = webhookSecret();
-    if (!secret || req.get('X-Telegram-Bot-Api-Secret-Token') !== secret) { res.status(403).send(''); return; }
-    try {
-      await handleUpdate(fdb(), req.body || {}, rateLimit);
-    } catch (e) { console.error('shaleBotWebhook', e); }
-    res.status(200).send('ok');
-  });
-
   /**
    * API для бота шале на сайте (сторона сайта шале ведёт разговор, Hostella — брони и персонал).
    * POST { action, ... }, заголовок X-Shale-Key. Действия: whoami, availability, quote, book, myBookings,
@@ -1003,54 +981,5 @@ async function sweepHolds(db, now = Date.now()) {
   return expired.length;
 }
 
-/** Обработка сообщения / нажатия кнопки бота шале. */
-async function handleUpdate(db, u, rateLimit) {
-  const s = await db.doc(`${BASE}/settings/telegram`).get();
-  const staffIds = staffIdsOf((s.exists && s.data().shale) || {});
-  if (u.my_chat_member) {
-    const st = u.my_chat_member.new_chat_member?.status;
-    if (st === 'member' || st === 'administrator') await rememberChat(db, u.my_chat_member.chat, staffIds);
-    return;
-  }
-  if (u.callback_query) {
-    const cq = u.callback_query;
-    const chatId = String(cq.message?.chat?.id || cq.from?.id || '');
-    const m = /^chk:(SH-[A-Z0-9]{6})$/.exec(String(cq.data || ''));
-    if (!m) { await tg('answerCallbackQuery', { callback_query_id: cq.id }); return; }
-    const lim = await rateLimit('shbot_' + chatId, 30, 10 * 60 * 1000);
-    if (!lim.allowed) { await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Слишком часто — подождите минуту' }); return; }
-    const g = await findByCode(db, m[1]);
-    const staff = staffIds.has(chatId);
-    const st = chalet.bookingState(g);
-    await tg('answerCallbackQuery', { callback_query_id: cq.id, text: g ? `${m[1]}: ${STATE_TEXT[st]}` : 'Бронь не найдена' });
-    if (cq.message) {
-      const head = String(cq.message.text || '').split('\n')[0];
-      await tg('editMessageText', { chat_id: cq.message.chat.id, message_id: cq.message.message_id, parse_mode: 'HTML',
-        text: `${esc(head)}\n\n${bookingCard(g, { staff })}`, reply_markup: checkButton(m[1]) });
-    }
-    return;
-  }
-  const msg = u.message;
-  if (!msg || !msg.chat) return;
-  const chatId = String(msg.chat.id);
-  const text = String(msg.text || '').toUpperCase();
-  const m = CODE_RE.exec(text);
-  if (!m && msg.chat.type !== 'private') { await rememberChat(db, msg.chat, staffIds); return; }
-  if (!m) {
-    await rememberChat(db, msg.chat, staffIds);
-    await tg('sendMessage', { chat_id: chatId, text: 'Здравствуйте! Это бот шале. Пришлите код брони (вида SH-XXXXXX) — покажу её статус.' });
-    return;
-  }
-  const lim = await rateLimit('shbot_' + chatId, 30, 10 * 60 * 1000);
-  if (!lim.allowed) return;
-  const g = await findByCode(db, m[0]);
-  const staff = staffIds.has(chatId);
-  // Гость (личный чат) — запомнить, чтобы сообщить о подтверждении / снятии
-  if (g && !staff && msg.chat.type === 'private' && g._ref && g.guestChatId !== chatId) {
-    await g._ref.update({ guestChatId: chatId }).catch(() => {});
-  }
-  await tg('sendMessage', { chat_id: chatId, parse_mode: 'HTML', text: bookingCard(g, { staff }), ...(g ? { reply_markup: checkButton(m[0]) } : {}) });
-}
-
 module.exports.sendShale = sendShale;
-module.exports._test = { clickPrepare, clickComplete, payStatusOf, bookingCard, sweepHolds, handleUpdate, webhookSecret, lockStays, ensureBotName, recipientsOf, placeBooking, cancelByGuest, rescheduleByGuest, cancelByStaff, cleanButtons, apiKey, briefOf };
+module.exports._test = { clickPrepare, clickComplete, payStatusOf, bookingCard, sweepHolds, lockStays, ensureBotName, recipientsOf, placeBooking, cancelByGuest, rescheduleByGuest, cancelByStaff, cleanButtons, apiKey, briefOf };
