@@ -219,7 +219,7 @@ export default function BookingWidget({ hostelParam }) {
     // Раньше виджет читал всю коллекцию guests напрямую (паспорта/имена/телефоны
     // уходили в браузер любого посетителя, C6). Анонимный вход тут больше не нужен —
     // он остаётся только для отправки брони.
-    const FN_URL = 'https://us-central1-hostella-app-a1e07.cloudfunctions.net/getPublicAvailability';
+    const FN_URL = 'https://europe-west1-hostella-app-a1e07.cloudfunctions.net/getPublicAvailability';
     fetch(FN_URL)
       .then(r => r.json())
       .then(d => {
@@ -375,7 +375,7 @@ export default function BookingWidget({ hostelParam }) {
       // клампинг полей, экранирование, уведомление кассиру). Клиент больше НЕ пишет
       // guests напрямую и не требует анонимного входа — это убирает форж брони,
       // поле-инъекцию и отравление доступности через прямую запись.
-      const FN_URL = 'https://us-central1-hostella-app-a1e07.cloudfunctions.net/createWebBooking';
+      const FN_URL = 'https://europe-west1-hostella-app-a1e07.cloudfunctions.net/createWebBooking';
       let resp;
       try {
         resp = await fetch(FN_URL, {

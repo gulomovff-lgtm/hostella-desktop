@@ -231,7 +231,7 @@ async function init() {
     // Данные берём из публичной функции getPublicAvailability БЕЗ PII. Раньше этот
     // виджет анонимно грузил всю коллекцию guests (паспорта/имена/телефоны) в браузер
     // любого посетителя — это была живая утечка. Анонимный вход тут больше не нужен.
-    const res = await fetch('https://us-central1-hostella-app-a1e07.cloudfunctions.net/getPublicAvailability');
+    const res = await fetch('https://europe-west1-hostella-app-a1e07.cloudfunctions.net/getPublicAvailability');
     const d = await res.json();
     if (!d || !d.ok) throw new Error('load');
     allRooms  = d.rooms || [];

@@ -21,7 +21,9 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const functions = getFunctions(app);
+// Функции — в Европе рядом с базой (eur3), переезд из us-central1 07.12.2026 (memory: функции в Европе)
+export const FUNCTIONS_REGION = 'europe-west1';
+export const functions = getFunctions(app, FUNCTIONS_REGION);
 
 // Protection against re-initialization
 let db;

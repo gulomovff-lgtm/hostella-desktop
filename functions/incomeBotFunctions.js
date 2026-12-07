@@ -84,7 +84,7 @@ const rowsSince = async (db, from) => {
 const windowStart = (user, shift, fallbackIso) =>
   String(user.lastShiftEnd || shift?.startTime || fallbackIso);
 
-exports.incomeBotNotify = functions
+exports.incomeBotNotify = functions.region('europe-west1') // рядом с базой (07.12.2026)
   .runWith({ secrets: ['INCOME_BOT_TOKEN'] })
   .firestore.database('hostella')
   .document(`${BASE}/payments/{paymentId}`)
@@ -118,7 +118,7 @@ exports.incomeBotNotify = functions
     return null;
   });
 
-exports.incomeBotShiftClose = functions
+exports.incomeBotShiftClose = functions.region('europe-west1')
   .runWith({ secrets: ['INCOME_BOT_TOKEN'] })
   .firestore.database('hostella')
   .document(`${BASE}/users/{userId}`)

@@ -1,4 +1,6 @@
 const functions = require("firebase-functions/v1");
+// Регион функций — рядом с базой hostella (eur3); переезд из us-central1 07.12.2026
+const FN_REGION = 'europe-west1';
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { FieldValue } = require('firebase-admin/firestore');
@@ -1234,7 +1236,7 @@ exports.getFreeBeds = functions
 let firestoreAdminClientInst = null;
 const getFirestoreAdminClient = () => (firestoreAdminClientInst ||= new (require("@google-cloud/firestore").v1.FirestoreAdminClient)());
 
-exports.scheduledFirestoreBackup = functions
+exports.scheduledFirestoreBackup = functions.region(FN_REGION)
   .runWith({ memory: '256MB', timeoutSeconds: 540, secrets: ['TELEGRAM_BOT_TOKEN'] })
   .pubsub.schedule("0 4 * * *")
   .timeZone("Asia/Tashkent")
@@ -1278,14 +1280,36 @@ exports.scheduledFirestoreBackup = functions
 // и тариф, записанные кассой, обнуляются — долг рабочего только в договоре.
 // ─────────────────────────────────────────────────────────────────────────────
 const contractWorkersLib = require('./contractWorkers');
-exports.contractWorkersMidnight = functions
-  .runWith({ memory: '256MB', timeoutSeconds: 300, secrets: ['TELEGRAM_BOT_TOKEN'] })
+/**
+ * Вебхук основного бота — на функцию в регионе FN_REGION (переезд в Европу 07.12.2026).
+ * Меняет адрес только если он указывает на нашу старую telegramWebhook в us-central1; пустой или чужой — не трогает.
+ * Список типов обновлений сохраняется как был. Ключи бота не покидают сервер.
+ */
+async function ensureMainWebhook() {
+    const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+    const secret = String(process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
+    if (!token || !secret) return;
+    const project = process.env.GCLOUD_PROJECT || 'hostella-app-a1e07';
+    const url = `https://${FN_REGION}-${project}.cloudfunctions.net/telegramWebhook`;
+    const info = await (await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`)).json();
+    const cur = String(info?.result?.url || '');
+    if (cur === url || !/^https:\/\/us-central1-[a-z0-9-]+\.cloudfunctions\.net\/telegramWebhook$/.test(cur)) return;
+    const body = { url, secret_token: secret };
+    if (Array.isArray(info.result.allowed_updates) && info.result.allowed_updates.length) body.allowed_updates = info.result.allowed_updates;
+    const r = await (await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    })).json();
+    console.log(`ensureMainWebhook: ${cur} → ${url}: ${r?.ok ? 'ok' : r?.description}`);
+}
+exports.contractWorkersMidnight = functions.region(FN_REGION)
+  .runWith({ memory: '256MB', timeoutSeconds: 300, secrets: ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_WEBHOOK_SECRET'] })
   .pubsub.schedule("1 * * * *")
   .timeZone("Asia/Tashkent")
   .onRun(async () => {
     try {
       const r = await contractWorkersLib.extendActiveWorkers(authDb(), authBase(), new Date());
       console.log(`contractWorkersMidnight: живущих ${r.total}, продлено ${r.changed}`);
+      await ensureMainWebhook().catch(e => console.error('ensureMainWebhook:', e.message));
       return null;
     } catch (err) {
       console.error('contractWorkersMidnight failed:', err);
@@ -1299,7 +1323,7 @@ exports.contractWorkersMidnight = functions
 // уходят только важные, остальное — одной сводкой за день в 21:00 по
 // Ташкенту в канал ошибок из настроек. Нет ошибок — сообщения нет.
 // ─────────────────────────────────────────────────────────────────────────────
-exports.dailyErrorDigest = functions
+exports.dailyErrorDigest = functions.region(FN_REGION)
   .runWith({ memory: '256MB', timeoutSeconds: 120, secrets: ['TELEGRAM_BOT_TOKEN'] })
   .pubsub.schedule("0 21 * * *")
   .timeZone("Asia/Tashkent")

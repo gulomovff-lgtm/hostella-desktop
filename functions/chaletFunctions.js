@@ -32,6 +32,8 @@ const { Timestamp, FieldValue } = require('firebase-admin/firestore');
 
 // Ключ бота шале — секрет SHALE_BOT_TOKEN (создан владельцем 05.12.2026). Он же в sendTelegramMessage (index.js).
 const SHALE_SECRETS = ['SHALE_BOT_TOKEN'];
+// Регион функций — рядом с базой (eur3). Вебхук бота шале смотрит сюда же (07.12.2026).
+const FN_REGION = 'europe-west1';
 // Click: ссылка на оплату в ответах брони + приём оплаты (functions/click.js). Пока значения «-» — Click выключен.
 const PAY_SECRETS = [...SHALE_SECRETS, ...click.CLICK_SECRETS];
 const TG_API = () => String(process.env.SHALE_TG_API || 'https://api.telegram.org').replace(/\/$/, '');
@@ -52,7 +54,7 @@ const readConfig = async (db) => {
   const s = await db.doc(`${BASE}/settings/hostelConfig`).get();
   return chalet.chaletConfig(s.exists ? s.data() : {});
 };
-// Короткий кэш настроек для API бота (shaleBotApi): функция в us-central1, база в eur3 — каждое чтение
+// Короткий кэш настроек для API бота (shaleBotApi): база в eur3; пока функция была в us-central1, каждое чтение
 // ~0,1–0,2 с через океан. Цены и получатели меняются редко; бронь всё равно проверяется свежими данными
 // в транзакции (placeBooking), поэтому 30 с устаревания безопасны.
 const SETTINGS_TTL = 30 * 1000;
@@ -200,15 +202,17 @@ async function ensureWebhook(db) {
   const s = await ref.get();
   const sh = (s.exists && s.data().shale) || {};
   const key = hookKeyOf(secret);
-  if (sh.hookKey === key && sh.botUsername) return sh.botUsername;
   const project = process.env.GCLOUD_PROJECT || 'hostella-app-a1e07';
+  const url = `https://${FN_REGION}-${project}.cloudfunctions.net/shaleBotWebhook`;
+  // Сменился ключ бота или регион функций (переезд в Европу 07.12.2026) — переподключаем
+  if (sh.hookKey === key && sh.botUsername && sh.hookUrl === url) return sh.botUsername;
   const me = await tg('getMe', {});
   const hook = await tg('setWebhook', {
-    url: `https://us-central1-${project}.cloudfunctions.net/shaleBotWebhook`,
+    url,
     secret_token: secret, allowed_updates: ['message', 'callback_query', 'my_chat_member'], drop_pending_updates: true,
   });
   if (!me?.ok || !hook?.ok) return null;
-  await ref.set({ shale: { botUsername: me.result.username, hookKey: key, hookAt: new Date().toISOString() } }, { merge: true });
+  await ref.set({ shale: { botUsername: me.result.username, hookKey: key, hookUrl: url, hookAt: new Date().toISOString() } }, { merge: true });
   return me.result.username;
 }
 
@@ -761,7 +765,7 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
    * status 'cancelled', cancelReason 'unpaid' (история и бот видят «снята»).
    * Сайт перестаёт показывать даты занятыми сразу по holdUntil — эта функция лишь наводит порядок.
    */
-  out.chaletHoldSweep = functions.runWith({ secrets: SHALE_SECRETS, timeoutSeconds: 120 })
+  out.chaletHoldSweep = functions.region(FN_REGION).runWith({ secrets: SHALE_SECRETS, timeoutSeconds: 120 })
     .pubsub.schedule('every 10 minutes').timeZone('Asia/Tashkent')
     .onRun(async () => {
       const db = fdb();
@@ -771,7 +775,7 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
     });
 
   /** Гостю — сообщение, когда бронь подтвердили (confirmedAt появился), если он писал боту. */
-  out.chaletBookingWatch = functions.runWith({ secrets: SHALE_SECRETS })
+  out.chaletBookingWatch = functions.region(FN_REGION).runWith({ secrets: SHALE_SECRETS })
     .firestore.database('hostella').document(`${BASE}/guests/{id}`)
     .onUpdate(async (change) => {
       const a = change.before.data() || {}, b = change.after.data() || {};
@@ -993,7 +997,7 @@ module.exports = ({ rateLimit, trustedClientIp, alertOwnerError }) => {
     const project = process.env.GCLOUD_PROJECT || 'hostella-app-a1e07';
     const me = await tg('getMe', {});
     const hook = await tg('setWebhook', {
-      url: `https://us-central1-${project}.cloudfunctions.net/shaleBotWebhook`,
+      url: `https://${FN_REGION}-${project}.cloudfunctions.net/shaleBotWebhook`,
       secret_token: webhookSecret(), allowed_updates: ['message', 'callback_query', 'my_chat_member'], drop_pending_updates: true,
     });
     if (!me?.ok || !hook?.ok) throw new functions.https.HttpsError('internal', 'Telegram не принял настройку');

@@ -3,7 +3,7 @@
 // открытые пароль ЭЦП и карты берёт сам главный процесс Electron — ему мы
 // передаём адрес функции, токен входа и филиал (vaultArg).
 import { httpsCallable } from 'firebase/functions';
-import { app, auth, functions } from '../firebase';
+import { app, auth, functions, FUNCTIONS_REGION } from '../firebase';
 
 const call = httpsCallable(functions, 'kadastrVault');
 
@@ -26,5 +26,5 @@ export async function vaultArg(hostelId) {
     const user = auth.currentUser;
     if (!user || !hostelId) return null;
     const idToken = await user.getIdToken();
-    return { url: `https://us-central1-${app.options.projectId}.cloudfunctions.net/kadastrVault`, idToken, hostelId };
+    return { url: `https://${FUNCTIONS_REGION}-${app.options.projectId}.cloudfunctions.net/kadastrVault`, idToken, hostelId };
 }

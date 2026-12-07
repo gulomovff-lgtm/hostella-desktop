@@ -1071,7 +1071,8 @@ const kadastrCards = (st) => {
   if (st.cards.length && !st.cards.some(c => c.id === st.defaultCardId)) st.defaultCardId = st.cards[0].id;
   return st.cards;
 };
-const VAULT_URL_RX = /^https:\/\/us-central1-[a-z0-9-]+\.cloudfunctions\.net\/kadastrVault$/;
+// Хранилище кадастра — в Европе (07.12.2026); us-central1 оставлен, пока старые окна программы не обновились
+const VAULT_URL_RX = /^https:\/\/(?:europe-west1|us-central1)-[a-z0-9-]+\.cloudfunctions\.net\/kadastrVault$/;
 const vaultOk = (v) => !!v && VAULT_URL_RX.test(String(v.url || '')) && typeof v.idToken === 'string' &&
   v.idToken.length > 20 && v.idToken.length < 5000 && /^hostel\d{1,3}$/.test(String(v.hostelId || ''));
 async function vaultCall(v, data) {

@@ -43,7 +43,7 @@ const refNotify = async (chatId, text) => {
 
 const money = (n) => (Number(n) || 0).toLocaleString('ru-RU');
 
-exports.referralCredit = functions
+exports.referralCredit = functions.region('europe-west1') // рядом с базой (07.12.2026)
   .runWith({ secrets: ['REFERRAL_API_KEY'] })
   .firestore.database('hostella')
   .document(`${REF_BASE}/guests/{guestId}`)
