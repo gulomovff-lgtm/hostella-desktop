@@ -6,7 +6,7 @@ import DatePicker from '../UI/DatePicker';
 import TRANSLATIONS from '../../constants/translations';
 import { HOSTEL_INFO } from '../../constants/hostels';
 
-const BRAND = '#0c995a';
+const BRAND = '#1f8a5b';
 const emptyRow = () => ({ fullName: '', passport: '', days: '' });
 const uid = () => Math.random().toString(36).slice(2, 9);
 const HOSTELS = [
@@ -199,7 +199,7 @@ const GroupReceiptModal = ({ open, onClose, defaultHostelId = 'hostel1', activeG
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(12,153,90,0.12)' }}><FileText size={18} style={{ color: BRAND }}/></div>
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(31,138,91,0.12)' }}><FileText size={18} style={{ color: BRAND }}/></div>
                         <div>
                             <div className="font-black text-slate-800">{t('grTitle')}</div>
                             <div className="text-xs text-slate-400">{t('grSubtitle')}</div>

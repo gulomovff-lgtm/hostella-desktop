@@ -389,24 +389,23 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
         }
     };
 
-    const bg = dk ? '#1e293b' : '#fff';
-    const txt = dk ? '#e2e8f0' : '#1e293b';
-    const sub = dk ? '#94a3b8' : '#64748b';
-    const bd = dk ? '#334155' : '#f1f5f9';
+    const txt = dk ? '#e2e8f0' : '#16302a';
+    const sub = dk ? '#7a958c' : '#4d6b62';
+    const bd = dk ? 'rgba(127,150,140,.25)' : '#f1f5f9';
     const th = { color: sub, fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '6px 8px', textAlign: 'right', whiteSpace: 'nowrap' };
     const tdBase = { fontSize: 12, padding: '7px 8px', textAlign: 'right', whiteSpace: 'nowrap', borderTop: `1px solid ${bd}` };
     const Chip = ({ on, onClick, children }) => (
         <button onClick={onClick} className="px-2 py-1 rounded-lg text-[10px] font-bold transition-all"
-            style={on ? { background: 'rgba(12,153,90,0.15)', color: '#0c995a', border: '1px solid rgba(12,153,90,0.4)' }
+            style={on ? { background: 'rgba(31,138,91,0.15)', color: '#1f8a5b', border: '1px solid rgba(31,138,91,0.4)' }
                       : { background: dk ? '#0f172a' : '#f1f5f9', color: sub, border: `1px solid ${bd}` }}>{children}</button>
     );
 
     return (
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(12,49,32,0.72)' }} onClick={onClose}>
-            <div className="rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col" style={{ background: bg }} onClick={e => e.stopPropagation()}>
+            <div className="gm-card rounded-[26px] w-full max-w-4xl max-h-[92vh] flex flex-col" onClick={e => e.stopPropagation()}>
                 <div className="flex items-center justify-between px-5 py-4 shrink-0" style={{ borderBottom: `1px solid ${bd}` }}>
                     <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#0c995a' }}>{t('ormOverall')}{hostelLabel ? ` · ${hostelLabel}` : ''}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#1f8a5b' }}>{t('ormOverall')}{hostelLabel ? ` · ${hostelLabel}` : ''}</div>
                         <div className="text-lg font-black mt-0.5" style={{ color: txt }}>{titleScope}</div>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap justify-end">
@@ -416,7 +415,7 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
                             <option value="">{t('ormAllMonthsTotals')}</option>
                             {months.map(m => <option key={m} value={m}>{PMC_MONTHS_FULL[parseInt(m.slice(5, 7)) - 1]} {m.slice(0, 4)}</option>)}
                         </select>
-                        <button onClick={copyText} className="px-3 py-1.5 text-xs font-bold rounded-lg" style={{ background: copied ? '#22c55e' : '#0c995a', color: '#fff' }}>{copied ? t('ormCopiedCheck') : t('copy')}</button>
+                        <button onClick={copyText} className="px-3 py-1.5 text-xs font-bold rounded-lg" style={{ background: copied ? '#22c55e' : '#1f8a5b', color: '#fff' }}>{copied ? t('ormCopiedCheck') : t('copy')}</button>
                         <button onClick={exportXlsx} disabled={exporting} className="px-3 py-1.5 text-xs font-bold rounded-lg disabled:opacity-60" style={{ background: '#6366f1', color: '#fff' }}>{exporting ? t('ormBuilding') : 'Excel'}</button>
                         <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg" style={{ color: sub }}><X size={16} /></button>
                     </div>
@@ -451,7 +450,7 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
                                     <td style={{ ...tdBase, color: txt, textAlign: 'left', fontWeight: 700 }}>{r.name}{r.closed ? ' 🔒' : ''}</td>
                                     {activeCols.map(c => {
                                         const raw = c.key === 'debt' ? Math.max(0, r.debt) : c.val(r);
-                                        const color = c.accent ? '#0c995a' : c.green ? '#16a34a' : (c.red && r.debt > 0) ? '#ef4444' : c.text ? sub : txt;
+                                        const color = c.accent ? '#1f8a5b' : c.green ? '#16a34a' : (c.red && r.debt > 0) ? '#ef4444' : c.text ? sub : txt;
                                         return <td key={c.key} style={{ ...tdBase, color, textAlign: c.text ? 'left' : 'right', fontWeight: (c.accent || c.green) ? 700 : 400, fontSize: c.text ? 11 : 12 }}>
                                             {c.money ? (raw ? fm(raw) : (c.key === 'debt' ? '—' : fm(0))) : raw}
                                         </td>;
@@ -467,7 +466,7 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
                                 <tr>
                                     <td style={{ ...tdBase, color: txt, textAlign: 'left', fontWeight: 900, borderTop: `2px solid ${bd}` }}>{t('ormTotalUpper')}</td>
                                     {activeCols.map(c => (
-                                        <td key={c.key} style={{ ...tdBase, color: c.accent ? '#0c995a' : c.green ? '#16a34a' : c.red ? '#ef4444' : txt, textAlign: c.text ? 'left' : 'right', fontWeight: 900, borderTop: `2px solid ${bd}` }}>
+                                        <td key={c.key} style={{ ...tdBase, color: c.accent ? '#1f8a5b' : c.green ? '#16a34a' : c.red ? '#ef4444' : txt, textAlign: c.text ? 'left' : 'right', fontWeight: 900, borderTop: `2px solid ${bd}` }}>
                                             {c.num ? (c.money ? fm(totals[c.key]) : totals[c.key]) : ''}
                                         </td>
                                     ))}
@@ -505,7 +504,7 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
                                                             <td style={{ ...tdBase, textAlign: 'left', color: sub }}>{p.checkOut || '—'}</td>
                                                             <td style={{ ...tdBase, color: txt }}>{p.nights}</td>
                                                             <td style={{ ...tdBase, color: txt }}>{p.people}</td>
-                                                            <td style={{ ...tdBase, color: '#0c995a', fontWeight: 700 }}>{p.personNights}</td>
+                                                            <td style={{ ...tdBase, color: '#1f8a5b', fontWeight: 700 }}>{p.personNights}</td>
                                                             <td style={{ ...tdBase, textAlign: 'left', color: sub, whiteSpace: 'normal' }}>{p.specs || '—'}</td>
                                                         </tr>
                                                     ))}
@@ -539,7 +538,7 @@ const OverallReportModal = ({ groups = [], payments = [], scopeLabel = 'Все �
                                 {specsTotal.map(([sp, v]) => (
                                     <div key={sp} className="px-3 py-1.5 rounded-lg flex items-center gap-2" style={{ background: dk ? '#0f172a' : '#f8fafc' }}>
                                         <span style={{ color: txt, fontSize: 12, fontWeight: 600 }}>{sp}</span>
-                                        <span style={{ color: '#0c995a', fontSize: 12, fontWeight: 800 }}>{fm(v)}</span>
+                                        <span style={{ color: '#1f8a5b', fontSize: 12, fontWeight: 800 }}>{fm(v)}</span>
                                     </div>
                                 ))}
                             </div>

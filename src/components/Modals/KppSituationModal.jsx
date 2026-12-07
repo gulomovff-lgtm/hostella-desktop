@@ -23,15 +23,15 @@ const KppSituationModal = ({ guest, assessment, stays = [], lang = 'ru', onDecid
     return (
         <div className="fixed inset-0 z-[350] flex items-center justify-center bg-slate-900/80 p-4">
             <div className="bg-white w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden flex flex-col" style={{ maxHeight: '92vh' }}>
-                <div className="shrink-0 px-6 py-5 flex items-center gap-4" style={{ background: 'linear-gradient(135deg,#78350f,#f59e0b)' }}>
-                    <div className="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center shrink-0"><AlertTriangle size={30} className="text-white" /></div>
+                <div className="gm-head gm-line">
+                    <div className="gm-icon gm-btn-amber" style={{ width: 52, height: 52, borderRadius: 16 }}><AlertTriangle size={26} /></div>
                     <div className="flex-1 min-w-0">
-                        <h2 className="text-xl font-black text-white leading-tight">{t('kppSituationTitle')}</h2>
-                        <p className="text-sm text-amber-100/90 mt-0.5">{t(reasonKey)}</p>
+                        <h2 className="gm-title" style={{ fontSize: 20 }}>{t('kppSituationTitle')}</h2>
+                        <p className="gm-sub" style={{ fontSize: 13, color: 'var(--gm-amber)' }}>{t(reasonKey)}</p>
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50">
+                <div className="flex-1 overflow-y-auto p-5 space-y-3">
                     <div className="bg-white rounded-2xl border border-slate-200 p-4">
                         <div className="text-lg font-black text-slate-800">{guest.fullName}</div>
                         <div className="text-xs font-semibold text-slate-500">{guest.country} · {guest.passport || '—'}</div>

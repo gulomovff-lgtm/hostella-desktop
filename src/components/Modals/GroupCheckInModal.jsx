@@ -7,13 +7,6 @@ import { getConfig } from '../../utils/appConfig';
 import { planConfig, planPrice, PLAN_FULL, PLAN_ROOM } from '../../utils/stayPlans';
 import { useFormDraft, useDraftSave, DraftResetButton } from '../../hooks/useFormDraft';
 
-const MODAL_STYLE = `
-    @keyframes gci-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes gci-card-in { from { opacity: 0; transform: scale(0.97) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-    .gci-backdrop { animation: gci-backdrop-in 0.2s ease forwards; }
-    .gci-card { animation: gci-card-in 0.28s cubic-bezier(0.34,1.3,0.64,1) forwards; will-change: transform, opacity; }
-`;
-
 // price helper (mirrors CheckInModal)
 const getRoomPrice = (room, bedId) => {
     if (!room) return 0;
@@ -37,7 +30,7 @@ const EMPTY_GUEST = {
     paidTransfer: '',
 };
 
-const inputClass = "w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 outline-none text-sm font-medium text-slate-800 transition-all";
+const inputClass = "gm-field px-3 py-2 text-sm font-medium";
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, notify, lang, currentUser, checkInHour = 14, checkOutHour = 12 }) => {
@@ -205,59 +198,51 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
 
     return (
         <>
-        <style>{MODAL_STYLE}</style>
-        <div className="gci-backdrop fixed inset-0 z-[200] flex items-center justify-center p-4" style={{ background: 'rgba(15,32,24,0.7)' }}>
-            <div className="gci-card w-full max-w-3xl flex flex-col" style={{ borderRadius: 24, boxShadow: '0 32px 80px rgba(0,0,0,0.35)', maxHeight: '95vh', overflow: 'hidden', background: '#fff' }}>
-                {/* Header */}
-                <div style={{ background: '#134a33', padding: '18px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, position: 'relative', overflow: 'hidden' }}>
-                    <div style={{ position: 'absolute', top: -40, right: 60, width: 130, height: 130, borderRadius: '50%', background: 'rgba(90,237,171,0.06)', pointerEvents: 'none' }}/>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(90,237,171,0.12)', border: '1px solid rgba(90,237,171,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                            <Users size={18} color="#7fdcae"/>
-                        </div>
-                        <div>
-                            <div style={{ color: 'rgba(157,209,186,0.55)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 2 }}>{t('checkinGroupTitle')}</div>
-                            <div style={{ color: '#e1f9ee', fontSize: 14, fontWeight: 700 }}>
-                                {guestList.length} {t('gciGuests')} {grandTotal > 0 ? '· ' + grandTotal.toLocaleString() + ' ' + t('sum') : ''}
-                            </div>
+        <div className="gm-scrim fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <div className="gm-card w-full max-w-3xl flex flex-col" style={{ borderRadius: 26, maxHeight: '95vh', overflow: 'hidden' }}>
+                {/* Шапка — светлая, «Мята» */}
+                <div className="gm-head">
+                    <div className="gm-icon"><Users size={20}/></div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                        <div className="gm-title">{t('checkinGroupTitle')}</div>
+                        <div className="gm-sub gm-num">
+                            {guestList.length} {t('gciGuests')} {grandTotal > 0 ? '· ' + grandTotal.toLocaleString() + ' ' + t('sum') : ''}
                         </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <DraftResetButton draft={draft} label={t('draftClear')} className="text-xs font-bold rounded-lg px-2.5 py-1 border border-teal-300/30 text-teal-200 hover:text-white"/>
-                    <button onClick={onClose} style={{ background: 'rgba(90,237,171,0.1)', border: '1px solid rgba(90,237,171,0.15)', borderRadius: 8, padding: 8, cursor: 'pointer', color: '#7fdcae', display: 'flex' }}>
+                    <DraftResetButton draft={draft} label={t('draftClear')} className="gm-chip"/>
+                    <button onClick={onClose} className="gm-x" aria-label={t('close')}>
                         <X size={16}/>
                     </button>
-                    </div>
                 </div>
 
                 {/* Common settings */}
-                <div className="px-6 pt-5 pb-4 shrink-0" style={{ borderBottom: '1px solid #f1f5f9', background: '#f8fafc' }}>
+                <div className="gm-pane mx-5 px-5 pt-4 pb-4 shrink-0" style={{ borderRadius: 20 }}>
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                         <div>
-                            <label className="text-xs font-bold uppercase text-slate-500 mb-1.5 block">{t('room')}</label>
+                            <label className="gm-label mb-1.5">{t('room')}</label>
                             <select className={inputClass} value={selectedRoomId} onChange={e => setSelectedRoomId(e.target.value)}>
                                 {allRooms.map(r => <option key={r.id} value={r.id}>№{r.number} — {r.capacity} {t('gciSeats')}</option>)}
                             </select>
                         </div>
                         <div>
-                            <label className="text-xs font-bold uppercase text-slate-500 mb-1.5 block">{t('checkIn')}</label>
+                            <label className="gm-label mb-1.5">{t('checkIn')}</label>
                             <input type="date" className={inputClass} value={checkInDate} onChange={e => setCheckInDate(e.target.value)}/>
                         </div>
                         <div>
-                            <label className="text-xs font-bold uppercase text-slate-500 mb-1.5 block">{t('days')}</label>
+                            <label className="gm-label mb-1.5">{t('days')}</label>
                             <div className="flex items-center gap-1">
-                                <button onClick={() => setDays(d => Math.max(1, d - 1))} className="w-8 h-9 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-slate-600 flex items-center justify-center text-sm">−</button>
+                                <button onClick={() => setDays(d => Math.max(1, d - 1))} className="gm-btn-ghost shrink-0" style={{ width: 34, height: 38, padding: 0, borderRadius: 11 }}>−</button>
                                 <input type="number" className={`${inputClass} text-center`} value={days} onChange={e => setDays(Math.max(1, parseInt(e.target.value) || 1))}/>
-                                <button onClick={() => setDays(d => d + 1)} className="w-8 h-9 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-slate-600 flex items-center justify-center text-sm">+</button>
+                                <button onClick={() => setDays(d => d + 1)} className="gm-btn-ghost shrink-0" style={{ width: 34, height: 38, padding: 0, borderRadius: 11 }}>+</button>
                             </div>
                         </div>
                         {plansOn && (
                             <div>
-                                <label className="text-xs font-bold uppercase text-slate-500 mb-1.5 block">{t('tariff')}</label>
+                                <label className="gm-label mb-1.5">{t('tariff')}</label>
                                 <div className="flex gap-1">
                                     {[PLAN_ROOM, PLAN_FULL].map(pl => (
                                         <button key={pl} type="button" onClick={() => setPlan(pl)}
-                                            className={`flex-1 h-9 rounded-lg text-xs font-bold ${plan === pl ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                                            className={`flex-1 h-9 rounded-lg text-xs font-bold ${plan === pl ? 'gm-btn' : 'gm-btn-ghost'}`} style={{ padding: 0, borderRadius: 11 }}>
                                             {pl === PLAN_FULL ? '☕ ' + t('planFull') : t('planRoom')}
                                         </button>
                                     ))}
@@ -265,7 +250,7 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                             </div>
                         )}
                         <div>
-                            <label className="text-xs font-bold uppercase text-slate-500 mb-1.5 block">{t('pricePerNightAll')}</label>
+                            <label className="gm-label mb-1.5">{t('pricePerNightAll')}</label>
                             <div className="relative">
                                 <input type="text" inputMode="numeric" className={`${inputClass} pr-12`}
                                     placeholder={room ? String(parseInt(room.price) || 0) : '0'}
@@ -275,7 +260,7 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                             </div>
                         </div>
                         <div>
-                            <label className="text-xs font-bold uppercase text-slate-500 mb-1.5 block">{t('guestSource')}</label>
+                            <label className="gm-label mb-1.5">{t('guestSource')}</label>
                             <select className={inputClass} value={source} onChange={e => setSource(e.target.value)}>
                                 {srcOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
                             </select>
@@ -284,7 +269,7 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                     {/* Free beds map */}
                     {room && (
                         <div className="mt-3 flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-bold text-slate-400">{t('bedsLabel')}</span>
+                            <span className="gm-label">{t('bedsLabel')}</span>
                             {freeBeds.map(b => (
                                 <span key={b.id} className={`px-2 py-1 rounded-lg text-[11px] font-bold border ${
                                     b.occupied ? 'bg-rose-100 text-rose-500 border-rose-200' :
@@ -299,7 +284,7 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                 </div>
 
                 {/* Guest list */}
-                <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+                <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
                     {guestList.map((g, idx) => {
                         const price  = priceForGuest(g);
                         const total  = price * (parseInt(days) || 1);
@@ -310,13 +295,13 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                             && !(hostelId === 'hostel1' && currentUser?.permissions?.canPayInHostel1 === false)
                             && !(hostelId === 'hostel2' && currentUser?.permissions?.canPayInHostel2 === false);
                         return (
-                            <div key={g.id} className="bg-white rounded-xl border overflow-hidden" style={{ borderColor: 'rgba(12,153,90,0.2)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
-                                <div className="flex items-center justify-between px-4 py-3" style={{ background: '#f0fdfa', borderBottom: '1px solid rgba(12,153,90,0.12)' }}>
+                            <div key={g.id} className="gm-pane overflow-hidden" style={{ borderRadius: 18 }}>
+                                <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--gm-divider)' }}>
                                     <div className="flex items-center gap-2">
-                                        <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-black" style={{ background: '#0c995a' }}>{idx + 1}</div>
-                                        <span className="text-sm font-bold text-slate-700">{g.fullName || `${t('guestNum')} ${idx + 1}`}</span>
-                                        {g.bedId && <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{ background: 'rgba(12,153,90,0.12)', color: '#1a774e' }}>{t('bed2')} {g.bedId}</span>}
-                                        {total > 0 && <span className="text-xs text-slate-400 font-semibold">{total.toLocaleString()} {t('sum')}</span>}
+                                        <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-black" style={{ background: 'var(--gm-btn)' }}>{idx + 1}</div>
+                                        <span className="text-sm font-bold" style={{ color: 'var(--gm-ink)' }}>{g.fullName || `${t('guestNum')} ${idx + 1}`}</span>
+                                        {g.bedId && <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{ background: 'var(--gm-mint)', color: 'var(--gm-green-ink)' }}>{t('bed2')} {g.bedId}</span>}
+                                        {total > 0 && <span className="text-xs font-semibold" style={{ color: 'var(--gm-muted)' }}>{total.toLocaleString()} {t('sum')}</span>}
                                         {debt > 0 && <span className="text-xs text-rose-600 font-bold">{t('debt')}: {debt.toLocaleString()}</span>}
                                     </div>
                                     {guestList.length > 1 && (
@@ -326,7 +311,7 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                                 <div className="p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
                                     {/* Место */}
                                     <div>
-                                        <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">{t('bed2')} *</label>
+                                        <label className="gm-label mb-1">{t('bed2')} *</label>
                                         <select className={inputClass} value={g.bedId}
                                             onChange={e => updateGuest(g.id, 'bedId', e.target.value)}>
                                             <option value="">{t('selectOption')}</option>
@@ -337,19 +322,19 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                                     </div>
                                     {/* ФИО */}
                                     <div className="md:col-span-2">
-                                        <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">{t('guestName')} *</label>
+                                        <label className="gm-label mb-1">{t('guestName')} *</label>
                                         <input className={inputClass} placeholder={t('placeholderFullName')} value={g.fullName}
                                             onChange={e => updateGuest(g.id, 'fullName', e.target.value)}/>
                                     </div>
                                     {/* Страна */}
                                     <div>
-                                        <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">{t('country')}</label>
+                                        <label className="gm-label mb-1">{t('country')}</label>
                                         <input className={inputClass} placeholder={t('gciCountryPh')} value={g.country}
                                             onChange={e => updateGuest(g.id, 'country', e.target.value)}/>
                                     </div>
                                     {/* Паспорт */}
                                     <div>
-                                        <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">{t('passport')}</label>
+                                        <label className="gm-label mb-1">{t('passport')}</label>
                                         <input className={inputClass} placeholder="AB1234567" value={g.passport}
                                             onChange={e => updateGuest(g.id, 'passport', e.target.value)}/>
                                     </div>
@@ -358,7 +343,7 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                                         <>
                                             {[['paidCash', DollarSign, t('cashShort')], ['paidCard', CreditCard, t('cardShort')], ['paidQR', QrCode, 'QR'], ['paidTransfer', ArrowRightLeft, t('transferShort')]].map(([field, Icon, lbl]) => (
                                                 <div key={field}>
-                                                    <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">{lbl}</label>
+                                                    <label className="gm-label mb-1">{lbl}</label>
                                                     <div className="relative">
                                                         <Icon size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"/>
                                                         <input type="text" inputMode="numeric" className={`${inputClass} pl-7 pr-7`} value={fmtSum(g[field])}
@@ -379,24 +364,19 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                 </div>
 
                 {/* Footer */}
-                <div className="px-6 py-4 shrink-0 flex items-center justify-between gap-3" style={{ borderTop: '1px solid #f1f5f9', background: '#fff' }}>
+                <div className="gm-foot items-center justify-between" style={{ padding: '14px 22px 18px' }}>
                     <button onClick={addGuest} disabled={guestList.length >= (room?.capacity || 1)}
-                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors disabled:opacity-40" style={{ border: '2px dashed rgba(12,153,90,0.4)', color: '#0c995a' }}
-                        onMouseEnter={e => e.currentTarget.style.background='rgba(12,153,90,0.06)'}
-                        onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+                        className="gm-btn-ghost disabled:opacity-40" style={{ padding: '11px 16px', borderStyle: 'dashed', borderColor: 'var(--gm-mint-border)', color: 'var(--gm-green-ink)' }}>
                         <Plus size={16}/>
                         {t('addGuest')}
                     </button>
                     <div className="flex items-center gap-3">{grandTotal > 0 && (
-                            <span className="text-sm font-bold text-slate-600 hidden md:block">{t('total')}: {grandTotal.toLocaleString()} {t('sum')}</span>
-                        )}<button onClick={onClose} className="px-4 py-2.5 text-slate-600 font-bold rounded-xl hover:bg-slate-100 transition-colors text-sm">
+                            <span className="text-sm font-bold hidden md:block gm-num" style={{ color: 'var(--gm-ink-2)' }}>{t('total')}: {grandTotal.toLocaleString()} {t('sum')}</span>
+                        )}<button onClick={onClose} className="gm-btn-ghost" style={{ padding: '11px 16px' }}>
                             {t('cancel')}
                         </button>
                         <button onClick={handleSubmit} disabled={!canSubmit}
-                            className="flex items-center gap-2 px-6 py-2.5 text-white rounded-xl font-black transition-opacity disabled:opacity-50 text-sm"
-                            style={{ background: 'linear-gradient(135deg,#0c995a,#0a7d49)', boxShadow: '0 4px 14px rgba(12,153,90,0.3)' }}
-                            onMouseEnter={e => e.currentTarget.style.opacity='0.9'}
-                            onMouseLeave={e => e.currentTarget.style.opacity='1'}>
+                            className="gm-btn" style={{ padding: '11px 22px' }}>
                             <Users size={16}/>
                             {submitting ? t('checkingIn') : `${t('checkin')} ${guestList.length} ${t('gciGuests')}`}
                         </button>

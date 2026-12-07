@@ -7,30 +7,25 @@ import {
 import TRANSLATIONS from '../../constants/translations';
 
 const STYLE = `
-@keyframes pos-in {
-  from { opacity:0; transform:translateY(24px) scale(0.97); }
-  to   { opacity:1; transform:translateY(0)    scale(1);    }
-}
-.pos-modal { animation: pos-in 0.2s cubic-bezier(0.22,1,0.36,1) both; }
 .pos-input-ext {
   width:100%;
   padding: 10px 12px;
-  background: #f8fafc;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
+  background: var(--gm-field) !important;
+  border: 1.5px solid var(--gm-field-border) !important;
+  border-radius: 12px;
   font-size: 13px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--gm-ink);
   outline: none;
   transition: border-color .15s, box-shadow .15s;
 }
 .pos-input-ext:focus {
-  border-color: #0c995a;
-  box-shadow: 0 0 0 3px rgba(12,153,90,0.12);
+  border-color: var(--gm-green) !important;
+  box-shadow: 0 0 0 4px var(--gm-focus);
 }
 .receipt-divider-ext {
   border: none;
-  border-top: 2px dashed #e2e8f0;
+  border-top: 1.5px dashed var(--gm-divider);
   margin: 0;
 }
 `;
@@ -160,7 +155,6 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
     const ledAmount   = tab === 'extend' ? extCost     : existingDebt;
     const ledDebt     = tab === 'extend' ? newDebt     : evDebt;
     const ledPaid     = tab === 'extend' ? extPaid     : evPaid;
-    const activeColor = tab === 'extend' ? '#0c995a'   : '#f59e0b';
 
     const handleExtend = async () => {
         if (!extDays || extDays < 1) return;
@@ -204,63 +198,49 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
     };
 
     const tabs = [
-        { id: 'extend', label: t('extend'),   icon: RefreshCw, color: '#0c995a' },
+        { id: 'extend', label: t('extend'),   icon: RefreshCw, color: '#1f8a5b' },
         { id: 'evict',  label: t('checkout'), icon: LogOut,    color: '#f59e0b' },
     ];
 
     return (
-        <div className="fixed inset-0 z-[210] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3">
+        <div className="gm-scrim fixed inset-0 z-[210] flex items-center justify-center p-3">
             <style>{STYLE}</style>
-            <div className={`pos-modal w-full ${tab === 'extend' ? 'max-w-2xl' : 'max-w-md'} flex flex-col max-h-[95vh] overflow-hidden rounded-2xl shadow-2xl transition-all`}
-                style={{ background: '#134a33' }}>
+            <div className={`gm-card w-full ${tab === 'extend' ? 'max-w-2xl' : 'max-w-md'} flex flex-col max-h-[95vh] overflow-hidden rounded-[26px] transition-all`}>
 
                 <div className="shrink-0 px-5 pt-5 pb-4 relative overflow-hidden">
-                    {/* Декоративные круги */}
-                    <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full pointer-events-none" style={{ background: 'rgba(90,237,171,0.06)' }}/>
-                    <div className="absolute -bottom-6 -left-6 w-32 h-32 rounded-full pointer-events-none" style={{ background: `${activeColor}1a` }}/>
-                    <div className="relative z-10 flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl flex items-center justify-center"
-                                style={{ background: `linear-gradient(135deg,${activeColor},${tab === 'extend' ? '#0a7d49' : '#ea580c'})`, transition: 'background .2s' }}>
-                                {tab === 'extend' ? <RefreshCw size={15} className="text-white" /> : <LogOut size={15} className="text-white" />}
-                            </div>
-                            <div>
-                                <div className="text-white font-black text-sm leading-tight">
-                                    {tab === 'extend' ? t('reExtendTitle') : t('reEviction')}
-                                </div>
-                                <div className="text-slate-500 text-[10px]">
-                                    {t('roomWord')} {room?.number} · {rental?.tenantName}
-                                </div>
-                            </div>
+                    <div className="flex items-center gap-3 mb-4">
+                        <div className={`gm-icon${tab === 'extend' ? '' : ' gm-btn-amber'}`}>
+                            {tab === 'extend' ? <RefreshCw size={19} /> : <LogOut size={19} />}
                         </div>
-                        <button onClick={onClose}
-                            className="w-8 h-8 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full text-slate-400 hover:text-white transition-colors">
+                        <div className="min-w-0 flex-1">
+                            <div className="gm-title">{tab === 'extend' ? t('reExtendTitle') : t('reEviction')}</div>
+                            <div className="gm-sub truncate">{t('roomWord')} {room?.number} · {rental?.tenantName}</div>
+                        </div>
+                        <button onClick={onClose} className="gm-x" aria-label={t('close')}>
                             <X size={15} />
                         </button>
                     </div>
 
-                    <div className="relative z-10 rounded-xl px-4 py-3 flex items-end justify-between"
-                        style={{ background: '#0d291c', border: '1px solid rgba(90,237,171,0.1)' }}>
+                    <div className="rounded-2xl px-4 py-3 flex items-end justify-between"
+                        style={{ background: tab === 'extend' ? 'var(--gm-mint)' : 'var(--gm-amber-soft)', border: `1px solid ${tab === 'extend' ? 'var(--gm-mint-border)' : 'rgba(217,119,6,.28)'}`, boxShadow: 'var(--gm-pane-rim)' }}>
                         <div>
-                            <div className="text-[9px] font-bold uppercase tracking-widest text-slate-600 mb-0.5">
+                            <div className="gm-label mb-1" style={{ color: tab === 'extend' ? 'var(--gm-green-ink)' : 'var(--gm-amber)' }}>
                                 {tab === 'extend' ? t('reSurcharge') : t('debt')}
                             </div>
-                            <div className="font-mono font-black leading-none" style={{
-                                fontSize: '26px',
-                                color: ledAmount > 0 ? activeColor : '#374151',
-                                textShadow: ledAmount > 0 ? `0 0 12px ${activeColor}66` : 'none',
-                                transition: 'color .2s',
+                            <div className="gm-num font-black leading-none" style={{
+                                fontSize: '28px', letterSpacing: '-0.02em',
+                                color: ledAmount > 0 ? 'var(--gm-ink)' : 'var(--gm-soft)',
                             }}>
                                 {ledAmount > 0 ? ledAmount.toLocaleString() : '0'}
-                                <span className="ml-1.5" style={{ color: '#4b5563', fontSize: '11px' }}>{t('sumCurrency')}</span>
+                                <span className="ml-1.5" style={{ color: 'var(--gm-muted)', fontSize: '12px' }}>{t('sumCurrency')}</span>
                             </div>
                             {tab === 'extend' && pricePerDay > 0 && (
-                                <div className="text-[10px] text-slate-600 mt-0.5 font-mono">
+                                <div className="gm-num text-[11px] mt-1 font-semibold" style={{ color: 'var(--gm-muted)' }}>
                                     {pricePerDay.toLocaleString()} x {extDays} {t('daysShort')}
                                 </div>
                             )}
                             {tab === 'evict' && (
-                                <div className="text-[10px] text-slate-600 mt-0.5 font-mono">
+                                <div className="gm-num text-[11px] mt-1 font-semibold" style={{ color: 'var(--gm-muted)' }}>
                                     {rental?.checkInDate?.slice(0,10)} - {rental?.checkOutStr || rental?.checkOutDate?.slice(0,10)}
                                 </div>
                             )}
@@ -268,30 +248,25 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
                         <div className="text-right">
                             {ledDebt > 0 && (
                                 <div>
-                                    <div className="text-[9px] font-bold uppercase tracking-widest text-slate-600">{t('remaining')}</div>
-                                    <div className="font-mono font-black text-rose-400 text-lg leading-tight">
+                                    <div className="gm-label" style={{ color: 'var(--gm-red)' }}>{t('remaining')}</div>
+                                    <div className="gm-num font-black text-lg leading-tight" style={{ color: 'var(--gm-red)' }}>
                                         {ledDebt.toLocaleString()}
                                     </div>
                                 </div>
                             )}
                             {ledDebt === 0 && ledPaid > 0 && (
-                                <div className="flex items-center gap-1 text-teal-400 text-xs font-bold">
+                                <div className="flex items-center gap-1 text-xs font-bold" style={{ color: 'var(--gm-green-ink)' }}>
                                     <CheckCircle2 size={14} /> {t('paid')}
                                 </div>
                             )}
                         </div>
                     </div>
 
-                    <div className="relative z-10 flex gap-1 mt-3">
+                    <div className="gm-seg flex w-full mt-3">
                         {tabs.map(tb => (
                             <button key={tb.id}
                                 onClick={() => setTab(tb.id)}
-                                className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all"
-                                style={{
-                                    fontSize: 11, fontWeight: 700,
-                                    background: tab === tb.id ? tb.color : 'rgba(255,255,255,0.06)',
-                                    color: tab === tb.id ? '#fff' : '#64748b',
-                                }}>
+                                className={`flex-1 flex items-center justify-center gap-1.5 ${tab === tb.id ? 'is-on' : ''}`} style={{ padding: '7px 4px', color: tab === tb.id ? tb.color : undefined }}>
                                 <tb.icon size={11} />
                                 {tb.label}
                             </button>
@@ -299,7 +274,7 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto bg-white">
+                <div className="flex-1 overflow-y-auto">
 
                     {tab === 'extend' && (
                         <div className="px-5 py-4">
@@ -343,8 +318,8 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
                                         <button key={d} onClick={() => setExtDays(d)}
                                             className="flex-1 py-1.5 rounded-xl border text-xs font-bold transition-all"
                                             style={{
-                                                background: extDays === d ? '#0c995a' : 'transparent',
-                                                borderColor: extDays === d ? '#0c995a' : '#e2e8f0',
+                                                background: extDays === d ? '#1f8a5b' : 'transparent',
+                                                borderColor: extDays === d ? '#1f8a5b' : '#e2e8f0',
                                                 color: extDays === d ? '#fff' : '#64748b',
                                             }}>
                                             +{d}
@@ -505,10 +480,9 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
                     )}
                 </div>
 
-                <div className="shrink-0 px-4 py-3 flex items-center gap-2"
-                    style={{ background: '#0f172a', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <div className="gm-foot items-center">
                     <button onClick={onClose}
-                        className="px-4 py-2.5 text-slate-500 hover:text-slate-300 font-bold rounded-xl transition-colors text-sm">
+                        className="gm-btn-ghost" style={{ padding: '12px 16px' }}>
                         {t('cancel')}
                     </button>
 
@@ -516,8 +490,7 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
                         <button
                             onClick={handleExtend}
                             disabled={busy || extDays < 1 || extConflicts.length > 0}
-                            className="flex-1 flex items-center justify-center gap-2 py-3 text-white rounded-xl font-black text-sm transition-all disabled:opacity-40"
-                            style={{ background: !busy ? 'linear-gradient(135deg,#0c995a,#0a7d49)' : '#374151' }}>
+                            className="gm-btn flex-1">
                             {busy
                                 ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                                 : <RefreshCw size={15} />
@@ -533,8 +506,7 @@ const RentalExtendModal = ({ room, onClose, onExtend, onEndRental, notify, curre
                         <button
                             onClick={handleEvict}
                             disabled={busy}
-                            className="flex-1 flex items-center justify-center gap-2 py-3 text-white rounded-xl font-black text-sm transition-all disabled:opacity-40"
-                            style={{ background: !busy ? 'linear-gradient(135deg,#f59e0b,#ea580c)' : '#374151' }}>
+                            className="gm-btn gm-btn-amber flex-1">
                             {busy
                                 ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                                 : <LogOut size={15} />

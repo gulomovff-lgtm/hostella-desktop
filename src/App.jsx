@@ -156,6 +156,7 @@ import { kadReasonText } from './components/UI/KadastrStages';
 import { planKadastrSync } from './utils/kadastrSync';
 import { HISTORY_TABS } from './utils/historyWindow';
 import ScreenLoading from './components/UI/ScreenLoading';
+import LoginSkeleton from './components/LoginScreen/LoginSkeleton';
 import { ScreenSkeleton, CalendarSkeleton } from './components/UI/Skeleton';
 import { KeepAliveTab, lazyScreen } from './components/UI/screenTabs';
 // Экраны, которым нужен журнал действий (подписка только пока они открыты)
@@ -2387,9 +2388,10 @@ const filterByHostel = (items) => {
     await deleteDoc(doc(db, ...PUBLIC_DATA_PATH, 'tasks', id)); 
     showNotification("Task Deleted"); 
   };
-if (isLoadingAuth) return (
-    <div className="min-h-screen bg-slate-50 p-6"><ScreenSkeleton /></div>
-);
+// Пока проверяется вход: сохранённая сессия — каркас программы, иначе — каркас экрана входа
+if (isLoadingAuth) return sessionStorage.getItem('hostella_user_v4')
+    ? <div className="min-h-screen bg-slate-50 p-6"><ScreenSkeleton /></div>
+    : <LoginSkeleton />;
 
 if (versionBlocked) return (
     <OutdatedVersionScreen

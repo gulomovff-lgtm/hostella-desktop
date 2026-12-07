@@ -10,32 +10,26 @@ import { collection, onSnapshot } from 'firebase/firestore';
 import { db, PUBLIC_DATA_PATH } from '../../firebase';
 
 const STYLE = `
-@keyframes pos-in {
-  from { opacity:0; transform:translateY(24px) scale(0.97); }
-  to   { opacity:1; transform:translateY(0)    scale(1);    }
-}
-.pos-modal { animation: pos-in 0.2s cubic-bezier(0.22,1,0.36,1) both; }
-
 .receipt-divider {
   border: none;
-  border-top: 2px dashed #e2e8f0;
+  border-top: 1.5px dashed var(--gm-divider);
   margin: 0;
 }
 .pos-input {
   width:100%;
   padding: 10px 12px;
-  background: #f8fafc;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
+  background: var(--gm-field) !important;
+  border: 1.5px solid var(--gm-field-border) !important;
+  border-radius: 12px;
   font-size: 13px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--gm-ink);
   outline: none;
   transition: border-color .15s, box-shadow .15s;
 }
 .pos-input:focus {
-  border-color: #0c995a;
-  box-shadow: 0 0 0 3px rgba(12,153,90,0.12);
+  border-color: var(--gm-green) !important;
+  box-shadow: 0 0 0 4px var(--gm-focus);
 }
 .pos-label { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
 `;
@@ -266,57 +260,44 @@ const RoomRentalModal = ({
         ];
 
     return (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3">
+        <div className="gm-scrim fixed inset-0 z-[200] flex items-center justify-center p-3">
             <style>{STYLE}</style>
-            <div className="pos-modal w-full max-w-md flex flex-col max-h-[95vh] overflow-hidden rounded-2xl shadow-2xl"
-                style={{ background: '#134a33' }}>
+            <div className="gm-card w-full max-w-md flex flex-col max-h-[95vh] overflow-hidden rounded-[26px]">
 
                 {/* POS HEADER */}
                 <div className="shrink-0 px-5 pt-5 pb-4 relative overflow-hidden">
-                    {/* Декоративные круги */}
-                    <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full pointer-events-none" style={{ background: 'rgba(90,237,171,0.06)' }}/>
-                    <div className="absolute -bottom-6 -left-6 w-32 h-32 rounded-full pointer-events-none" style={{ background: 'rgba(90,237,171,0.04)' }}/>
-                    <div className="relative z-10 flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl flex items-center justify-center"
-                                style={{ background: 'linear-gradient(135deg,#0c995a,#0a7d49)' }}>
-                                <Receipt size={15} className="text-white" />
-                            </div>
-                            <div>
-                                <div className="text-white font-black text-sm leading-tight">
-                                    {isEdit ? t('rrEditTitle') : t('rrTitle')}
-                                </div>
-                                <div className="text-slate-500 text-[10px]">
-                                    {isEdit
-                                        ? `${t('rrRoomShort').replace('{n}', room?.number)} · ${existingRental?.tenantName || ''}`
-                                        : t('rrSubtitle')
-                                    }
-                                </div>
+                    <div className="flex items-center gap-3 mb-4">
+                        <div className="gm-icon"><Receipt size={19}/></div>
+                        <div className="min-w-0 flex-1">
+                            <div className="gm-title">{isEdit ? t('rrEditTitle') : t('rrTitle')}</div>
+                            <div className="gm-sub truncate">
+                                {isEdit
+                                    ? `${t('rrRoomShort').replace('{n}', room?.number)} · ${existingRental?.tenantName || ''}`
+                                    : t('rrSubtitle')
+                                }
                             </div>
                         </div>
-                        <button onClick={onClose}
-                            className="w-8 h-8 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full text-slate-400 hover:text-white transition-colors">
+                        <button onClick={onClose} className="gm-x" aria-label={t('close')}>
                             <X size={15} />
                         </button>
                     </div>
 
                     {/* LED display */}
-                    <div className="relative z-10 rounded-xl px-4 py-3 flex items-end justify-between"
-                        style={{ background: '#0d291c', border: '1px solid rgba(90,237,171,0.1)' }}>
+                    <div className="rounded-2xl px-4 py-3 flex items-end justify-between"
+                        style={{ background: 'var(--gm-mint)', border: '1px solid var(--gm-mint-border)', boxShadow: 'var(--gm-pane-rim)' }}>
                         <div>
-                            <div className="text-[9px] font-bold uppercase tracking-widest text-slate-600 mb-0.5">
+                            <div className="gm-label mb-1" style={{ color: 'var(--gm-green-ink)' }}>
                                 {t('rrTotalDue')}
                             </div>
-                            <div className="font-mono font-black leading-none" style={{
-                                fontSize: '26px',
-                                color: totalAmount > 0 ? '#7fdcae' : '#374151',
-                                textShadow: totalAmount > 0 ? '0 0 12px rgba(90,237,171,0.4)' : 'none',
+                            <div className="gm-num font-black leading-none" style={{
+                                fontSize: '28px', letterSpacing: '-0.02em',
+                                color: totalAmount > 0 ? 'var(--gm-ink)' : 'var(--gm-soft)',
                             }}>
                                 {totalAmount > 0 ? totalAmount.toLocaleString() : '0'}
-                                <span className="ml-1.5" style={{ color: 'rgba(90,237,171,0.45)', fontSize: '11px' }}>{t('rrSumCaps')}</span>
+                                <span className="ml-1.5" style={{ color: 'var(--gm-muted)', fontSize: '12px' }}>{t('rrSumCaps')}</span>
                             </div>
                             {pricePerDay > 0 && (
-                                <div className="text-[10px] text-slate-600 mt-0.5 font-mono">
+                                <div className="gm-num text-[11px] mt-1 font-semibold" style={{ color: 'var(--gm-muted)' }}>
                                     {pricePerDay.toLocaleString()} × {daysNum} {t('daysShort')}
                                 </div>
                             )}
@@ -324,14 +305,14 @@ const RoomRentalModal = ({
                         <div className="text-right">
                             {debt > 0 && (
                                 <div>
-                                    <div className="text-[9px] font-bold uppercase tracking-widest text-slate-600">{t('debt')}</div>
-                                    <div className="font-mono font-black text-rose-400 text-lg leading-tight">
+                                    <div className="gm-label" style={{ color: 'var(--gm-red)' }}>{t('debt')}</div>
+                                    <div className="gm-num font-black text-lg leading-tight" style={{ color: 'var(--gm-red)' }}>
                                         {debt.toLocaleString()}
                                     </div>
                                 </div>
                             )}
                             {debt === 0 && totalPaid > 0 && (
-                                <div className="flex items-center gap-1 text-emerald-400 text-xs font-bold">
+                                <div className="flex items-center gap-1 text-xs font-bold" style={{ color: 'var(--gm-green-ink)' }}>
                                     <CheckCircle2 size={14} /> {t('paid')}
                                 </div>
                             )}
@@ -339,16 +320,11 @@ const RoomRentalModal = ({
                     </div>
 
                     {/* Tab row */}
-                    <div className="relative z-10 flex gap-1 mt-3">
+                    <div className="gm-seg flex w-full mt-3">
                         {tabs.map(tb => (
                             <button key={tb.id}
                                 onClick={() => setTab(tb.id)}
-                                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] font-bold transition-all ${
-                                    tab === tb.id
-                                        ? 'text-white'
-                                        : 'bg-white/6 text-slate-500 hover:text-slate-300 hover:bg-white/10'
-                                }`}
-                                style={tab === tb.id ? { background: '#0c995a' } : {}}>
+                                className={`flex-1 flex items-center justify-center gap-1.5 ${tab === tb.id ? 'is-on' : ''}`} style={{ padding: '7px 4px' }}>
                                 <tb.icon size={11} />
                                 {tb.label}
                             </button>
@@ -357,7 +333,7 @@ const RoomRentalModal = ({
                 </div>
 
                 {/* BODY */}
-                <div className="flex-1 overflow-y-auto bg-white">
+                <div className="flex-1 overflow-y-auto">
 
                     {/* TAB: АРЕНДАТОР */}
                     {tab === 'info' && (
@@ -638,16 +614,14 @@ const RoomRentalModal = ({
                 </div>
 
                 {/* POS FOOTER */}
-                <div className="shrink-0 px-4 py-3 flex items-center gap-2"
-                    style={{ background: '#0f172a', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <div className="gm-foot items-center">
                     {isEdit ? (
                         <>
                             <button onClick={onClose}
-                                className="px-4 py-2.5 text-slate-500 hover:text-slate-300 font-bold rounded-xl transition-colors text-sm">{t('cancel')}</button>
+                                className="gm-btn-ghost" style={{ padding: '12px 16px' }}>{t('cancel')}</button>
                             {tab !== 'history' && (
                                 <button onClick={() => handleSubmit('debt')} disabled={!canSubmit || submitting}
-                                    className="flex-1 flex items-center justify-center gap-2 py-3 text-white rounded-xl font-black text-sm transition-all active:scale-98 disabled:opacity-40"
-                                    style={{ background: canSubmit && !submitting ? 'linear-gradient(135deg,#0c995a,#0a7d49)' : '#374151' }}>
+                                    className="gm-btn flex-1">
                                     <RefreshCw size={15} /> {submitting ? t('rrSaving') : t('rrSaveChanges')}
                                 </button>
                             )}
@@ -657,7 +631,7 @@ const RoomRentalModal = ({
                             {/* Назад / Отмена */}
                             <button
                                 onClick={() => { if (stepIdx > 0) setTab(STEP_ORDER[stepIdx - 1]); else onClose(); }}
-                                className="px-4 py-2.5 text-slate-500 hover:text-slate-300 font-bold rounded-xl transition-colors text-sm">
+                                className="gm-btn-ghost" style={{ padding: '12px 16px' }}>
                                 {stepIdx > 0 ? t('rrBack') : t('cancel')}
                             </button>
 
@@ -666,21 +640,18 @@ const RoomRentalModal = ({
                                 <button
                                     onClick={() => setTab(STEP_ORDER[stepIdx + 1])}
                                     disabled={tab === 'info' && !canNextFromInfo}
-                                    className="flex-1 flex items-center justify-center gap-2 py-3 text-white rounded-xl font-black text-sm transition-all active:scale-98 disabled:opacity-40"
-                                    style={{ background: (tab === 'info' && !canNextFromInfo) ? '#374151' : 'linear-gradient(135deg,#0c995a,#0a7d49)' }}>
+                                    className="gm-btn flex-1">
                                     {t('rrNext')} <ChevronRight size={15} />
                                 </button>
                             ) : (
                                 /* Финал: в долг / с оплатой */
                                 <>
                                     <button onClick={() => handleSubmit('debt')} disabled={!canSubmit || submitting}
-                                        className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-xl font-black text-sm transition-all active:scale-98 disabled:opacity-40"
-                                        style={{ background: 'rgba(245,158,11,0.18)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.4)' }}>
+                                        className="gm-btn gm-btn-amber flex-1">
                                         {t('rrToDebt')}{debt > 0 ? ` · ${debt.toLocaleString()}` : ''}
                                     </button>
                                     <button onClick={() => handleSubmit('paid')} disabled={!canSubmit || submitting}
-                                        className="flex-1 flex items-center justify-center gap-1.5 py-3 text-white rounded-xl font-black text-sm transition-all active:scale-98 disabled:opacity-40"
-                                        style={{ background: canSubmit && !submitting ? 'linear-gradient(135deg,#0c995a,#0a7d49)' : '#374151' }}>
+                                        className="gm-btn flex-1">
                                         <CheckCircle2 size={15} /> {t('rrWithPayment')}
                                     </button>
                                 </>

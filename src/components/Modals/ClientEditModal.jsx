@@ -3,7 +3,7 @@ import { X, UserCog, FileText, Calendar, Phone, MapPin, ShieldCheck } from 'luci
 import TRANSLATIONS from '../../constants/translations';
 import { COUNTRIES } from '../../constants/countries';
 
-const BRAND = '#0c995a';
+const BRAND = '#1f8a5b';
 const inputClass = "w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm font-medium text-slate-700 no-spinner";
 const labelClass = "flex items-center gap-1.5 text-[11px] font-bold text-slate-400 mb-1.5 uppercase tracking-wide";
 

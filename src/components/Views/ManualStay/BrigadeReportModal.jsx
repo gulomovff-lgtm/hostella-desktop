@@ -137,33 +137,33 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
 
     return (
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" style={{ background: 'rgba(12,49,32,0.72)' }}>
-            <div className="rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col"
-                style={{ background: dk ? '#1e293b' : '#fff' }}>
+            <div className="gm-card rounded-[26px] w-full max-w-2xl max-h-[90vh] flex flex-col"
+                >
                 <div className="flex items-center justify-between px-6 py-4 shrink-0"
-                    style={{ borderBottom: `1px solid ${dk ? '#334155' : '#f1f5f9'}` }}>
+                    style={{ borderBottom: `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#f1f5f9'}` }}>
                     <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#0c995a' }}>{t('brmGroupReport')}</div>
-                        <div className="text-lg font-black mt-0.5" style={{ color: dk ? '#f1f5f9' : '#1e293b' }}>{group.name}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#1f8a5b' }}>{t('brmGroupReport')}</div>
+                        <div className="text-lg font-black mt-0.5" style={{ color: dk ? '#f1f5f9' : '#16302a' }}>{group.name}</div>
                     </div>
                     <div className="flex items-center gap-2">
                         {hasData && (
                             <button onClick={copyReport}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white transition-colors"
-                                style={{ background: '#0c995a' }}>
+                                style={{ background: '#1f8a5b' }}>
                                 {t('copy')}
                             </button>
                         )}
                         <button onClick={onClose} className="p-1.5 rounded-lg transition-colors"
-                            style={{ color: dk ? '#64748b' : '#94a3b8' }}><X size={15}/></button>
+                            style={{ color: dk ? '#4d6b62' : '#7a958c' }}><X size={15}/></button>
                     </div>
                 </div>
 
                 <div className="overflow-y-auto flex-1 p-6 space-y-5">
                     {!hasData ? (
                         <div className="py-16 text-center">
-                            <div className="mb-3" style={{ color: dk ? '#334155' : '#cbd5e1' }}><Users size={40} className="mx-auto" /></div>
-                            <p className="text-sm font-semibold" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('noData')}</p>
-                            <p className="text-xs mt-1" style={{ color: dk ? '#475569' : '#94a3b8' }}>{t('brmNoDataHint')}</p>
+                            <div className="mb-3" style={{ color: dk ? 'rgba(127,150,140,.25)' : '#cbd5e1' }}><Users size={40} className="mx-auto" /></div>
+                            <p className="text-sm font-semibold" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>{t('noData')}</p>
+                            <p className="text-xs mt-1" style={{ color: dk ? '#475569' : '#7a958c' }}>{t('brmNoDataHint')}</p>
                         </div>
                     ) : (
                         <>
@@ -176,9 +176,9 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                     { label: t('brmTotalPN'),      value: totalPersonNights },
                                 ].map(s => (
                                     <div key={s.label} className="rounded-xl p-4 text-center"
-                                        style={{ background: dk ? 'rgba(12,153,90,0.15)' : 'linear-gradient(135deg,#f0fdfa,#ccfbf1)', border: `1px solid ${dk ? 'rgba(12,153,90,0.3)' : '#97f8cc'}` }}>
+                                        style={{ background: dk ? 'rgba(31,138,91,0.15)' : 'linear-gradient(135deg,#edf7f1,#d7eee0)', border: `1px solid ${dk ? 'rgba(31,138,91,0.3)' : '#80c29e'}` }}>
                                         <div className="text-2xl font-black" style={{ color: dk ? '#7fdcae' : '#1a774e' }}>{s.value}</div>
-                                        <div className="text-[11px] font-semibold mt-0.5" style={{ color: '#0a9758' }}>{s.label}</div>
+                                        <div className="text-[11px] font-semibold mt-0.5" style={{ color: '#1a774e' }}>{s.label}</div>
                                     </div>
                                 ))}
                             </div>
@@ -186,42 +186,42 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                             {/* Финансы */}
                             {group.contractTotal > 0 && (
                                 <div>
-                                    <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('brmFinanceTotal')}</div>
-                                    <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${dk ? '#334155' : '#e2e8f0'}` }}>
+                                    <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>{t('brmFinanceTotal')}</div>
+                                    <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#e2e8f0'}` }}>
                                         {group.contractRate > 0 && (
-                                            <div className="flex justify-between items-center px-4 py-3" style={{ borderBottom: `1px solid ${dk ? '#334155' : '#f8fafc'}` }}>
-                                                <span className="text-sm" style={{ color: dk ? '#94a3b8' : '#64748b' }}>{t('msRate')}</span>
-                                                <span className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : '#334155' }}>{fmt(group.contractRate)} {t('sum')}/{t('msPersonNightsShort')}</span>
+                                            <div className="flex justify-between items-center px-4 py-3" style={{ borderBottom: `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#f8fafc'}` }}>
+                                                <span className="text-sm" style={{ color: dk ? '#7a958c' : '#4d6b62' }}>{t('msRate')}</span>
+                                                <span className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : 'rgba(127,150,140,.25)' }}>{fmt(group.contractRate)} {t('sum')}/{t('msPersonNightsShort')}</span>
                                             </div>
                                         )}
-                                        <div className="flex justify-between items-center px-4 py-3" style={{ borderBottom: `1px solid ${dk ? '#334155' : '#f8fafc'}` }}>
-                                            <span className="text-sm" style={{ color: dk ? '#94a3b8' : '#64748b' }}>{t('brmPersonNights')}</span>
-                                            <span className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : '#334155' }}>
+                                        <div className="flex justify-between items-center px-4 py-3" style={{ borderBottom: `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#f8fafc'}` }}>
+                                            <span className="text-sm" style={{ color: dk ? '#7a958c' : '#4d6b62' }}>{t('brmPersonNights')}</span>
+                                            <span className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : 'rgba(127,150,140,.25)' }}>
                                                 {totalPersonNights}
-                                                <span className="text-[11px] font-normal" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('brmPnBreakdown').replace('{members}', memberPersonNights).replace('{periods}', Math.max(0, totalPersonNights - memberPersonNights - workerNights))}{workerNights ? ` + ${t('cwWorkers').toLowerCase()} ${workerNights}` : ''}</span>
+                                                <span className="text-[11px] font-normal" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>{t('brmPnBreakdown').replace('{members}', memberPersonNights).replace('{periods}', Math.max(0, totalPersonNights - memberPersonNights - workerNights))}{workerNights ? ` + ${t('cwWorkers').toLowerCase()} ${workerNights}` : ''}</span>
                                             </span>
                                         </div>
                                         {(group.extraTotal || 0) > 0 && (
                                             <>
-                                                <div className="flex justify-between items-center px-4 py-3" style={{ borderBottom: `1px solid ${dk ? '#334155' : '#f8fafc'}` }}>
-                                                    <span className="text-sm" style={{ color: dk ? '#94a3b8' : '#64748b' }}>{t('accommodation')}</span>
-                                                    <span className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : '#334155' }}>{fmt((group.contractTotal || 0) - (group.extraTotal || 0))} {t('sum')}</span>
+                                                <div className="flex justify-between items-center px-4 py-3" style={{ borderBottom: `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#f8fafc'}` }}>
+                                                    <span className="text-sm" style={{ color: dk ? '#7a958c' : '#4d6b62' }}>{t('accommodation')}</span>
+                                                    <span className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : 'rgba(127,150,140,.25)' }}>{fmt((group.contractTotal || 0) - (group.extraTotal || 0))} {t('sum')}</span>
                                                 </div>
                                                 {(group.extraCharges || []).map(c => (
-                                                    <div key={c.id} className="flex justify-between items-center px-4 py-2" style={{ borderBottom: `1px solid ${dk ? '#334155' : '#f8fafc'}` }}>
-                                                        <span className="text-[13px]" style={{ color: dk ? '#94a3b8' : '#64748b' }}>+ {c.name}{c.date ? ` · ${c.date.slice(5).split('-').reverse().join('.')}` : ''}</span>
+                                                    <div key={c.id} className="flex justify-between items-center px-4 py-2" style={{ borderBottom: `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#f8fafc'}` }}>
+                                                        <span className="text-[13px]" style={{ color: dk ? '#7a958c' : '#4d6b62' }}>+ {c.name}{c.date ? ` · ${c.date.slice(5).split('-').reverse().join('.')}` : ''}</span>
                                                         <span className="text-[13px] font-bold" style={{ color: '#d97706' }}>{fmt(parseInt(c.amount, 10) || 0)} {t('sum')}</span>
                                                     </div>
                                                 ))}
                                             </>
                                         )}
-                                        <div className="flex justify-between items-center px-4 py-3" style={{ borderBottom: `1px solid ${dk ? '#334155' : '#f8fafc'}` }}>
-                                            <span className="text-sm" style={{ color: dk ? '#94a3b8' : '#64748b' }}>{t('accrued')}</span>
-                                            <span className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : '#334155' }}>{fmt(group.contractTotal)} {t('sum')}</span>
+                                        <div className="flex justify-between items-center px-4 py-3" style={{ borderBottom: `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#f8fafc'}` }}>
+                                            <span className="text-sm" style={{ color: dk ? '#7a958c' : '#4d6b62' }}>{t('accrued')}</span>
+                                            <span className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : 'rgba(127,150,140,.25)' }}>{fmt(group.contractTotal)} {t('sum')}</span>
                                         </div>
-                                        <div className="flex justify-between items-center px-4 py-3" style={{ borderBottom: (group.debt || 0) > 0 ? `1px solid ${dk ? '#334155' : '#f8fafc'}` : 'none' }}>
-                                            <span className="text-sm" style={{ color: dk ? '#94a3b8' : '#64748b' }}>{t('paid')}</span>
-                                            <span className="text-sm font-black" style={{ color: '#0c995a' }}>{fmt(group.amountPaid || 0)} {t('sum')}</span>
+                                        <div className="flex justify-between items-center px-4 py-3" style={{ borderBottom: (group.debt || 0) > 0 ? `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#f8fafc'}` : 'none' }}>
+                                            <span className="text-sm" style={{ color: dk ? '#7a958c' : '#4d6b62' }}>{t('paid')}</span>
+                                            <span className="text-sm font-black" style={{ color: '#1f8a5b' }}>{fmt(group.amountPaid || 0)} {t('sum')}</span>
                                         </div>
                                         {(group.debt || 0) > 0 && (
                                             <div className="flex justify-between items-center px-4 py-3"
@@ -237,22 +237,22 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                             {/* Рабочие по договору */}
                             {workers.length > 0 && (
                                 <div>
-                                    <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('cwWorkers')} · {workers.length} · {workerNights} {t('brmPnAbbr')}</div>
-                                    <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${dk ? '#334155' : '#e2e8f0'}` }}>
+                                    <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>{t('cwWorkers')} · {workers.length} · {workerNights} {t('brmPnAbbr')}</div>
+                                    <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#e2e8f0'}` }}>
                                         {workers.map(w => (
                                             <div key={w.id} className="flex items-center gap-3 px-4 py-2.5" style={{ borderBottom: `1px solid ${dk ? '#1e293b' : '#f8fafc'}`, opacity: w.status === 'active' ? 1 : 0.65 }}>
                                                 <div className="flex-1 min-w-0">
-                                                    <div className="text-sm font-bold truncate" style={{ color: dk ? '#e2e8f0' : '#1e293b' }}>{w.fullName}</div>
-                                                    <div className="text-[11px] truncate" style={{ color: dk ? '#64748b' : '#94a3b8' }}>
-                                                        {w.specialty ? <b style={{ color: dk ? '#94a3b8' : '#475569' }}>{w.specialty}</b> : t('cwNoSpecialty')}
+                                                    <div className="text-sm font-bold truncate" style={{ color: dk ? '#e2e8f0' : '#16302a' }}>{w.fullName}</div>
+                                                    <div className="text-[11px] truncate" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>
+                                                        {w.specialty ? <b style={{ color: dk ? '#7a958c' : '#475569' }}>{w.specialty}</b> : t('cwNoSpecialty')}
                                                         {' · '}{t('room')} {w.roomNumber || '—'}
                                                         {' · '}{t('cwSince').replace('{date}', new Date(w.checkInDate).toLocaleDateString('ru-RU'))}
                                                         {w.status === 'active' ? '' : ` · ${t('cwLeftShort')}`}
                                                     </div>
                                                 </div>
                                                 <div className="shrink-0 text-right">
-                                                    <div className="text-sm font-black tabular-nums" style={{ color: '#0c995a' }}>{w.days} {t('msNightShort')}</div>
-                                                    <div className="text-[10px] tabular-nums" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{fmt(w.charge || 0)} {t('sum')}</div>
+                                                    <div className="text-sm font-black tabular-nums" style={{ color: '#1f8a5b' }}>{w.days} {t('msNightShort')}</div>
+                                                    <div className="text-[10px] tabular-nums" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>{fmt(w.charge || 0)} {t('sum')}</div>
                                                 </div>
                                             </div>
                                         ))}
@@ -263,11 +263,11 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                             {/* Участники */}
                             {members.length > 0 && (
                                 <div>
-                                    <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('msParticipants')} · {members.length} · {memberPersonNights} {t('brmPnAbbr')}</div>
+                                    <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>{t('msParticipants')} · {members.length} · {memberPersonNights} {t('brmPnAbbr')}</div>
                                     <div className="flex flex-wrap gap-1.5">
                                         {members.map((m, i) => (
                                             <span key={i} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium"
-                                                style={{ background: dk ? 'rgba(12,153,90,0.15)' : '#f0fdfa', border: `1px solid ${dk ? 'rgba(12,153,90,0.3)' : '#97f8cc'}`, color: dk ? '#7fdcae' : '#1a774e' }}>
+                                                style={{ background: dk ? 'rgba(31,138,91,0.15)' : '#edf7f1', border: `1px solid ${dk ? 'rgba(31,138,91,0.3)' : '#80c29e'}`, color: dk ? '#7fdcae' : '#1a774e' }}>
                                                 {m.name}
                                                 {m.totalNights > 0 && <span className="text-[10px] opacity-60">{m.totalNights} {t('msNightShort')}</span>}
                                             </span>
@@ -278,21 +278,21 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
 
                             {/* Периоды */}
                             <div>
-                                <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('brmStayPeriods')} · {entries.length}</div>
-                                <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${dk ? '#334155' : '#e2e8f0'}` }}>
+                                <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>{t('brmStayPeriods')} · {entries.length}</div>
+                                <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#e2e8f0'}` }}>
                                     {entries.map((entry, i) => (
                                         <div key={i} className="last:border-0 transition-colors" style={{ borderBottom: `1px solid ${dk ? '#1e293b' : '#f8fafc'}` }}>
                                             <div className="flex items-center gap-3 px-4 py-3">
                                                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0"
-                                                    style={{ background: dk ? 'rgba(12,153,90,0.2)' : '#f0fdfa', color: '#0c995a' }}>{i + 1}</div>
+                                                    style={{ background: dk ? 'rgba(31,138,91,0.2)' : '#edf7f1', color: '#1f8a5b' }}>{i + 1}</div>
                                                 <div className="flex-1 min-w-0">
-                                                    <div className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : '#1e293b' }}>
+                                                    <div className="text-sm font-bold" style={{ color: dk ? '#e2e8f0' : '#16302a' }}>
                                                         {entry.checkIn && entry.checkOut
                                                             ? `${fmtDate(entry.checkIn)} — ${fmtDate(entry.checkOut)}`
                                                             : entry.nights > 0 ? `${entry.nights} ${t('nightsMany')}` : '—'}
                                                     </div>
                                                     {(entry.people > 0 || (Array.isArray(entry.roomIds) && entry.roomIds.length > 0)) && (
-                                                        <div className="text-[11px] mt-0.5" style={{ color: dk ? '#64748b' : '#94a3b8' }}>
+                                                        <div className="text-[11px] mt-0.5" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>
                                                             {entry.people > 0 && <span>{entry.people} {t('msPeopleWord')}</span>}
                                                             {Array.isArray(entry.roomIds) && entry.roomIds.length > 0 && <span className="ml-2">{entry.roomIds.length} {t('brmRoomsShort')}</span>}
                                                         </div>
@@ -301,7 +301,7 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                                         <div className="flex flex-wrap gap-1 mt-1.5">
                                                             {entry.wgs.map((wg, wi) => (
                                                                 <span key={wi} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-medium"
-                                                                    style={{ background: dk ? 'rgba(12,153,90,0.12)' : 'rgba(12,153,90,0.08)', color: dk ? '#7fdcae' : '#1a774e' }}>
+                                                                    style={{ background: dk ? 'rgba(31,138,91,0.12)' : 'rgba(31,138,91,0.08)', color: dk ? '#7fdcae' : '#1a774e' }}>
                                                                     <span className="font-black">{wg.count}</span> {wg.specialty}
                                                                 </span>
                                                             ))}
@@ -310,8 +310,8 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                                 </div>
                                                 {entry.nights > 0 && (
                                                     <div className="shrink-0 text-right">
-                                                        <div className="text-sm font-black" style={{ color: '#0c995a' }}>{entry.nights}</div>
-                                                        <div className="text-[10px]" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('nightsMany')}</div>
+                                                        <div className="text-sm font-black" style={{ color: '#1f8a5b' }}>{entry.nights}</div>
+                                                        <div className="text-[10px]" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>{t('nightsMany')}</div>
                                                     </div>
                                                 )}
                                             </div>
@@ -324,22 +324,22 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                             {specialtySummary.size > 0 && (
                                 <>
                                     <div>
-                                        <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{t('brmSpecialtyTotal')}</div>
-                                        <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${dk ? '#334155' : '#e2e8f0'}` }}>
-                                            <div className="grid grid-cols-[1fr_72px_88px]" style={{ background: dk ? '#0f172a' : '#f8fafc', borderBottom: `1px solid ${dk ? '#334155' : '#e2e8f0'}` }}>
-                                                <div className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: dk ? '#64748b' : '#64748b' }}>{t('brmSpecialty')}</div>
-                                                <div className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wide text-right" style={{ color: dk ? '#64748b' : '#64748b' }}>{t('days')}</div>
-                                                <div className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wide text-right" style={{ color: dk ? '#64748b' : '#64748b' }}>{t('brmPersonDays')}</div>
+                                        <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>{t('brmSpecialtyTotal')}</div>
+                                        <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#e2e8f0'}` }}>
+                                            <div className="grid grid-cols-[1fr_72px_88px]" style={{ background: dk ? '#0f172a' : '#f8fafc', borderBottom: `1px solid ${dk ? 'rgba(127,150,140,.25)' : '#e2e8f0'}` }}>
+                                                <div className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: dk ? '#4d6b62' : '#4d6b62' }}>{t('brmSpecialty')}</div>
+                                                <div className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wide text-right" style={{ color: dk ? '#4d6b62' : '#4d6b62' }}>{t('days')}</div>
+                                                <div className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wide text-right" style={{ color: dk ? '#4d6b62' : '#4d6b62' }}>{t('brmPersonDays')}</div>
                                             </div>
                                             {[...specialtySummary.entries()].sort((a, b) => b[1].total - a[1].total).map(([sp, { total, daysSet }]) => (
                                                 <div key={sp} className="grid grid-cols-[1fr_72px_88px] last:border-0 transition-colors"
                                                     style={{ borderBottom: `1px solid ${dk ? '#1e293b' : '#f8fafc'}` }}>
-                                                    <div className="px-4 py-3 text-sm font-semibold" style={{ color: dk ? '#e2e8f0' : '#1e293b' }}>{sp}</div>
-                                                    <div className="px-3 py-3 text-sm font-bold text-right" style={{ color: dk ? '#64748b' : '#94a3b8' }}>{daysSet.size}</div>
-                                                    <div className="px-4 py-3 text-sm font-black text-right" style={{ color: '#0c995a' }}>{total}</div>
+                                                    <div className="px-4 py-3 text-sm font-semibold" style={{ color: dk ? '#e2e8f0' : '#16302a' }}>{sp}</div>
+                                                    <div className="px-3 py-3 text-sm font-bold text-right" style={{ color: dk ? '#4d6b62' : '#7a958c' }}>{daysSet.size}</div>
+                                                    <div className="px-4 py-3 text-sm font-black text-right" style={{ color: '#1f8a5b' }}>{total}</div>
                                                 </div>
                                             ))}
-                                            <div className="grid grid-cols-[1fr_72px_88px]" style={{ background: '#f0fdfa', borderTop: '1px solid #97f8cc' }}>
+                                            <div className="grid grid-cols-[1fr_72px_88px]" style={{ background: '#edf7f1', borderTop: '1px solid #80c29e' }}>
                                                 <div className="px-4 py-3 text-sm font-black text-slate-700">{t('total')}</div>
                                                 <div className="px-3 py-3 text-sm font-black text-slate-400 text-right">{wgDays.length}</div>
                                                 <div className="px-4 py-3 text-sm font-black text-right" style={{ color: '#1a774e' }}>{totalPersonDays}</div>
@@ -365,13 +365,13 @@ const BrigadeReportModal = ({ group, onClose, lang = 'ru' }) => {
                                                         <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
                                                             {day.wgs.map((wg, wi) => (
                                                                 <span key={wi} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium"
-                                                                    style={{ background: 'rgba(12,153,90,0.08)', color: '#1a774e' }}>
+                                                                    style={{ background: 'rgba(31,138,91,0.08)', color: '#1a774e' }}>
                                                                     <span className="font-black">{wg.count}</span> {wg.specialty}
                                                                 </span>
                                                             ))}
                                                         </div>
                                                         <div className="shrink-0 min-w-[52px] text-right">
-                                                            <span className="text-sm font-black" style={{ color: '#0c995a' }}>{total}</span>
+                                                            <span className="text-sm font-black" style={{ color: '#1f8a5b' }}>{total}</span>
                                                             <span className="text-[10px] text-slate-400 ml-0.5">{t('msPeopleWord')}</span>
                                                         </div>
                                                     </div>

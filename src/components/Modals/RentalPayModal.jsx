@@ -60,12 +60,13 @@ const RentalPayModal = ({ room, onClose, onSubmit, lang = 'ru' }) => {
     return (
         <div className="fixed inset-0 z-[220] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 pb-[84px] sm:pb-4" onClick={e => e.target === e.currentTarget && onClose?.()}>
             <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
-                <div className="px-5 py-4 flex items-center justify-between" style={{ background: 'linear-gradient(135deg,#0c995a,#0a7d49)' }}>
-                    <div className="min-w-0">
-                        <h3 className="font-black text-white text-sm leading-tight flex items-center gap-1.5"><Wallet size={15} /> {t('rpmTitle')}</h3>
-                        <p className="text-white/80 text-xs mt-0.5 truncate">{r.tenantName || t('rpmRental')} · {t('rpmRoomNo').replace('{n}', room?.number)}</p>
+                <div className="gm-head" style={{ paddingBottom: 6 }}>
+                    <div className="gm-icon"><Wallet size={19} /></div>
+                    <div className="min-w-0 flex-1">
+                        <h3 className="gm-title">{t('rpmTitle')}</h3>
+                        <p className="gm-sub truncate">{r.tenantName || t('rpmRental')} · {t('rpmRoomNo').replace('{n}', room?.number)}</p>
                     </div>
-                    <button onClick={onClose} className="shrink-0 w-7 h-7 flex items-center justify-center bg-white/20 hover:bg-white/30 rounded-full text-white"><X size={15} /></button>
+                    <button onClick={onClose} className="gm-x" aria-label={t('close')}><X size={15} /></button>
                 </div>
 
                 <div className="px-5 pt-4 pb-2 space-y-3">
@@ -86,7 +87,7 @@ const RentalPayModal = ({ room, onClose, onSubmit, lang = 'ru' }) => {
                     <button onClick={onClose} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 text-sm font-bold transition-colors">{t('cancel')}</button>
                     <button onClick={submit} disabled={total <= 0 || busy}
                         className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-white text-sm font-black transition-all active:scale-98 disabled:opacity-40"
-                        style={{ background: total > 0 && !busy ? 'linear-gradient(135deg,#0c995a,#0a7d49)' : '#94a3b8' }}>
+                        style={{ background: total > 0 && !busy ? 'var(--gm-btn)' : '#94a3b8' }}>
                         <CheckCircle2 size={16} /> {busy ? t('rrSaving') : t('rpmAccept')}
                     </button>
                 </div>

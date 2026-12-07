@@ -112,13 +112,6 @@ const compressPhoto = (file) => new Promise(resolve => {
 });
 
 // --- Styles ---
-const MODAL_STYLE = `
-    @keyframes ci-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes ci-card-in { from { opacity: 0; transform: scale(0.97) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-    .ci-backdrop { animation: ci-backdrop-in 0.2s ease forwards; }
-    .ci-card { animation: ci-card-in 0.28s cubic-bezier(0.34,1.3,0.64,1) forwards; will-change: transform, opacity; }
-`;
-
 // --- Sub-components ---
 const SimpleInput = ({ label, value, onChange, type = "text", placeholder, icon: Icon, rightElement, error, formatNumber }) => (
     <div className="space-y-1">
@@ -1093,8 +1086,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
 
     return (
         <>
-        <style>{MODAL_STYLE}</style>
-        <div className="ci-backdrop modal-centered fixed inset-0 z-[200] flex items-center justify-center p-4 pb-[84px] sm:pb-4" style={{ background: 'rgba(15,32,24,0.7)' }}>
+        <div className="gm-scrim modal-centered fixed inset-0 z-[200] flex items-center justify-center p-4 pb-[84px] sm:pb-4">
             {/* ── ОКНО — БЛАНК, А НЕ АНКЕТА В ТРИ ШАГА ────────────────────
                 Шагов было три: койка, гость, оплата. Высота окна одна
                 на все три, под самый длинный, — и на коротких шагах
@@ -1106,24 +1098,24 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                 Ширина выросла с 2xl до 7xl — содержимое уходит вбок,
                 а не вниз. Прокрутка оставлена страховкой: телефон боком
                 и увеличенный системный шрифт окно пережить обязано. */}
-            <div className="ci-card w-full max-w-7xl overflow-hidden flex flex-col relative"
-                 style={{ borderRadius: 14, boxShadow: '0 32px 80px rgba(0,0,0,0.35)',
+            <div className="ci-card gm-card w-full max-w-7xl overflow-hidden flex flex-col relative"
+                 style={{ borderRadius: 26,
                           height: 'min(900px, 93dvh)', maxHeight: '100%' }}>
 
                 {/* ── ШАПКА ── */}
-                <div className="ci-head shrink-0 flex items-end gap-4 px-6 pt-3 pb-3">
+                <div className="ci-head gm-head shrink-0">
+                    <div className="gm-icon"><BedDouble size={20}/></div>
                     <div className="min-w-0">
-                        <h2 className="text-[19px] font-black leading-none tracking-tight">{t('checkinSheetTitle')}</h2>
-                        <div className="ci-head-sub mt-1.5 text-[11.5px] font-semibold truncate">
+                        <h2 className="gm-title" style={{ fontSize: 19 }}>{t('checkinSheetTitle')}</h2>
+                        <div className="gm-sub truncate">
                             {openedAt.toLocaleDateString('ru-RU')}
                             {(currentUser?.name || currentUser?.login)
                                 && <> · {t('cashDeskShort')} {currentUser.name || currentUser.login}</>}
                         </div>
                     </div>
                     <div className="ml-auto flex items-center gap-2 shrink-0">
-                        <DraftResetButton draft={draft} label={t('draftClear')} className="text-xs font-bold rounded-lg px-2.5 py-1 border border-current opacity-70 hover:opacity-100"/>
-                        <button onClick={onClose} aria-label={t('close')}
-                            className="ci-x flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
+                        <DraftResetButton draft={draft} label={t('draftClear')} className="gm-chip"/>
+                        <button onClick={onClose} aria-label={t('close')} className="gm-x">
                             <X size={15}/>
                         </button>
                     </div>
@@ -1329,7 +1321,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                                         <span className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--ci-ink-3)' }}>↓ {t('lowerTier')}</span>
                                                         {_hasTiers && (
                                                             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
-                                                                  style={{ color: 'var(--ci-accent-ink)', background: 'rgba(12,153,90,.12)' }}>
+                                                                  style={{ color: 'var(--ci-accent-ink)', background: 'rgba(31,138,91,.12)' }}>
                                                                 {_pLow.toLocaleString()} {t('sumPerNight')}
                                                             </span>
                                                         )}
@@ -1401,7 +1393,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                 <button type="button"
                                     onClick={() => { setScanMode('usb'); setTimeout(() => scanInputRef.current?.focus(), 80); }}
                                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold"
-                                    style={{ background: 'rgba(12,153,90,.1)', color: 'var(--ci-accent-ink)' }}>
+                                    style={{ background: 'rgba(31,138,91,.1)', color: 'var(--ci-accent-ink)' }}>
                                     <ScanLine size={13}/> {t('scanUsb')}
                                 </button>
                                 <button type="button"
@@ -1774,13 +1766,13 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                 <div className="mt-3">
                                     {clientWhitelisted ? (
                                         <div className="flex items-start gap-2 rounded-xl px-3 py-2.5"
-                                             style={{ background: 'rgba(12,153,90,.12)', color: 'var(--ci-accent-ink)' }}>
+                                             style={{ background: 'rgba(31,138,91,.12)', color: 'var(--ci-accent-ink)' }}>
                                             <CheckCircle2 size={15} className="shrink-0 mt-0.5"/>
                                             <p className="text-[11.5px] font-semibold">{t('clientWhitelistedMsg')}</p>
                                         </div>
                                     ) : priceReqStatus === 'approved' ? (
                                         <div className="flex items-start gap-2 rounded-xl px-3 py-2.5"
-                                             style={{ background: 'rgba(12,153,90,.12)', color: 'var(--ci-accent-ink)' }}>
+                                             style={{ background: 'rgba(31,138,91,.12)', color: 'var(--ci-accent-ink)' }}>
                                             <CheckCircle2 size={15} className="shrink-0 mt-0.5"/>
                                             <p className="text-[11.5px] font-semibold">{t('priceApprovedMsg').replace('{n}', priceReqApproved.toLocaleString())}</p>
                                         </div>
@@ -2020,7 +2012,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                     Деньги переехали в графу расчёта — она видна всё время
                     и без прокрутки, поэтому дублировать итог здесь незачем.
                     Остаётся то, чего в графах нет: кто оформляет и что делает. */}
-                <div className="ci-foot shrink-0 flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-2.5">
+                <div className="ci-foot shrink-0 flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-3.5">
                     <div className="ci-foot-sig">
                         {t('issuedBy')} <b>{currentUser?.name || currentUser?.login || '—'}</b>
                         {' · '}
@@ -2033,7 +2025,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                     <div className="ml-auto flex items-center gap-2">
                         {!worker && <button onClick={() => handleSubmit('booking')}
                             disabled={isSubmitting || !!rentalConflict}
-                            className="px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold transition-colors">
+                            className="gm-btn gm-btn-amber" style={{ padding: '12px 22px' }}>
                             {t('booking')}
                         </button>}
                         {/* «В долг» — только когда в кассу не внесено ничего. Внёс
@@ -2041,14 +2033,13 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                         {!worker && collected === 0 && totalPrice > 0 && (
                             <button type="button" onClick={() => handleSubmit('active')}
                                 disabled={isSubmitting || !!rentalConflict}
-                                className="px-4 py-2.5 bg-rose-500 hover:bg-rose-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold shadow-sm transition-colors text-xs flex items-center gap-1 whitespace-nowrap">
+                                className="gm-btn gm-btn-red whitespace-nowrap" style={{ padding: '12px 16px', fontSize: 13 }}>
                                 <Wallet size={14}/> {t('inDebt')}
                             </button>
                         )}
                         <button type="button" onClick={() => handleSubmit('active')}
                             disabled={isSubmitting || !!rentalConflict}
-                            className="px-10 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold transition-opacity flex items-center gap-2"
-                            style={{ background: 'linear-gradient(135deg,#0c995a,#0a7d49)', boxShadow: '0 4px 14px rgba(12,153,90,0.3)' }}>
+                            className="gm-btn" style={{ padding: '12px 40px', fontSize: 15 }}>
                             {isSubmitting
                                 ? <span className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full inline-block"/>
                                 : <CheckCircle2 size={20}/>} {t('checkin').toUpperCase()}
@@ -2059,8 +2050,8 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
 
             {/* Scan overlay (USB scanner) */}
             {scanMode === 'usb' && (
-                <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm rounded-xl">
-                    <div className="bg-white rounded-2xl p-8 shadow-2xl w-72 text-center">
+                <div className="absolute inset-0 z-50 flex items-center justify-center gm-scrim rounded-[26px]">
+                    <div className="gm-card rounded-[22px] p-8 w-72 text-center">
                         <div className="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center" style={{background:'#f0fdfa'}}>
                             <ScanLine size={32} className="text-teal-500 animate-pulse"/>
                         </div>
@@ -2087,8 +2078,8 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
 
             {/* OCR loading overlay */}
             {ocrLoading && (
-                <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm rounded-xl">
-                    <div className="bg-white rounded-2xl p-8 shadow-2xl w-72 text-center">
+                <div className="absolute inset-0 z-50 flex items-center justify-center gm-scrim rounded-[26px]">
+                    <div className="gm-card rounded-[22px] p-8 w-72 text-center">
                         <div className="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center" style={{background:'#fffbeb'}}>
                             <Camera size={32} className="text-amber-500 animate-pulse"/>
                         </div>

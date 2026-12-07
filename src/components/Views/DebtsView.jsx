@@ -8,7 +8,7 @@ import { chargeOf } from '../../utils/shop';
 import { stableView } from '../UI/stableView';
 
 // Фирменный зелёный приложения
-const BRAND = '#0c995a';
+const BRAND = '#1f8a5b';
 const inputClass = "w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all text-sm shadow-sm font-medium text-slate-700 no-spinner";
 const fInput = "w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none transition-all";
 

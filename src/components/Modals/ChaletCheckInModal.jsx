@@ -147,7 +147,7 @@ const ChaletCheckInModal = ({ room: initialRoom, rooms = [], guests = [], bookin
     const bad = (cond) => (tried && cond ? ' is-bad' : '');
 
     return (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3" style={{ background: 'rgba(20,14,6,0.55)', backdropFilter: 'blur(3px)' }}
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3" style={{ background: 'rgba(14,24,28,0.5)' }}
             onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
             <div className="chl chl-modal w-full max-w-3xl max-h-[94vh] flex flex-col overflow-hidden">
                 <div className="chl-head flex items-center justify-between px-5 py-5" style={{ backgroundImage: `linear-gradient(90deg, rgba(20,32,36,.9) 0%, rgba(20,32,36,.6) 100%), url(${housePhoto(room)})`, backgroundSize: 'cover', backgroundPosition: 'center 45%' }}>

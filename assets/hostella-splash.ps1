@@ -1,6 +1,7 @@
 ﻿# Заставка Hostella при установке и обновлении (13.11.2026).
 # Вместо серого окна установщика — своё окно: большой логотип, крупная
-# надпись, плавно сменяющиеся подписи этапов и мягкая бирюзовая полоса.
+# надпись, плавно сменяющиеся подписи этапов и мягкая зелёная полоса.
+# Стиль «Мята» (07.12.2026): мятный фон, зелёный #1f8a5b, логотип неподвижен.
 #   -Mode install — первая установка: прячет окно установщика (-WatchPid),
 #                   гаснет, когда установщик закончил.
 #   -Mode update  — обновление: держится, пока молча ставится новая версия,
@@ -39,15 +40,16 @@ public class HostellaSplash : Form {
   readonly DateTime started = DateTime.Now;
   int lineIdx = 0; double lineAt = 0; double t = 0; bool closing = false; double closeAt = 0;
   bool sawNew = false;
-  Bitmap girih; bool sawSetup = false;
+  bool sawSetup = false;
   double lastHide = -1, lastCheck = -1;
 
-  static readonly Color Ink = Color.FromArgb(26, 60, 64);      // --nav-bg #1a3c40
-  static readonly Color Muted = Color.FromArgb(100, 116, 139); // slate-500
-  static readonly Color Soft = Color.FromArgb(148, 163, 184);  // slate-400
-  static readonly Color Track = Color.FromArgb(241, 245, 249); // slate-100
-  static readonly Color Teal = Color.FromArgb(20, 184, 166);   // teal-500
-  static readonly Color Orange = Color.FromArgb(232, 140, 64); // акцент #e88c40
+  static readonly Color Ink = Color.FromArgb(22, 48, 42);       // текст #16302a
+  static readonly Color Muted = Color.FromArgb(77, 107, 98);    // #4d6b62
+  static readonly Color Soft = Color.FromArgb(93, 122, 113);    // #5d7a71
+  static readonly Color Track = Color.FromArgb(200, 228, 212);  // дорожка, мятная
+  static readonly Color Green = Color.FromArgb(31, 138, 91);    // #1f8a5b
+  static readonly Color Mint = Color.FromArgb(127, 220, 174);   // #7fdcae
+  static readonly Color Page = Color.FromArgb(228, 239, 232);   // фон #e4efe8
 
   public HostellaSplash(string mode, int watchPid, string logoPath, string version) {
     this.mode = mode; this.watchPid = watchPid; this.version = version;
@@ -58,16 +60,15 @@ public class HostellaSplash : Form {
     Text = "Hostella";
     FormBorderStyle = FormBorderStyle.None;
     StartPosition = FormStartPosition.CenterScreen;
-    Size = new Size(560, 380);
-    BackColor = Color.White;
+    Size = new Size(640, 360);
+    BackColor = Page;
     ShowInTaskbar = true;
     TopMost = true;
     Opacity = 0;
     DoubleBuffered = true;
     SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
     try { Icon = Icon.ExtractAssociatedIcon(Process.GetCurrentProcess().MainModule.FileName); } catch { }
-    using (var p = Rounded(new Rectangle(0, 0, Width, Height), 22)) Region = new Region(p);
-    girih = BuildGirih(760);
+    using (var p = Rounded(new Rectangle(0, 0, Width, Height), 26)) Region = new Region(p);
     timer.Interval = 16;
     timer.Tick += Tick;
     timer.Start();
@@ -79,30 +80,14 @@ public class HostellaSplash : Form {
     p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
     p.CloseFigure(); return p;
   }
-  // Гирих экрана входа: восьмиконечные звёзды с кольцами, бледно, в цветах
-  // программы. Рисуется один раз; на экране только поворачивается.
-  static Bitmap BuildGirih(int D) {
-    var bmp = new Bitmap(D, D);
-    using (var g = Graphics.FromImage(bmp)) {
-      g.SmoothingMode = SmoothingMode.AntiAlias;
-      int S = 76; double r = S * 0.46, k = 0.62;
-      using (var pt = new Pen(Color.FromArgb(70, 20, 184, 166), 1.4f))
-      using (var po = new Pen(Color.FromArgb(60, 232, 140, 64), 1.2f))
-      using (var pc = new Pen(Color.FromArgb(30, 26, 60, 64), 1f)) {
-        int row = 0;
-        for (int y = 0; y < D + S; y += S, row++)
-          for (int x = (row % 2) * S / 2; x < D + S; x += S) {
-            var star = new PointF[16];
-            for (int i = 0; i < 16; i++) {
-              double a = Math.PI / 8 * i - Math.PI / 2, rr = i % 2 == 1 ? r * k : r;
-              star[i] = new PointF((float)(x + Math.Cos(a) * rr), (float)(y + Math.Sin(a) * rr));
-            }
-            g.DrawPolygon(((x / S + row) % 2 == 0) ? pt : po, star);
-            g.DrawEllipse(pc, (float)(x - r * 0.38), (float)(y - r * 0.38), (float)(r * 0.76), (float)(r * 0.76));
-          }
+  static void Blob(Graphics g, int x, int y, int d, Color c) {
+    using (var path = new GraphicsPath()) {
+      path.AddEllipse(x, y, d, d);
+      using (var pb = new PathGradientBrush(path)) {
+        pb.CenterColor = c; pb.SurroundColors = new[] { Color.FromArgb(0, c) };
+        g.FillEllipse(pb, x, y, d, d);
       }
     }
-    return bmp;
   }
 
   static double Ease(double k) { k = Math.Max(0, Math.Min(1, k)); return 1 - Math.Pow(1 - k, 3); }
@@ -154,8 +139,25 @@ public class HostellaSplash : Form {
     timer.Stop(); t = at; lineIdx = Math.Min(lines.Length - 1, (int)(at / 2.2)); lineAt = lineIdx * 2.2;
     CreateControl();
     using (var bmp = new Bitmap(Width, Height)) {
-      using (var g = Graphics.FromImage(bmp)) { g.Clear(Color.White); OnPaint(new PaintEventArgs(g, new Rectangle(0, 0, Width, Height))); }
+      using (var g = Graphics.FromImage(bmp)) { g.Clear(Page); OnPaint(new PaintEventArgs(g, new Rectangle(0, 0, Width, Height))); }
       bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+    }
+  }
+
+  // Стекло как в программе: белый полупрозрачный слой, белая кромка, блик сверху, мягкая тень
+  static void Glass(Graphics g, Rectangle r, int rad, int alphaTop, int alphaBottom) {
+    for (int i = 6; i >= 1; i--) {
+      var sh = new Rectangle(r.X - i + 2, r.Y - i + 8, r.Width + i * 2 - 4, r.Height + i * 2 - 4);
+      using (var p = Rounded(sh, rad + i)) using (var b = new SolidBrush(Color.FromArgb(5, 20, 70, 50))) g.FillPath(b, p);
+    }
+    using (var p = Rounded(r, rad)) {
+      using (var b = new LinearGradientBrush(r, Color.FromArgb(alphaTop, 255, 255, 255), Color.FromArgb(alphaBottom, 255, 255, 255), LinearGradientMode.Vertical)) g.FillPath(b, p);
+      using (var pen = new Pen(Color.FromArgb(190, 255, 255, 255), 1.2f)) g.DrawPath(pen, p);
+    }
+    var hi = new Rectangle(r.X + rad, r.Y + 1, r.Width - rad * 2, 1);
+    using (var b = new LinearGradientBrush(new Rectangle(hi.X, hi.Y, hi.Width, 2), Color.FromArgb(0, 255, 255, 255), Color.FromArgb(240, 255, 255, 255), LinearGradientMode.Horizontal)) {
+      var cb = new ColorBlend(3); cb.Colors = new[] { Color.FromArgb(0, 255, 255, 255), Color.FromArgb(240, 255, 255, 255), Color.FromArgb(0, 255, 255, 255) }; cb.Positions = new[] { 0f, .5f, 1f };
+      b.InterpolationColors = cb; g.FillRectangle(b, hi);
     }
   }
 
@@ -165,71 +167,75 @@ public class HostellaSplash : Form {
     g.InterpolationMode = InterpolationMode.HighQualityBicubic;
     g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
     int W = ClientSize.Width, H = ClientSize.Height;
-    using (var p = Rounded(new Rectangle(0, 0, W - 1, H - 1), 22))
-    using (var pen = new Pen(Color.FromArgb(226, 232, 240))) g.DrawPath(pen, p);
 
-    // Фон: гирих медленно вращается по кругу, к центру — белая дымка
-    if (girih != null) {
-      var st = g.Save();
-      g.TranslateTransform(W / 2f, 150f);
-      g.RotateTransform((float)(t * 5));
-      g.DrawImage(girih, -girih.Width / 2, -girih.Height / 2);
-      g.Restore(st);
-      using (var path = new GraphicsPath()) {
-        path.AddEllipse(-60, -40, W + 120, H + 60);
-        using (var pb = new PathGradientBrush(path)) {
-          pb.CenterPoint = new PointF(W / 2f, H / 2f + 10);
-          pb.CenterColor = Color.FromArgb(250, 255, 255, 255);
-          pb.SurroundColors = new[] { Color.FromArgb(0, 255, 255, 255) };
-          pb.FocusScales = new PointF(0.42f, 0.5f);
-          g.FillRectangle(pb, 0, 0, W, H);
-        }
+    // Фон «Мята» — как фон программы: светлый мятный градиент и цветные пятна
+    using (var bg = new LinearGradientBrush(new Rectangle(0, 0, W, H), Color.FromArgb(234, 244, 238), Color.FromArgb(220, 235, 226), LinearGradientMode.Vertical))
+      g.FillRectangle(bg, 0, 0, W, H);
+    Blob(g, -120, -140, 420, Color.FromArgb(120, 64, 170, 120));
+    Blob(g, W - 260, -160, 400, Color.FromArgb(95, 40, 140, 150));
+    Blob(g, W - 330, H - 210, 460, Color.FromArgb(120, 170, 220, 140));
+    Blob(g, -80, H - 220, 340, Color.FromArgb(80, 120, 200, 170));
+
+    // Стеклянная карточка
+    var card = new Rectangle(40, 40, W - 80, H - 96);
+    Glass(g, card, 24, 120, 70);
+
+    // Логотип — неподвижный (владелец 07.12.2026)
+    int ls = 112;
+    var lr = new Rectangle(card.X + 34, card.Y + (card.Height - ls) / 2, ls, ls);
+    if (logo != null) g.DrawImage(logo, new Rectangle(lr.X, lr.Y, ls, (int)(ls * logo.Height / (double)logo.Width)));
+
+    int tx = lr.Right + 30, tw = card.Right - 34 - tx;
+    var left = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+
+    // Ярлык-пилюля с версией (стекло)
+    string chip = mode != "install" ? "ОБНОВЛЕНИЕ" + (string.IsNullOrEmpty(version) ? "" : "  ·  " + version) : "УСТАНОВКА";
+    using (var f = new Font("Segoe UI Semibold", 8f)) {
+      var sz = g.MeasureString(chip, f);
+      var cr = new Rectangle(tx, card.Y + 66, (int)sz.Width + 22, 24);
+      using (var p = Rounded(cr, 12)) {
+        using (var b = new SolidBrush(Color.FromArgb(36, 31, 138, 91))) g.FillPath(b, p);
+        using (var pen = new Pen(Color.FromArgb(110, 31, 138, 91))) g.DrawPath(pen, p);
       }
+      using (var b = new SolidBrush(Green)) g.DrawString(chip, f, b, new RectangleF(cr.X + 11, cr.Y, cr.Width, cr.Height), left);
     }
 
-    // Логотип: появляется с лёгким подъёмом и мягко «дышит»
-    if (logo != null) {
-      double rise = Ease(t / 0.6);
-      double breathe = 1 + 0.015 * Math.Sin(t * 2.2);
-      int size = (int)(150 * breathe);
-      int lx = (W - size) / 2, ly = 34 + (int)((1 - rise) * 14) - (size - 150) / 2;
-      g.DrawImage(logo, new Rectangle(lx, ly, size, (int)(size * logo.Height / (double)logo.Width)));
-    }
-
-    var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-    string title = mode != "install"
-      ? ("Обновляем Hostella" + (string.IsNullOrEmpty(version) ? "" : " до " + version))
-      : "Устанавливаем Hostella";
-    using (var f = new Font("Segoe UI Semibold", 16f))
-    using (var b = new SolidBrush(Color.FromArgb((int)(255 * Ease((t - 0.15) / 0.5)), Ink)))
-      g.DrawString(title, f, b, new RectangleF(0, 206, W, 34), center);
+    string title = mode != "install" ? "Обновляем Hostella" : "Устанавливаем Hostella";
+    using (var f = new Font("Segoe UI Semibold", 19f))
+    using (var b = new SolidBrush(Color.FromArgb((int)(255 * Ease((t - 0.1) / 0.5)), Ink)))
+      g.DrawString(title, f, b, new RectangleF(tx, card.Y + 98, tw, 40), left);
 
     // Подписи этапов: плавная смена — уходит вверх, приходит снизу
     double k = Ease((t - lineAt) / 0.45);
-    using (var f = new Font("Segoe UI", 10.5f)) {
-      if (lineIdx > 0 && k < 1) {
+    float ly = card.Y + 140;
+    using (var f = new Font("Segoe UI", 11f)) {
+      if (lineIdx > 0 && k < 1)
         using (var b = new SolidBrush(Color.FromArgb((int)(255 * (1 - k)), Muted)))
-          g.DrawString(lines[lineIdx - 1], f, b, new RectangleF(0, 244 - (float)(k * 10), W, 24), center);
-      }
+          g.DrawString(lines[lineIdx - 1], f, b, new RectangleF(tx, ly - (float)(k * 10), tw, 26), left);
       using (var b = new SolidBrush(Color.FromArgb((int)(255 * k), Muted)))
-        g.DrawString(lines[lineIdx], f, b, new RectangleF(0, 244 + (float)((1 - k) * 10), W, 24), center);
+        g.DrawString(lines[lineIdx], f, b, new RectangleF(tx, ly + (float)((1 - k) * 10), tw, 26), left);
     }
 
-    // Полоса: дорожка и бегущий бирюзово-оранжевый отрезок
-    int bw = 280, bx = (W - bw) / 2, by = 290, bh = 4;
-    using (var tr = new SolidBrush(Track)) using (var p = Rounded(new Rectangle(bx, by, bw, bh), 2)) g.FillPath(tr, p);
-    double cyc = (t * 0.55) % 1.0;
-    double a = Ease(cyc * 1.25), z = Ease(Math.Max(0, cyc * 1.25 - 0.25));
+    // Полоса: стеклянная дорожка и бегущий зелёный отрезок
+    int bx = tx, bw = tw, by = card.Y + 186, bh = 8;
+    var track = new Rectangle(bx, by, bw, bh);
+    using (var p = Rounded(track, 4)) {
+      using (var b = new SolidBrush(Color.FromArgb(110, 255, 255, 255))) g.FillPath(b, p);
+      using (var pen = new Pen(Color.FromArgb(60, 22, 48, 42))) g.DrawPath(pen, p);
+    }
+    double cyc = (t * 0.5) % 1.0;
+    double a = Ease(cyc * 1.25), z = Ease(Math.Max(0, cyc * 1.25 - 0.3));
     int x1 = bx + (int)(z * bw), x2 = bx + (int)(a * bw);
-    if (x2 - x1 > 2) {
+    if (x2 - x1 > 4) {
       var seg = new Rectangle(x1, by, x2 - x1, bh);
-      using (var lg = new LinearGradientBrush(seg, Teal, Orange, LinearGradientMode.Horizontal))
-      using (var p = Rounded(seg, 2)) g.FillPath(lg, p);
+      using (var lg = new LinearGradientBrush(new Rectangle(seg.X - 1, seg.Y, seg.Width + 2, seg.Height), Mint, Green, LinearGradientMode.Horizontal))
+      using (var p = Rounded(seg, 4)) g.FillPath(lg, p);
     }
 
+    var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
     using (var f = new Font("Segoe UI", 8.5f))
     using (var b = new SolidBrush(Soft))
-      g.DrawString((string.IsNullOrEmpty(version) ? "Hostella" : "Hostella " + version) + "  ·  система управления хостелом", f, b, new RectangleF(0, H - 40, W, 20), center);
+      g.DrawString("Hostella  ·  система управления хостелом", f, b, new RectangleF(0, H - 46, W, 20), center);
   }
 }
 '@

@@ -213,7 +213,7 @@ const ShiftBlockScreen = ({ activeShift, activeUser, currentUser, onLogout, onSw
                     ...CARD_STYLE[cardPhase] }}>
 
                     {/* Animated top bar */}
-                    <div style={{ height: 4, background: 'linear-gradient(90deg,#124f34,#7fdcae,#97f8cc,#7fdcae,#124f34)',
+                    <div style={{ height: 4, background: 'linear-gradient(90deg,#124f34,#7fdcae,#80c29e,#7fdcae,#124f34)',
                         backgroundSize: '200%', animation: 'sbTopBar 3s linear infinite' }}/>
 
                     <div style={{ padding: '20px 20px 12px' }}>
@@ -274,7 +274,7 @@ const ShiftBlockScreen = ({ activeShift, activeUser, currentUser, onLogout, onSw
                                 style={{ width: '100%', padding: '12px 14px', marginBottom: 8, cursor: 'pointer',
                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                                     fontSize: 12.5, fontWeight: 800, borderRadius: 11,
-                                    background: 'rgba(90,237,171,.08)', border: '1.5px solid rgba(90,237,171,.4)', color: '#97f8cc',
+                                    background: 'rgba(90,237,171,.08)', border: '1.5px solid rgba(90,237,171,.4)', color: '#80c29e',
                                     ...slideUp('bs') }}>
                                 <span>→ Перейти в {HOSTEL_NAMES[myOtherActiveShiftHostelId] || myOtherActiveShiftHostelId}</span>
                                 <span style={{ animation: 'sbArrow 1s ease-in-out infinite' }}>↗</span>

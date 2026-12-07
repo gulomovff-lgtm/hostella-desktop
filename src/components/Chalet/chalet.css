@@ -155,3 +155,50 @@
 .chl-modal .chl-card { border-radius: 12px; box-shadow: none; }
 .chl-photo.no-shade::after { display: none; }
 .chl-noscroll { scrollbar-width: none; } .chl-noscroll::-webkit-scrollbar { display: none; }
+
+/* ── Стекло в палитре шале (владелец 07.12.2026: «подправь шале» под новый стиль программы) ──
+   Цвета сайта остаются (хвоя, лиственница, туман); меняется фактура: полупрозрачные карточки
+   с белой кромкой, окно — плотное стекло с отсветом хвои, кнопки с бликом. Размытия под окнами нет. */
+html.lg .chl {
+  --chl-glass: linear-gradient(180deg, rgba(255,255,255,.74), rgba(255,255,255,.5));
+  --chl-glass-line: rgba(255,255,255,.8);
+  --chl-rim: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(52,103,92,.07);
+  --chl-field: rgba(255,255,255,.86);
+}
+html.lg[data-theme="dark"] .chl {
+  --chl-glass: linear-gradient(180deg, rgba(160,200,190,.08), rgba(160,200,190,.04));
+  --chl-glass-line: rgba(255,255,255,.09);
+  --chl-rim: inset 0 1px 0 rgba(255,255,255,.07);
+  --chl-field: rgba(10,18,20,.5);
+}
+/* Страница шале лежит прямо на общем фоне программы, как остальные экраны */
+html.lg .chl-page { background: transparent !important; }
+html.lg .chl-card { background: var(--chl-glass); border-color: var(--chl-glass-line); border-radius: 18px; box-shadow: var(--chl-shadow), var(--chl-rim); }
+html.lg .chl-modal .chl-card, html.lg .chl-person { box-shadow: var(--chl-rim); }
+html.lg .chl-sum-card { background: rgba(220,232,230,.55); }
+html.lg[data-theme="dark"] .chl-sum-card { background: rgba(42,63,70,.5); }
+html.lg .chl-modal {
+  background: radial-gradient(70% 55% at 100% 100%, rgba(52,103,92,.12), transparent 70%),
+              radial-gradient(55% 45% at 0% 100%, rgba(134,172,65,.1), transparent 70%),
+              linear-gradient(180deg, #f7faf9, #eef4f2);
+  border: 1px solid rgba(255,255,255,.85); border-radius: 26px;
+  box-shadow: 0 30px 70px -24px rgba(14,24,28,.5), var(--chl-rim);
+}
+html.lg[data-theme="dark"] .chl-modal {
+  background: radial-gradient(70% 55% at 100% 100%, rgba(127,179,165,.1), transparent 70%), linear-gradient(180deg, #22323a, #1a262b);
+  border-color: rgba(255,255,255,.09);
+}
+html.lg .chl-input { background: var(--chl-field); border-radius: 12px; }
+html.lg .chl-btn { border-radius: 12px; }
+html.lg .chl-btn-main { background: linear-gradient(180deg, #7aa23c, var(--chl-amber-2)); box-shadow: 0 8px 18px -9px rgba(92,130,41,.75), inset 0 1px 0 rgba(255,255,255,.28); }
+html.lg .chl-btn-main:hover:not(:disabled) { background: linear-gradient(180deg, #84ad44, var(--chl-amber-2)); }
+html.lg .chl-btn-pine { background: linear-gradient(180deg, #3d7568, var(--chl-pine-2)); box-shadow: 0 8px 18px -9px rgba(43,87,77,.7), inset 0 1px 0 rgba(255,255,255,.22); }
+html.lg[data-theme="dark"] :is(.chl-btn-main, .chl-btn-pine) { background: var(--chl-amber); }
+html.lg[data-theme="dark"] .chl-btn-pine { background: var(--chl-pine); }
+html.lg :is(.chl-btn-ghost, .chl-icon-btn, .chl-seg, .chl-extra) { background: var(--chl-glass); border-color: var(--chl-glass-line); box-shadow: var(--chl-rim); }
+html.lg .chl-seg.is-on { background: var(--chl-pine); border-color: var(--chl-pine); }
+html.lg .chl-extra.is-on { background: var(--chl-moss); border-color: var(--chl-pine); }
+html.lg .chl-tab.is-on { box-shadow: 0 6px 14px -8px rgba(43,87,77,.7), inset 0 1px 0 rgba(255,255,255,.2); }
+html.lg .chl-chip-plain { background: var(--chl-glass); border-color: var(--chl-glass-line); }
+html.lg .chl-btn-lake { background: rgba(60,87,98,.1); border-color: rgba(60,87,98,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+html.lg[data-theme="dark"] .chl-btn-lake { background: rgba(157,184,196,.12); border-color: rgba(157,184,196,.25); box-shadow: none; }

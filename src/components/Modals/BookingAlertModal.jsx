@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, Phone, CalendarDays, BedDouble, X, ChevronRight, MessageCircle, PhoneCall } from 'lucide-react';
+import { Globe, BellRing, Phone, CalendarDays, BedDouble, X, ChevronRight, MessageCircle, PhoneCall } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
 import { HOSTEL_IDS, HOSTEL_INFO } from '../../constants/hostels';
 
@@ -20,24 +20,24 @@ const BookingAlertModal = ({ bookings = [], onAccept, onClose, lang = 'ru' }) =>
     const t = k => TRANSLATIONS[lang]?.[k] || k;
     if (!bookings.length) return null;
     return (
-        <div className="fixed inset-0 z-[350] flex items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4">
-            <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col" style={{ maxHeight: '92vh' }}>
+        <div className="gm-scrim fixed inset-0 z-[350] flex items-center justify-center p-4">
+            <div className="gm-card w-full max-w-2xl rounded-[26px] overflow-hidden flex flex-col" style={{ maxHeight: '92vh' }}>
                 {/* Шапка */}
-                <div className="shrink-0 px-6 py-5 flex items-center gap-4" style={{ background: 'linear-gradient(135deg,#134a33,#0c995a)' }}>
-                    <div className="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-3xl shrink-0 animate-pulse">🔔</div>
+                <div className="gm-head">
+                    <div className="gm-icon" style={{ width: 52, height: 52, borderRadius: 16 }}><BellRing size={24}/></div>
                     <div className="flex-1 min-w-0">
-                        <h2 className="text-xl font-black text-white leading-tight">
+                        <h2 className="gm-title" style={{ fontSize: 20 }}>
                             {bookings.length === 1 ? t('bamNewOne') : t('bamPending').replace('{n}', bookings.length)}
                         </h2>
-                        <p className="text-sm text-teal-100/80 mt-0.5">{t('bamSubtitle')}</p>
+                        <p className="gm-sub" style={{ fontSize: 13 }}>{t('bamSubtitle')}</p>
                     </div>
                 </div>
 
                 {/* Список броней */}
-                <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50">
+                <div className="flex-1 overflow-y-auto px-5 pb-5 pt-1 space-y-3">
                     {bookings.map(b => (
-                        <div key={b.id} className="bg-white rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden">
-                            <div className="px-4 py-2.5 flex items-center gap-2 border-b border-slate-100 bg-slate-50/60 flex-wrap">
+                        <div key={b.id} className="gm-pane overflow-hidden" style={{ borderRadius: 20 }}>
+                            <div className="px-4 py-2.5 flex items-center gap-2 flex-wrap" style={{ borderBottom: '1px solid var(--gm-divider)' }}>
                                 {b.channel === 'telegram'
                                     ? <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#229ed9] uppercase bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">✈️ {t('bamTgChat')}</span>
                                     : <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#e88c40] uppercase bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200"><Globe size={10}/> {t('bamWebsite')}</span>}
@@ -71,7 +71,7 @@ const BookingAlertModal = ({ bookings = [], onAccept, onClose, lang = 'ru' }) =>
                                     </div>
                                 )}
                                 <button onClick={() => onAccept(b)}
-                                    className="mt-3 w-full flex items-center justify-center gap-1.5 py-3 rounded-xl bg-[#134a33] hover:bg-[#296148] text-white text-sm font-black transition-all active:scale-[0.98]">
+                                    className="gm-btn mt-3 w-full">
                                     <BedDouble size={15} strokeWidth={2.5} />
                                     {(b.seatedCount || 0) > 0
                                         ? t('bamSeatNext').replace('{n}', (b.seatedCount || 0) + 1).replace('{total}', b.beds)
@@ -84,9 +84,8 @@ const BookingAlertModal = ({ bookings = [], onAccept, onClose, lang = 'ru' }) =>
                 </div>
 
                 {/* Подвал: закрыть можно только сознательно */}
-                <div className="shrink-0 px-5 py-4 bg-white border-t border-slate-200">
-                    <button onClick={onClose}
-                        className="w-full py-3 rounded-xl border-2 border-slate-200 text-slate-500 font-bold text-sm hover:bg-slate-50 transition-colors flex items-center justify-center gap-2">
+                <div className="gm-foot">
+                    <button onClick={onClose} className="gm-btn-ghost w-full">
                         <X size={15} /> {t('bamCloseRemind')}
                     </button>
                 </div>

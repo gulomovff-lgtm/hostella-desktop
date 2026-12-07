@@ -102,21 +102,10 @@ const readLsJson = (key, fb) => {
 const QUICK_SUMS = [10000, 50000, 100000, 500000];
 
 const MODAL_STYLE = `
-    @keyframes exp-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes exp-card-in { from { opacity: 0; transform: scale(0.96) translateY(12px); } to { opacity: 1; transform: scale(1) translateY(0); } }
     @keyframes exp-step-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: translateX(0); } }
     @keyframes exp-step-back { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
-    .exp-backdrop { animation: exp-backdrop-in 0.2s ease forwards; }
-    .exp-card { animation: exp-card-in 0.28s cubic-bezier(0.34,1.3,0.64,1) forwards; will-change: transform, opacity; }
     .exp-step-fwd { animation: exp-step-in 0.22s cubic-bezier(0.4,0,0.2,1) forwards; }
     .exp-step-bwd { animation: exp-step-back 0.22s cubic-bezier(0.4,0,0.2,1) forwards; }
-    .exp-input:focus { border-color: #0c995a !important; box-shadow: 0 0 0 3px rgba(12,153,90,0.12); }
-    .exp-tile { transition: all .16s cubic-bezier(.4,0,.2,1); }
-    .exp-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15,32,24,0.08); }
-    .exp-tile:active { transform: translateY(0) scale(.96); }
-    .exp-chip { transition: all .15s; }
-    .exp-chip:hover { transform: translateY(-1px); }
-    .exp-chip:active { transform: scale(.94); }
 `;
 
 const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCategory = '', usersList = [], selectedHostelFilter = '' }) => {
@@ -186,7 +175,6 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
     const [amountFocused, setAmountFocused] = useState(false);
     const fileRef = useRef();
     const amountRef = useRef();
-    const isDark = useMemo(() => document.documentElement.dataset.theme === 'dark', []);
     const maxExpenseDate = useMemo(() => getLocalDateTimeValue(), []);
     const canBackdate = isAdmin || currentUser?.login === 'fazliddin';
     const canSkipCashbox = currentUser?.login === 'fazliddin';
@@ -296,94 +284,71 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
         }
     };
 
-    // ── Общие цвета темы ──
-    const cardBg   = isDark ? '#152f23' : '#fff';
-    const fieldBg  = isDark ? '#1d3f30' : '#f8fafc';
-    const fieldBrd = isDark ? 'rgba(90,237,171,0.18)' : '#e2e8f0';
-    const txtMain  = isDark ? '#e1f9ee' : '#0f172a';
-    const txtMuted = isDark ? '#a6dcbf' : '#64748b';
-    const lbl = { display: 'block', fontSize: 9, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 };
+    // ── Цвета — роли стиля «Мята» (styles/glass-modal.css), обе темы через CSS-переменные ──
+    const txtMain  = 'var(--gm-ink)';
+    const txtMuted = 'var(--gm-muted)';
+    const lbl = { marginBottom: 8 };
 
     // Пилюля-переключатель дополнительного поля
     const TogglePill = ({ active, onClick, Icon, label }) => (
-        <button type="button" onClick={onClick} className="exp-chip"
-            style={{
-                display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 99,
-                cursor: 'pointer', outline: 'none', fontSize: 12, fontWeight: 700,
-                background: active ? 'rgba(12,153,90,0.12)' : fieldBg,
-                border: `1.5px solid ${active ? '#0c995a' : fieldBrd}`,
-                color: active ? '#0c995a' : txtMuted,
-            }}>
+        <button type="button" onClick={onClick} className={`gm-chip${active ? ' is-on' : ''}`}>
             <Icon size={13}/> {label}
         </button>
     );
+    const bigInput = { padding: '12px 14px', fontSize: 22, fontWeight: 900, textAlign: 'center' };
 
     return (
         <>
             <style>{MODAL_STYLE}</style>
-            <div className="exp-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style={{ background: 'rgba(15,32,24,0.7)' }}>
-                <div className="exp-card sm:rounded-2xl rounded-t-2xl shadow-2xl w-full max-w-lg flex flex-col overflow-hidden" style={{ maxHeight: '92dvh', boxShadow: '0 32px 80px rgba(0,0,0,0.35)', background: cardBg }}>
+            <div className="gm-scrim fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+                <div className="gm-card sm:rounded-[26px] rounded-t-[26px] w-full max-w-lg flex flex-col overflow-hidden" style={{ maxHeight: '92dvh' }}>
 
-                    {/* Dark header */}
-                    <div style={{ background: '#134a33', padding: '18px 22px 16px', flexShrink: 0, position: 'relative', overflow: 'hidden' }}>
-                        <div style={{ position: 'absolute', top: -30, right: -30, width: 110, height: 110, borderRadius: '50%', background: 'rgba(90,237,171,0.06)', pointerEvents: 'none' }}/>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                            {step === 2 && !initialCategory ? (
-                                <button type="button" onClick={goBack}
-                                    style={{ background: 'rgba(255,255,255,0.07)', border: 'none', borderRadius: 11, padding: 9, cursor: 'pointer', color: '#a6dcbf', display: 'flex', transition: 'background .15s' }}
-                                    onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.14)'}
-                                    onMouseLeave={e => e.currentTarget.style.background='rgba(255,255,255,0.07)'}
-                                    title={t('emBackToCategories')}>
-                                    <ChevronLeft size={18}/>
-                                </button>
-                            ) : (
-                                <div style={{ width: 42, height: 42, borderRadius: 13, background: 'rgba(90,237,171,0.12)', border: '1px solid rgba(90,237,171,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: '#7fdcae' }}>
-                                    {step === 2 && catMeta
-                                        ? <CategoryIcon cat={catMeta.key} emoji={catMeta.icon} size={20} color="#7fdcae" />
-                                        : <Banknote size={20} color="#7fdcae" />}
-                                </div>
-                            )}
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ color: '#e1f9ee', fontSize: 15, fontWeight: 800 }}>
-                                    {step === 1 ? t('emNewExpense') : (category ? catLabel(category) : t('emNewExpense'))}
-                                </div>
-                                <div style={{ color: 'rgba(157,209,186,0.6)', fontSize: 11, marginTop: 2 }}>
-                                    {step === 1 ? t('emChooseCategory') : (currentUser?.name || currentUser?.login)}
-                                </div>
-                            </div>
-                            {/* Step dots */}
-                            <div style={{ display: 'flex', gap: 5, marginRight: 4 }}>
-                                {[1, 2].map(s => (
-                                    <span key={s} style={{ width: s === step ? 18 : 7, height: 7, borderRadius: 99, transition: 'all .25s cubic-bezier(.4,0,.2,1)',
-                                        background: s === step ? '#7fdcae' : 'rgba(90,237,171,0.25)' }}/>
-                                ))}
-                            </div>
-                            <DraftResetButton draft={draft} label={t('draftClear')} className="text-xs font-bold rounded-lg px-2.5 py-1 border border-teal-300/30 text-teal-200 hover:text-white"/>
-                            <button onClick={onClose} style={{ background: 'rgba(255,255,255,0.07)', border: 'none', borderRadius: 9, padding: 8, cursor: 'pointer', color: '#a6dcbf', display: 'flex', transition: 'background .15s' }}
-                                onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.12)'}
-                                onMouseLeave={e => e.currentTarget.style.background='rgba(255,255,255,0.07)'}>
-                                <X size={16}/>
+                    {/* Шапка — светлая, значок в зелёной плашке */}
+                    <div className="gm-head">
+                        {step === 2 && !initialCategory ? (
+                            <button type="button" onClick={goBack} className="gm-x" style={{ width: 44, height: 44, borderRadius: 14 }} title={t('emBackToCategories')}>
+                                <ChevronLeft size={20}/>
                             </button>
+                        ) : (
+                            <div className="gm-icon">
+                                {step === 2 && catMeta
+                                    ? <CategoryIcon cat={catMeta.key} emoji={catMeta.icon} size={20} color="#fff" />
+                                    : <Banknote size={21} color="#fff" />}
+                            </div>
+                        )}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                            <div className="gm-title">
+                                {step === 1 ? t('emNewExpense') : (category ? catLabel(category) : t('emNewExpense'))}
+                            </div>
+                            <div className="gm-sub">
+                                {step === 1 ? t('emChooseCategory') : (currentUser?.name || currentUser?.login)}
+                            </div>
                         </div>
+                        {/* Шаги */}
+                        <div style={{ display: 'flex', gap: 5, marginRight: 4 }}>
+                            {[1, 2].map(s => (
+                                <span key={s} style={{ width: s === step ? 18 : 7, height: 7, borderRadius: 99, transition: 'all .25s cubic-bezier(.4,0,.2,1)',
+                                    background: s === step ? 'var(--gm-green)' : 'var(--gm-mint-border)' }}/>
+                            ))}
+                        </div>
+                        <DraftResetButton draft={draft} label={t('draftClear')} className="gm-chip"/>
+                        <button type="button" onClick={onClose} className="gm-x" aria-label={t('close')}>
+                            <X size={16}/>
+                        </button>
                     </div>
 
                     {/* ── ШАГ 1: категория ── */}
                     {step === 1 && (
-                        <div className={stepDir === 'bwd' ? 'exp-step-bwd' : ''} style={{ padding: 20, overflowY: 'auto' }}>
+                        <div className={stepDir === 'bwd' ? 'exp-step-bwd' : ''} style={{ padding: '6px 20px 20px', overflowY: 'auto' }}>
                             <div className="grid grid-cols-3 gap-2.5">
                                 {allCats.map(c => (
-                                    <button key={c.key} type="button" className="exp-tile"
+                                    <button key={c.key} type="button" className="gm-tile"
                                         onClick={() => pickCategory(c.key)}
-                                        style={{
-                                            outline: 'none', cursor: 'pointer',
-                                            background: fieldBg, border: `2px solid ${fieldBrd}`,
-                                            borderRadius: 16, padding: '16px 6px 12px',
-                                            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-                                        }}>
-                                        <span style={{ width: 44, height: 44, borderRadius: 14, background: c.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>
-                                            <CategoryIcon cat={c.key} emoji={c.icon} size={22} color={c.text} />
+                                        style={{ outline: 'none', padding: '16px 6px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                                        <span style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--gm-mint)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>
+                                            <CategoryIcon cat={c.key} emoji={c.icon} size={22} color="var(--gm-green-ink)" />
                                         </span>
-                                        <span style={{ fontSize: 11, lineHeight: 1.25, textAlign: 'center', fontWeight: 700, color: isDark ? '#a6dcbf' : '#475569' }}>{catLabel(c.key)}</span>
+                                        <span style={{ fontSize: 11.5, lineHeight: 1.25, textAlign: 'center', fontWeight: 700, color: 'var(--gm-ink-2)' }}>{catLabel(c.key)}</span>
                                     </button>
                                 ))}
                             </div>
@@ -392,22 +357,16 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
 
                     {/* ── ШАГ 2: сумма и детали ── */}
                     {step === 2 && (
-                    <form onSubmit={handleSubmit} className="exp-step-fwd flex flex-col flex-1 overflow-hidden" style={{ background: cardBg }}>
-                        <div className="p-5 space-y-4 overflow-y-auto flex-1">
+                    <form onSubmit={handleSubmit} className="exp-step-fwd flex flex-col flex-1 overflow-hidden">
+                        <div className="px-5 pt-1 pb-5 space-y-4 overflow-y-auto flex-1">
 
                             {/* Сумма — главный элемент */}
-                            <div>
+                            <div className="gm-pane" style={{ padding: 16 }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                                    <label style={{ ...lbl, marginBottom: 0 }}>{currency === 'uzs' ? `${t('amount')} *` : `${t('amount')} (USD) *`}</label>
-                                    <div style={{ display: 'flex', gap: 3, padding: 3, borderRadius: 10, background: fieldBg, border: `1px solid ${fieldBrd}` }}>
+                                    <label className="gm-label">{currency === 'uzs' ? `${t('amount')} *` : `${t('amount')} (USD) *`}</label>
+                                    <div className="gm-seg">
                                         {[['uzs','UZS'],['usd','USD']].map(([v,l]) => (
-                                            <button key={v} type="button" onClick={() => setCurrency(v)}
-                                                style={{ padding: '3px 10px', fontSize: 11, fontWeight: 700, border: 'none', borderRadius: 7, cursor: 'pointer', transition: 'all 0.15s',
-                                                    background: currency === v ? '#0c995a' : 'transparent',
-                                                    boxShadow: currency === v ? '0 2px 6px rgba(12,153,90,0.35)' : 'none',
-                                                    color: currency === v ? '#fff' : txtMuted }}>
-                                                {l}
-                                            </button>
+                                            <button key={v} type="button" onClick={() => setCurrency(v)} className={currency === v ? 'is-on' : ''}>{l}</button>
                                         ))}
                                     </div>
                                 </div>
@@ -417,31 +376,26 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                         <div style={{ position: 'relative' }}>
                                             <input
                                                 ref={amountRef}
-                                                type="text" inputMode="text" autoCapitalize="off" autoCorrect="off" spellCheck={false} className="exp-input"
+                                                type="text" inputMode="text" autoCapitalize="off" autoCorrect="off" spellCheck={false} className="gm-field gm-num"
                                                 value={amountFocused || hasOperator(amount) || /[.,]/.test(amount) ? amount : fmtSum(String(amount).replace(/^0+(?=\d)/, ''))}
                                                 onFocus={() => setAmountFocused(true)}
                                                 onBlur={() => setAmountFocused(false)}
                                                 onChange={e => setAmount(e.target.value.replace(/[^0-9+\-*/.,×÷]/g, ''))}
                                                 onKeyDown={e => { if (e.key === 'Enter' && (hasOperator(amount) || /[.,]/.test(amount))) { e.preventDefault(); evaluateAmount(); } }}
                                                 placeholder="0" required autoFocus={!!initialCategory}
-                                                style={{ width: '100%', padding: '16px 64px 16px 18px', border: `2px solid ${fieldBrd}`, borderRadius: 16, outline: 'none',
-                                                    fontSize: 28, fontWeight: 900, letterSpacing: '0.02em', color: txtMain, background: isDark ? '#1d3f30' : '#fff',
-                                                    boxSizing: 'border-box', fontVariantNumeric: 'tabular-nums', textAlign: 'center', transition: 'border-color 0.15s, box-shadow 0.15s' }}
+                                                style={{ padding: '16px 64px 16px 64px', borderRadius: 16, fontSize: 30, fontWeight: 900, letterSpacing: '0.02em', textAlign: 'center' }}
                                             />
                                             <span style={{ position: 'absolute', right: 18, top: '50%', transform: 'translateY(-50%)', fontSize: 13, fontWeight: 800, color: txtMuted, pointerEvents: 'none' }}>{t('sum')}</span>
                                         </div>
                                         {(amountFocused || hasOperator(amount) || /[.,]/.test(amount)) && isFinite(evalExpr(amount)) && evalExpr(amount) > 0 && (
-                                            <div style={{ marginTop: 6, textAlign: 'center', fontSize: 13, fontWeight: 800, color: '#0c995a', fontVariantNumeric: 'tabular-nums' }}>
+                                            <div className="gm-num" style={{ marginTop: 6, textAlign: 'center', fontSize: 13, fontWeight: 800, color: 'var(--gm-green-ink)' }}>
                                                 = {fmtSum(String(Math.round(evalExpr(amount))))} {t('sum')}{hasOperator(amount) ? ' · Enter' : ''}
                                             </div>
                                         )}
                                         {/* Быстрые суммы */}
-                                        <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+                                        <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
                                             {QUICK_SUMS.map(v => (
-                                                <button key={v} type="button" className="exp-chip" onClick={() => addQuick(v)}
-                                                    style={{ display: 'flex', alignItems: 'center', gap: 3, padding: '6px 11px', borderRadius: 99, cursor: 'pointer', outline: 'none',
-                                                        fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
-                                                        background: fieldBg, border: `1.5px solid ${fieldBrd}`, color: txtMuted }}>
+                                                <button key={v} type="button" className="gm-chip gm-num" onClick={() => addQuick(v)} style={{ padding: '6px 11px', gap: 3 }}>
                                                     <Plus size={11}/>{fmtSum(String(v))}
                                                 </button>
                                             ))}
@@ -451,26 +405,24 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                                             <div>
-                                                <label style={{ ...lbl, marginBottom: 4 }}>{t('emAmountUsd')}</label>
-                                                <input type="text" inputMode="decimal" className="exp-input" autoFocus
+                                                <label className="gm-label" style={{ marginBottom: 4 }}>{t('emAmountUsd')}</label>
+                                                <input type="text" inputMode="decimal" className="gm-field gm-num" autoFocus
                                                     value={usdAmount} onChange={e => setUsdAmount(e.target.value.replace(/[^0-9.]/g, ''))}
-                                                    placeholder="0.00" required
-                                                    style={{ width: '100%', padding: '12px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 14, outline: 'none', fontSize: 22, fontWeight: 900, color: txtMain, background: isDark ? '#1d3f30' : '#fff', boxSizing: 'border-box', fontVariantNumeric: 'tabular-nums', textAlign: 'center', transition: 'border-color 0.15s, box-shadow 0.15s' }}
+                                                    placeholder="0.00" required style={bigInput}
                                                 />
                                             </div>
                                             <div>
-                                                <label style={{ ...lbl, marginBottom: 4 }}>{t('emRate')}</label>
-                                                <input type="text" inputMode="decimal" className="exp-input"
+                                                <label className="gm-label" style={{ marginBottom: 4 }}>{t('emRate')}</label>
+                                                <input type="text" inputMode="decimal" className="gm-field gm-num"
                                                     value={usdRate} onChange={e => setUsdRate(e.target.value.replace(/[^0-9.]/g, ''))}
-                                                    placeholder="12900" required
-                                                    style={{ width: '100%', padding: '12px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 14, outline: 'none', fontSize: 22, fontWeight: 900, color: txtMain, background: isDark ? '#1d3f30' : '#fff', boxSizing: 'border-box', fontVariantNumeric: 'tabular-nums', textAlign: 'center', transition: 'border-color 0.15s, box-shadow 0.15s' }}
+                                                    placeholder="12900" required style={bigInput}
                                                 />
                                             </div>
                                         </div>
                                         {computedUzs > 0 && (
-                                            <div style={{ background: isDark ? 'rgba(12,153,90,0.15)' : '#f0fdfa', border: '1.5px solid #97f8cc', borderRadius: 12, padding: '8px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                                <span style={{ fontSize: 11, color: '#0c995a', fontWeight: 600 }}>{t('emTotalInSum')}</span>
-                                                <span style={{ fontSize: 18, fontWeight: 900, color: '#0c995a', fontVariantNumeric: 'tabular-nums' }}>{computedUzs.toLocaleString()} {t('sum')}</span>
+                                            <div style={{ background: 'var(--gm-mint)', border: '1px solid var(--gm-mint-border)', borderRadius: 12, padding: '8px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                <span style={{ fontSize: 11, color: 'var(--gm-green-ink)', fontWeight: 700 }}>{t('emTotalInSum')}</span>
+                                                <span className="gm-num" style={{ fontSize: 18, fontWeight: 900, color: 'var(--gm-green-ink)' }}>{computedUzs.toLocaleString()} {t('sum')}</span>
                                             </div>
                                         )}
                                     </div>
@@ -480,22 +432,18 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                             {/* Сотрудник для Зарплаты */}
                             {category === 'Зарплата' && usersList.length > 0 && (
                                 <div>
-                                    <label style={lbl}>{t('employee')}</label>
+                                    <label className="gm-label" style={lbl}>{t('employee')}</label>
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 8 }}>
                                         {[...usersList.filter(u => u.role !== 'super'), { id: '__cleaning__', name: t('expCleaning') }, { id: '__accountant__', name: t('expAccountant') }].map(u => {
                                             const sel = targetStaffId === (u.id || u.login);
                                             return (
-                                                <button key={u.id || u.login} type="button" className="exp-chip"
+                                                <button key={u.id || u.login} type="button" className={`gm-tile${sel ? ' is-on' : ''}`}
                                                     onClick={() => setTargetStaffId(sel ? '' : (u.id || u.login))}
-                                                    style={{
-                                                        display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 12, cursor: 'pointer', outline: 'none',
-                                                        border: sel ? '2px solid #4338ca' : `2px solid ${fieldBrd}`,
-                                                        background: sel ? '#eef2ff' : fieldBg,
-                                                    }}>
-                                                    <div style={{ width: 28, height: 28, borderRadius: '50%', background: sel ? '#4338ca' : '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 11, fontWeight: 800, flexShrink: 0 }}>
+                                                    style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 12, outline: 'none' }}>
+                                                    <div style={{ width: 28, height: 28, borderRadius: '50%', background: sel ? 'var(--gm-green)' : 'var(--gm-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 11, fontWeight: 800, flexShrink: 0 }}>
                                                         {(u.name || u.login || '?').charAt(0).toUpperCase()}
                                                     </div>
-                                                    <span style={{ fontSize: 12, fontWeight: sel ? 800 : 600, color: sel ? '#4338ca' : txtMuted, lineHeight: 1.2 }}>
+                                                    <span style={{ fontSize: 12, fontWeight: sel ? 800 : 600, lineHeight: 1.2 }}>
                                                         {u.name || u.login}
                                                     </span>
                                                 </button>
@@ -507,17 +455,17 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
 
                             {/* Комментарий — всегда открыт */}
                             <div>
-                                <label style={lbl}>{t('comment')} <span style={{ opacity: 0.6, textTransform: 'none', letterSpacing: 0 }}>{t('optionalLabel')}</span></label>
+                                <label className="gm-label" style={lbl}>{t('comment')} <span style={{ opacity: 0.7, textTransform: 'none', letterSpacing: 0 }}>{t('optionalLabel')}</span></label>
                                 <textarea
                                     value={comment} onChange={e => setComment(e.target.value)}
-                                    placeholder={t('emCommentPlaceholder')} rows={2} className="exp-input"
-                                    style={{ width: '100%', padding: '11px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 12, outline: 'none', fontSize: 13, color: txtMuted, background: isDark ? '#1d3f30' : '#fff', resize: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s, box-shadow 0.15s', fontFamily: 'inherit' }}
+                                    placeholder={t('emCommentPlaceholder')} rows={2} className="gm-field"
+                                    style={{ padding: '11px 14px', borderRadius: 12, fontSize: 13, resize: 'none' }}
                                 />
                             </div>
 
                             {/* Детали — по требованию */}
                             <div>
-                                <label style={lbl}>{t('emDetails')}</label>
+                                <label className="gm-label" style={lbl}>{t('emDetails')}</label>
                                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                     <TogglePill active={!!photoPreview} onClick={() => fileRef.current?.click()} Icon={Camera} label={photoPreview ? `${t('photo')} ✓` : t('emReceiptPhoto')}/>
                                     {canBackdate && <TogglePill active={showDate} onClick={() => setShowDate(v => !v)} Icon={CalendarClock} label={t('date')}/>}
@@ -526,11 +474,11 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                     onChange={e => handlePhotoSelect(e.target.files[0])}/>
 
                                 {photoPreview && (
-                                    <div style={{ position: 'relative', marginTop: 8, borderRadius: 12, overflow: 'hidden', border: '2px solid #97f8cc' }}
+                                    <div style={{ position: 'relative', marginTop: 8, borderRadius: 14, overflow: 'hidden', border: '1px solid var(--gm-mint-border)' }}
                                         onDrop={handleDrop} onDragOver={e => e.preventDefault()}>
                                         <img src={photoPreview} alt={t('emReceiptAlt')} style={{ width: '100%', maxHeight: 130, objectFit: 'cover', display: 'block' }}/>
                                         <button type="button" onClick={() => { setPhotoFile(null); setPhotoPreview(null); }}
-                                            style={{ position: 'absolute', top: 8, right: 8, width: 28, height: 28, background: 'rgba(239,68,68,0.9)', border: 'none', borderRadius: '50%', cursor: 'pointer', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                            style={{ position: 'absolute', top: 8, right: 8, width: 28, height: 28, background: 'rgba(192,57,43,0.9)', border: 'none', borderRadius: '50%', cursor: 'pointer', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                             <Trash2 size={13}/>
                                         </button>
                                     </div>
@@ -538,38 +486,29 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
 
                                 {showDate && canBackdate && (
                                     <input
-                                        type="datetime-local" className="exp-input"
+                                        type="datetime-local" className="gm-field"
                                         value={expenseDate} max={maxExpenseDate}
                                         onChange={e => setExpenseDate(e.target.value)}
-                                        style={{ width: '100%', marginTop: 8, padding: '11px 14px', border: `2px solid ${fieldBrd}`, borderRadius: 12, outline: 'none', fontSize: 13, fontWeight: 600, color: txtMain, background: isDark ? '#1d3f30' : '#fff', boxSizing: 'border-box', transition: 'border-color 0.15s, box-shadow 0.15s' }}
+                                        style={{ marginTop: 8, padding: '11px 14px', borderRadius: 12, fontSize: 13, fontWeight: 600, color: txtMain }}
                                     />
                                 )}
 
                                 {canSkipCashbox && (
-                                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: isDark ? '#d0f6e5' : '#334155', marginTop: 10 }}>
+                                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: 'var(--gm-ink-2)', marginTop: 10 }}>
                                         <input type="checkbox" checked={skipCashbox} onChange={e => setSkipCashbox(e.target.checked)}
-                                            style={{ width: 16, height: 16, accentColor: '#0c995a' }} />
+                                            style={{ width: 16, height: 16, accentColor: '#1f8a5b' }} />
                                         <span>{t('emSkipCashbox')}</span>
                                     </label>
                                 )}
                             </div>
                         </div>
 
-                        {/* Footer */}
-                        <div style={{ padding: '12px 20px 16px', borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.07)' : '#f1f5f9'}`, display: 'flex', gap: 8, flexShrink: 0, background: cardBg }}>
-                            <button type="button" onClick={onClose}
-                                style={{ flex: 1, padding: '12px', background: fieldBg, border: `1px solid ${fieldBrd}`, borderRadius: 13, color: txtMuted, fontWeight: 600, fontSize: 13, cursor: 'pointer', outline: 'none', transition: 'background .15s' }}
-                                onMouseEnter={e => e.currentTarget.style.background= isDark ? '#2c5341' : '#f1f5f9'}
-                                onMouseLeave={e => e.currentTarget.style.background= fieldBg}>
+                        {/* Низ окна */}
+                        <div className="gm-foot">
+                            <button type="button" onClick={onClose} className="gm-btn-ghost" style={{ flex: 1 }}>
                                 {t('cancel')}
                             </button>
-                            <button type="submit" disabled={!canSubmit} className="btn-add"
-                                style={{ flex: 2, padding: '12px', background: !canSubmit ? (isDark ? '#1d3f30' : '#e2e8f0') : 'linear-gradient(135deg,#0c995a,#0a7d49)',
-                                    border: 'none', borderRadius: 13, color: !canSubmit ? '#94a3b8' : '#fff', fontWeight: 800, fontSize: 14,
-                                    cursor: !canSubmit ? 'not-allowed' : 'pointer', outline: 'none',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, transition: 'all 0.15s',
-                                    fontVariantNumeric: 'tabular-nums',
-                                    boxShadow: !canSubmit ? 'none' : '0 4px 14px rgba(12,153,90,0.35)' }}>
+                            <button type="submit" disabled={!canSubmit} className="gm-btn gm-num" style={{ flex: 2 }}>
                                 {photoUploading ? t('emUploadingPhoto') : loading ? t('emSaving')
                                     : computedUzs > 0 ? `${t('add')} · ${computedUzs.toLocaleString()} ${t('sum')}` : t('addExpense2')}
                             </button>

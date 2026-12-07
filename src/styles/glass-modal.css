@@ -1,0 +1,231 @@
+/*
+ * Окна в стиле «Мята» (владелец 07.12.2026: «расход, кассу и заселение под новый стиль»).
+ * Одна система для окон расхода, закрытия смены и всех окон заселения:
+ *  - карточка — плотное стекло (под окнами размытия нет — index.css 13.11.2026),
+ *    с мятным отсветом в углу и белой кромкой;
+ *  - шапка светлая, без тёмно-зелёной полосы: значок в зелёной плашке + заголовок;
+ *  - внутренние блоки — светлое стекло (gm-pane), без своих тёмных заливок;
+ *  - главная кнопка — зелёная #1f8a5b, второстепенные — стекло.
+ * Тёмная тема «Полночь» — те же роли на токенах --dk-* из liquid-glass.css.
+ */
+:root {
+  --gm-scrim: rgba(10, 32, 24, 0.38);
+  --gm-card: linear-gradient(180deg, #f6fbf8 0%, #eef6f1 100%);
+  --gm-glow: radial-gradient(70% 60% at 100% 0%, rgba(78, 168, 120, 0.16) 0%, transparent 70%),
+             radial-gradient(60% 50% at 0% 100%, rgba(170, 220, 140, 0.16) 0%, transparent 70%);
+  --gm-border: rgba(255, 255, 255, 0.85);
+  --gm-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(31, 138, 91, 0.08);
+  --gm-drop: 0 30px 70px -24px rgba(16, 58, 40, 0.42), 0 2px 8px rgba(16, 58, 40, 0.06);
+  --gm-ink: #16302a;
+  --gm-ink-2: #2b4a41;
+  --gm-muted: #4d6b62;
+  --gm-soft: #7a958c;
+  --gm-pane: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.46));
+  --gm-pane-border: rgba(31, 138, 91, 0.12);
+  --gm-pane-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --gm-hover: rgba(31, 138, 91, 0.07);
+  --gm-field: rgba(255, 255, 255, 0.86);
+  --gm-field-border: rgba(22, 48, 42, 0.12);
+  --gm-focus: rgba(31, 138, 91, 0.18);
+  --gm-divider: rgba(22, 48, 42, 0.08);
+  --gm-green: #1f8a5b;
+  --gm-green-ink: #1a774e;
+  --gm-mint: rgba(31, 138, 91, 0.1);
+  --gm-mint-border: rgba(31, 138, 91, 0.28);
+  --gm-btn: linear-gradient(180deg, #23965f 0%, #1a774e 100%);
+  --gm-btn-drop: 0 8px 18px -8px rgba(26, 119, 78, 0.6);
+  --gm-disabled: rgba(22, 48, 42, 0.08);
+  --gm-disabled-ink: #8aa39a;
+  --gm-red: #c0392b;
+  --gm-red-soft: rgba(192, 57, 43, 0.08);
+  --gm-red-border: rgba(192, 57, 43, 0.24);
+  --gm-amber: #b45309;
+  --gm-amber-soft: rgba(217, 119, 6, 0.1);
+}
+[data-theme='dark'] {
+  --gm-scrim: rgba(0, 0, 0, 0.55);
+  --gm-card: linear-gradient(180deg, #1a2430 0%, #141c26 100%);
+  --gm-glow: radial-gradient(70% 60% at 100% 0%, rgba(78, 168, 120, 0.12) 0%, transparent 70%),
+             radial-gradient(60% 50% at 0% 100%, rgba(110, 140, 190, 0.08) 0%, transparent 70%);
+  --gm-border: rgba(255, 255, 255, 0.09);
+  --gm-rim: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --gm-drop: 0 30px 70px -20px rgba(0, 0, 0, 0.75);
+  --gm-ink: #edf1f6;
+  --gm-ink-2: #c1cad5;
+  --gm-muted: #a2adba;
+  --gm-soft: #768292;
+  --gm-pane: linear-gradient(180deg, rgba(150, 180, 220, 0.075), rgba(150, 180, 220, 0.04));
+  --gm-pane-border: rgba(255, 255, 255, 0.07);
+  --gm-pane-rim: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --gm-hover: rgba(255, 255, 255, 0.06);
+  --gm-field: rgba(11, 16, 23, 0.55);
+  --gm-field-border: rgba(255, 255, 255, 0.1);
+  --gm-focus: rgba(78, 168, 120, 0.25);
+  --gm-divider: rgba(255, 255, 255, 0.07);
+  --gm-green: #4ea878;
+  --gm-green-ink: #7fdcae;
+  --gm-mint: rgba(78, 168, 120, 0.15);
+  --gm-mint-border: rgba(78, 168, 120, 0.4);
+  --gm-btn: linear-gradient(180deg, #2a9d68 0%, #1f8a5b 100%);
+  --gm-btn-drop: 0 8px 20px -8px rgba(0, 0, 0, 0.7);
+  --gm-disabled: rgba(255, 255, 255, 0.06);
+  --gm-disabled-ink: #5d6877;
+  --gm-red: #f08a7e;
+  --gm-red-soft: rgba(240, 138, 126, 0.1);
+  --gm-red-border: rgba(240, 138, 126, 0.3);
+  --gm-amber: #f5b574;
+  --gm-amber-soft: rgba(245, 181, 116, 0.12);
+}
+
+.gm-scrim { background: var(--gm-scrim) !important; animation: gm-fade .2s ease both; }
+.gm-card {
+  position: relative;
+  color: var(--gm-ink);
+  background: var(--gm-glow), var(--gm-card) !important;
+  border: 1px solid var(--gm-border) !important;
+  box-shadow: var(--gm-drop), var(--gm-rim) !important;
+  animation: gm-in .26s cubic-bezier(.2, .9, .3, 1.1) both;
+}
+@keyframes gm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gm-in { from { opacity: 0; transform: translateY(10px) scale(.975); } to { opacity: 1; transform: none; } }
+
+/* Шапка: светлая, без полосы */
+.gm-head { display: flex; align-items: center; gap: 14px; padding: 20px 22px 14px; flex-shrink: 0; }
+.gm-head.gm-line { border-bottom: 1px solid var(--gm-divider); }
+.gm-icon {
+  width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  background: var(--gm-btn);
+  box-shadow: var(--gm-btn-drop), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.gm-title { font-size: 17px; font-weight: 900; letter-spacing: -0.01em; color: var(--gm-ink); line-height: 1.2; }
+.gm-sub { font-size: 12px; font-weight: 600; color: var(--gm-muted); margin-top: 2px; }
+.gm-x {
+  width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  color: var(--gm-muted); background: var(--gm-pane); border: 1px solid var(--gm-pane-border);
+  box-shadow: var(--gm-pane-rim); transition: color .15s, background .15s;
+}
+.gm-x:hover { color: var(--gm-ink); background: var(--gm-hover); }
+
+/* Подписи разделов */
+.gm-label { display: block; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--gm-soft); }
+
+/* Стеклянный блок внутри окна */
+.gm-pane {
+  background: var(--gm-pane); border: 1px solid var(--gm-pane-border);
+  box-shadow: var(--gm-pane-rim); border-radius: 16px;
+}
+.gm-tile {
+  background: var(--gm-pane); border: 1px solid var(--gm-pane-border); box-shadow: var(--gm-pane-rim);
+  border-radius: 18px; color: var(--gm-ink-2); cursor: pointer;
+  transition: transform .16s cubic-bezier(.4, 0, .2, 1), box-shadow .16s, border-color .16s, background .16s;
+}
+.gm-tile:hover { transform: translateY(-2px); border-color: var(--gm-mint-border); box-shadow: 0 10px 22px -14px rgba(16, 58, 40, .45), var(--gm-pane-rim); }
+.gm-tile:active { transform: scale(.97); }
+.gm-tile.is-on { background: var(--gm-mint); border-color: var(--gm-green); color: var(--gm-green-ink); }
+
+/* Поля */
+.gm-field {
+  width: 100%; box-sizing: border-box; outline: none; font-family: inherit;
+  color: var(--gm-ink); background: var(--gm-field) !important;
+  border: 1.5px solid var(--gm-field-border) !important; border-radius: 14px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.gm-field::placeholder { color: var(--gm-soft); opacity: .8; }
+.gm-field:focus { border-color: var(--gm-green) !important; box-shadow: 0 0 0 4px var(--gm-focus); }
+
+/* Пилюли / чипы */
+.gm-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; cursor: pointer; color: var(--gm-muted);
+  background: var(--gm-pane); border: 1px solid var(--gm-pane-border); box-shadow: var(--gm-pane-rim);
+  transition: transform .15s, color .15s, background .15s, border-color .15s;
+}
+.gm-chip:hover { color: var(--gm-ink); border-color: var(--gm-mint-border); }
+.gm-chip:active { transform: scale(.95); }
+.gm-chip.is-on { color: var(--gm-green-ink); background: var(--gm-mint); border-color: var(--gm-mint-border); }
+
+/* Переключатель-дорожка (сум / USD, тариф) */
+.gm-seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--gm-disabled); }
+.gm-seg > button {
+  padding: 4px 12px; border-radius: 9px; border: none; cursor: pointer; font-size: 11.5px; font-weight: 800;
+  color: var(--gm-muted); background: transparent; transition: background .15s, color .15s;
+}
+.gm-seg > button.is-on { color: var(--gm-ink); background: var(--gm-field); box-shadow: 0 2px 6px -2px rgba(16, 58, 40, .25), var(--gm-pane-rim); }
+
+/* Кнопки */
+.gm-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 18px; border-radius: 14px; border: none; cursor: pointer;
+  font-size: 14px; font-weight: 800; color: #fff; background: var(--gm-btn);
+  box-shadow: var(--gm-btn-drop), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: filter .15s, transform .1s;
+}
+.gm-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.gm-btn:active:not(:disabled) { transform: scale(.98); }
+.gm-btn:disabled { cursor: not-allowed; color: var(--gm-disabled-ink); background: var(--gm-disabled); box-shadow: none; }
+.gm-btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 18px; border-radius: 14px; cursor: pointer; font-size: 13.5px; font-weight: 700;
+  color: var(--gm-ink-2); background: var(--gm-pane); border: 1px solid var(--gm-pane-border); box-shadow: var(--gm-pane-rim);
+  transition: background .15s, color .15s;
+}
+.gm-btn-ghost:hover { color: var(--gm-ink); background: var(--gm-hover); }
+.gm-btn-red { background: linear-gradient(180deg, #d0493a, #b23a2d); box-shadow: 0 8px 18px -8px rgba(178, 58, 45, .6), inset 0 1px 0 rgba(255,255,255,.22); }
+.gm-btn-amber { background: linear-gradient(180deg, #e39a4f, #c9772e); box-shadow: 0 8px 18px -8px rgba(201, 119, 46, .6), inset 0 1px 0 rgba(255,255,255,.25); }
+
+.gm-foot { display: flex; gap: 8px; padding: 12px 20px 16px; flex-shrink: 0; border-top: 1px solid var(--gm-divider); }
+.gm-num { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) { .gm-card, .gm-scrim { animation: none; } }
+
+/* ── Бланк заселения (.ci-*: одиночное, групповое, работник) в «Мяте» ──
+   Токены бланка переводим на роли окна; линейки полей остаются (бланк, а не коробки). */
+html.lg .ci-card, html.lg[data-theme='dark'] .ci-card {
+  --ci-surface: var(--gm-field);
+  --ci-surface-2: transparent;
+  --ci-line: var(--gm-divider);
+  --ci-line-strong: var(--gm-soft);
+  --ci-ink: var(--gm-ink);
+  --ci-ink-2: var(--gm-ink-2);
+  --ci-ink-3: var(--gm-muted);
+  --ci-accent: var(--gm-green);
+  --ci-accent-ink: var(--gm-green-ink);
+}
+html.lg .ci-head { border-bottom: 0; padding: 18px 24px 12px; }
+/* Полоса места — мятное стекло вместо тёмно-зелёной полосы */
+html.lg .ci-bed {
+  width: auto; margin: 0 20px 8px; padding: 10px 14px 10px 16px; border-radius: 16px;
+  color: var(--gm-ink); background: var(--gm-mint); border: 1px solid var(--gm-mint-border);
+  box-shadow: var(--gm-pane-rim);
+}
+html.lg .ci-bed > svg { color: var(--gm-green); }
+html.lg .ci-bed-lb  { color: var(--gm-muted); }
+html.lg .ci-bed-pr  { color: var(--gm-green-ink); }
+html.lg .ci-bed-chg { color: var(--gm-ink-2); background: var(--gm-field); border: 1px solid var(--gm-pane-border); border-radius: 10px; box-shadow: var(--gm-pane-rim); }
+html.lg .ci-bed:hover .ci-bed-chg { color: var(--gm-green-ink); background: var(--gm-field); border-color: var(--gm-mint-border); }
+/* Предупреждения — скруглённые плашки внутри окна */
+html.lg .ci-notice { margin: 0 20px 6px; padding: 8px 14px; border-radius: 12px; }
+/* Графы: первые две — прямо на стекле, расчёт — стеклянной панелью */
+html.lg .ci-sheet3 { padding: 4px 8px 10px; }
+html.lg .ci-col-b { border-left-color: var(--gm-divider); }
+html.lg .ci-col-c {
+  border: 1px solid var(--gm-pane-border); border-radius: 20px; margin: 6px 12px 6px 6px;
+  background: var(--gm-pane); box-shadow: var(--gm-pane-rim);
+}
+@media (max-width: 1100px) {
+  html.lg .ci-col-c { margin: 8px 12px; border: 1px solid var(--gm-pane-border); }
+}
+html.lg .ci-kassa { background: var(--gm-field); border-color: var(--gm-pane-border); box-shadow: var(--gm-pane-rim); border-radius: 16px; }
+html.lg .ci-pick button.ci-on { background: var(--gm-btn); box-shadow: 0 4px 10px -5px rgba(26, 119, 78, .6); }
+html.lg .ci-pick button:hover { background: var(--gm-hover); }
+html.lg .ci-mag { background: var(--gm-mint); }
+html.lg .ci-mag:hover { background: var(--gm-green); }
+html.lg .ci-rest { border-radius: 16px; background: var(--gm-red-soft); border-color: var(--gm-red-border); }
+html.lg .ci-rest-k, html.lg .ci-rest-v { color: var(--gm-red); }
+html.lg .ci-rest.ci-done { background: var(--gm-mint); border-color: var(--gm-mint-border); }
+html.lg .ci-rest.ci-done :is(.ci-rest-k, .ci-rest-v) { color: var(--gm-green-ink); }
+html.lg .ci-foot { background: transparent; border-top-color: var(--gm-divider); }
+/* Поле бланка и в тёмной теме без коробки: общее тёмное правило полей (liquid-glass.css) сильнее index.css */
+html.lg[data-theme='dark'] .ci-card :is(.ci-f, .ci-m-field input):not(#_) { background: transparent !important; border: 0 !important; }

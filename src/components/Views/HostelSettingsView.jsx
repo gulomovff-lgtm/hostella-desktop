@@ -556,8 +556,8 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
                         <div>
                             <label className={labelClass}>{t('hsAccentColor')}</label>
                             <div className="flex items-center gap-2">
-                                <input type="color" value={appCfg.brandColor || '#0c995a'} onChange={e => cfgChange('brandColor', e.target.value)} className="w-11 h-10 rounded-lg border border-slate-200 cursor-pointer shrink-0"/>
-                                <input className={inputClass} value={appCfg.brandColor || ''} onChange={e => cfgChange('brandColor', e.target.value)} placeholder="#0c995a"/>
+                                <input type="color" value={appCfg.brandColor || '#1f8a5b'} onChange={e => cfgChange('brandColor', e.target.value)} className="w-11 h-10 rounded-lg border border-slate-200 cursor-pointer shrink-0"/>
+                                <input className={inputClass} value={appCfg.brandColor || ''} onChange={e => cfgChange('brandColor', e.target.value)} placeholder="#1f8a5b"/>
                             </div>
                         </div>
                     </div>

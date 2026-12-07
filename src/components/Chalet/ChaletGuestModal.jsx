@@ -148,7 +148,7 @@ const ChaletGuestModal = ({ guest, guests = [], rooms = [], payments = [], hoste
     ];
 
     return (
-        <div className="fixed inset-0 z-[160] flex items-center justify-center p-3" style={{ background: 'rgba(14,24,28,0.58)', backdropFilter: 'blur(3px)' }}
+        <div className="fixed inset-0 z-[160] flex items-center justify-center p-3" style={{ background: 'rgba(14,24,28,0.5)' }}
             onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
             <div className="chl chl-modal w-full max-w-3xl max-h-[94vh] flex flex-col overflow-hidden">
                 {/* Шапка: дом, люди, даты */}

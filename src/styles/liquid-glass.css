@@ -158,14 +158,16 @@ html.lg :is(.bg-white, .bg-slate-50):is(.rounded-2xl, .rounded-3xl) :is(.bg-whit
 }
 
 /* Окна (модалки): затемнение без размытия, панель — сплошная (текст читается над чем угодно) */
-html.lg .fixed.inset-0:is([class*='bg-black'], [class*='bg-slate-900'], [style*='rgba(8, 20, 15'], [style*='rgba(8,20,15']) {
-  background-color: var(--lg-scrim) !important;
+html.lg .fixed.inset-0:is([class*='bg-black'], [class*='bg-slate-900'], [class*='bg-slate-950'], [style*='rgba(8, 20, 15'], [style*='rgba(8,20,15'], [style*='rgba(12, 49, 32'], [style*='rgba(12,49,32']) {
+  background: var(--gm-scrim) !important;
 }
 html.lg .fixed.inset-0 > :is(.bg-white, .bg-slate-50):is(.rounded-2xl, .rounded-3xl, .rounded-xl, .rounded-\[20px\], .rounded-\[24px\]),
 html.lg .fixed.inset-0 > * > :is(.bg-white):is(.rounded-2xl, .rounded-3xl, .rounded-xl) {
-  background: var(--lg-solid) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow: var(--lg-modal-drop), inset 0 1px 0 var(--lg-rim-top) !important;
+  /* та же карточка, что у окон «Мята» (styles/glass-modal.css) */
+  background: var(--gm-glow), var(--gm-card) !important;
+  border: 1px solid var(--gm-border) !important;
+  box-shadow: var(--gm-drop), var(--gm-rim) !important;
+  color: var(--gm-ink);
 }
 
 /* Шале — фирменный стиль, стекло не применяем */
