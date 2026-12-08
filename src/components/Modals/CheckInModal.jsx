@@ -147,26 +147,6 @@ const DateField = ({ label, value, onChange, error, placeholder, lang = 'ru' }) 
     </div>
 );
 
-const SimpleSelect = ({ label, value, onChange, options }) => (
-    <div className="space-y-1">
-        {label && <label className="text-xs font-bold text-slate-600 uppercase ml-1">{label}</label>}
-        <div className="relative">
-            <select
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded-lg py-2.5 pl-3 pr-8 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all shadow-sm appearance-none cursor-pointer"
-            >
-                {options.map((opt, i) => (
-                    <option key={i} value={opt.value}>{opt.label}</option>
-                ))}
-            </select>
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
-                <ChevronDown size={16}/>
-            </div>
-        </div>
-    </div>
-);
-
 // --- Keyboard layout transliteration (Cyrillic → Latin by QWERTY position) ---
 const CYR_TO_LAT = {
     'й':'q','ц':'w','у':'e','к':'r','е':'t','н':'y','г':'u','ш':'i','щ':'o','з':'p',
@@ -1213,17 +1193,15 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                     уносить кнопку «Заселить» за нижний край. */}
                 <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
 
-                    {/* ── ВЫБОР МЕСТА ── */}
-                    {(!formData.bedId || bedPickerOpen) && (
+{/* ── ВЫБОР МЕСТА — одной полосой (владелец 08.12.2026: «занимает слишком много места»):
+                         комната, верхний и нижний ярус и «Рабочий по договору» в одну строку. ── */}
+                    {(!formData.bedId || bedPickerOpen || canWorker) && (
                         <div className="shrink-0 px-6 pt-3 pb-1">
-                            <div className="lg:grid lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:gap-5 lg:items-start">
-                                <div>
-                                    <div className="ci-cap mb-2">{t('bedSelection')}</div>
-                                    <SimpleSelect
-                                        label={t('room')}
-                                        value={formData.roomId}
-                                        onChange={handleRoomSelect}
-                                        options={allRooms.map(r => {
+                            <div className="ci-bedbar gm-pane">
+                                {(!formData.bedId || bedPickerOpen) && (<>
+                                <div className="relative">
+                                    <select className="gm-field" value={formData.roomId} onChange={e => handleRoomSelect(e.target.value)} aria-label={t('room')}>
+                                        {allRooms.map(r => {
                                             const cfg = configuredNightPrice(r.hostelId, r.number, _priceDate, undefined, _planOpts);
                                             let priceStr;
                                             if (cfg != null) {
@@ -1236,8 +1214,9 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                                     : `${lower.toLocaleString()} ${t('sum')}`;
                                             }
                                             return { value: r.id, label: `№${r.number} · ${r.capacity} ${t('kpiBeds')} · ${priceStr}` };
-                                        })}
-                                    />
+                                        }).map((opt, i) => <option key={i} value={opt.value}>{opt.label}</option>)}
+                                    </select>
+                                    <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--gm-muted)' }}/>
                                 </div>
                                 {formData.roomId && (() => {
                                     const _room = allRooms.find(r => r.id === formData.roomId);
@@ -1257,89 +1236,50 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                             hasExpired ? `${t('bedExpiredTitle').replace('{name}', bed.expiredName).replace('{date}', new Date(bed.expiredSince).toLocaleDateString('ru'))}${bed.expiredDebt > 0 ? t('bedExpiredUnpaid').replace('{n}', bed.expiredDebt.toLocaleString()) : ''}${t('bedExpiredSuffix')}` :
                                             bed.maxFreeDays != null ? t('bedFreeDaysTitle').replace('{days}', bed.maxFreeDays).replace('{name}', bed.nextGuestName) :
                                             t('bedPlaceTitle').replace('{id}', bed.id);
+                                        const cls = formData.bedId === bed.id ? 'is-on'
+                                            : bed.isOccupied ? 'is-busy'
+                                            : hasExpired ? 'is-late'
+                                            : bed.maxFreeDays != null ? 'is-soon' : '';
                                         return (
-                                        <button
-                                            onClick={() => {
-                                                if (!bed.isOccupied) {
+                                            <button type="button" disabled={bed.isOccupied} title={title} className={`ci-bb ${cls}`}
+                                                onClick={() => {
+                                                    if (bed.isOccupied) return;
                                                     const price = getRoomPrice(_room, bed.id);
                                                     setFormData(prev => ({ ...prev, bedId: bed.id, pricePerNight: price }));
                                                     setBedPickerOpen(false);
-                                                }
-                                            }}
-                                            disabled={bed.isOccupied}
-                                            title={title}
-                                            className={`w-14 h-14 rounded-xl font-bold text-[10px] flex flex-col items-center justify-center gap-0 transition-all border-2 relative
-                                                ${formData.bedId === bed.id
-                                                    ? 'bg-teal-600 text-white border-teal-600 shadow-md scale-105'
-                                                    : bed.isOccupied
-                                                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed border-slate-200'
-                                                        : hasExpired
-                                                            ? 'bg-rose-50 text-rose-700 border-rose-300 hover:border-rose-500 hover:bg-rose-100'
-                                                            : bed.maxFreeDays != null
-                                                                ? 'bg-amber-50 text-amber-700 border-amber-300 hover:border-amber-500 hover:bg-amber-100'
-                                                                : 'bg-white text-slate-600 border-slate-200 hover:border-teal-400 hover:bg-teal-50 hover:text-teal-600'
-                                                }`}>
-                                            {/* Индикатор долга у текущего/просроченного жильца */}
-                                            {((bed.isOccupied && bed.occupantDebt > 0) || (hasExpired && bed.expiredDebt > 0)) && (
-                                                <span className="absolute -top-1.5 -right-1.5 text-[10px] leading-none" title={t('hasDebtTitle')}>💰</span>
-                                            )}
-                                            <BedDouble size={13}/>
-                                            <span className="text-xs font-bold leading-tight">{bed.id}</span>
-                                            {bed.isOccupied && (
-                                                <span className="text-[7px] font-black leading-none truncate max-w-[52px] px-0.5">{bed.occupantName}</span>
-                                            )}
-                                            {hasExpired && (
-                                                <span className="text-[7px] font-black leading-none truncate max-w-[52px] px-0.5">⏰{bed.expiredName}</span>
-                                            )}
-                                            {bed.maxFreeDays != null && !bed.isOccupied && !hasExpired && (
-                                                <span className="text-[8px] font-black leading-none">{bed.maxFreeDays}{t('daysShort')}</span>
-                                            )}
-                                        </button>
+                                                }}>
+                                                {((bed.isOccupied && bed.occupantDebt > 0) || (hasExpired && bed.expiredDebt > 0)) && (
+                                                    <span className="ci-bb-debt" title={t('hasDebtTitle')}>💰</span>
+                                                )}
+                                                {bed.id}
+                                                {bed.isOccupied && <small>{bed.occupantName}</small>}
+                                                {hasExpired && <small>⏰{bed.expiredName}</small>}
+                                                {bed.maxFreeDays != null && !bed.isOccupied && !hasExpired && <small>{bed.maxFreeDays}{t('daysShort')}</small>}
+                                            </button>
                                         );
                                     };
-                                    return (
-                                        <div className="space-y-3 mt-3 lg:mt-0">
-                                            {upperBeds.length > 0 && (
-                                                <div>
-                                                    <div className="flex items-center gap-2 mb-2">
-                                                        <span className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--ci-ink-3)' }}>↑ {t('upperTier')}</span>
-                                                        {_hasTiers && (
-                                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
-                                                                  style={{ color: 'var(--ci-info-ink)', background: 'rgba(79,70,229,.1)' }}>
-                                                                {_pUp.toLocaleString()} {t('sumPerNight')}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex flex-wrap gap-2">
-                                                        {upperBeds.map(bed => <BedBtn key={bed.id} bed={bed}/>)}
-                                                    </div>
-                                                </div>
-                                            )}
-                                            {lowerBeds.length > 0 && (
-                                                <div>
-                                                    <div className="flex items-center gap-2 mb-2">
-                                                        <span className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--ci-ink-3)' }}>↓ {t('lowerTier')}</span>
-                                                        {_hasTiers && (
-                                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
-                                                                  style={{ color: 'var(--ci-accent-ink)', background: 'rgba(31,138,91,.12)' }}>
-                                                                {_pLow.toLocaleString()} {t('sumPerNight')}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex flex-wrap gap-2">
-                                                        {lowerBeds.map(bed => <BedBtn key={bed.id} bed={bed}/>)}
-                                                    </div>
-                                                </div>
-                                            )}
-                                            {canSelectExtraBed && (
+                                    const Tier = ({ arrow, label, price, beds }) => beds.length > 0 && (
+                                        <div className="ci-tier">
+                                            <div className="flex flex-col items-start gap-0.5 mr-1">
+                                                <span className="ci-tier-lb">{arrow} {label}</span>
+                                                {_hasTiers && <span className="text-[10px] font-bold tabular-nums" style={{ color: 'var(--gm-muted)' }}>{price.toLocaleString()}</span>}
+                                            </div>
+                                            {beds.map(bed => <BedBtn key={bed.id} bed={bed}/>)}
+                                        </div>
+                                    );
+                                    return (<>
+                                        <span className="ci-sep"/>
+                                        <Tier arrow="↑" label={t('upperTier')} price={_pUp} beds={upperBeds}/>
+                                        <Tier arrow="↓" label={t('lowerTier')} price={_pLow} beds={lowerBeds}/>
+                                        {canSelectExtraBed && (
                                                 <button
-                                                    type="button"
+                                                    type="button" title={t('extraBedHint')}
                                                     onClick={() => {
                                                         const price = getRoomPrice(_room, '');
                                                         setFormData(prev => ({ ...prev, bedId: EXTRA_BED_ID, pricePerNight: price }));
                                                         setBedPickerOpen(false);
                                                     }}
-                                                    className={`w-full rounded-xl border-2 px-3 py-2 text-left transition-all ${
+                                                    className={`rounded-xl border-2 px-3 py-1.5 text-left transition-all ${
                                                         isExtraBed(formData.bedId)
                                                             ? 'bg-orange-500 text-white border-orange-500 shadow-md'
                                                             : 'bg-white text-orange-700 border-orange-300 hover:bg-orange-100 hover:border-orange-400'
@@ -1349,25 +1289,19 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                                         <svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15" aria-hidden="true"><circle cx="5" cy="6" r="2.8"/><rect x="2" y="11" width="20" height="4" rx="2"/></svg>
                                                         {t('onFloor')}
                                                     </div>
-                                                    <div className={`text-xs mt-0.5 ${isExtraBed(formData.bedId) ? 'text-orange-100' : 'text-orange-600'}`}>
-                                                        {t('extraBedHint')}
-                                                    </div>
                                                 </button>
                                             )}
-                                        </div>
-                                    );
+                                    </>);
                                 })()}
+                                </>)}
+                                {/* ── РАБОЧИЙ ПО ДОГОВОРУ ── */}
+                                {canWorker && (
+                                    <button type="button" onClick={() => setWorker(v => !v)}
+                                        className={`ml-auto px-3 py-2 rounded-xl text-xs font-bold ${worker ? 'gm-btn' : 'gm-btn-ghost'}`}>
+                                        👷 {t('cwWorker')}
+                                    </button>
+                                )}
                             </div>
-                        </div>
-                    )}
-
-                    {/* ── РАБОЧИЙ ПО ДОГОВОРУ ── */}
-                    {canWorker && (
-                        <div className="mx-6 mt-3 flex flex-wrap items-center gap-2">
-                            <button type="button" onClick={() => setWorker(v => !v)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${worker ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'}`}>
-                                👷 {t('cwWorker')}
-                            </button>
                         </div>
                     )}
 

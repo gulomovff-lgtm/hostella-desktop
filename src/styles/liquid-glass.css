@@ -649,31 +649,27 @@ html[data-theme="dark"] .tg-ico { color: #9ed4bc; }
 .nav-act span { font-size: 10.5px; font-weight: 800; letter-spacing: .01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-act:hover { background: var(--lg-hover); box-shadow: inset 0 0 0 1px var(--lg-outline); }
 .nav-act:active { transform: scale(.97); }
-.nav-act.is-primary { color: #fff; background: linear-gradient(180deg, #3d926c, #287251 55%, #216144); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 14px -8px rgba(19,74,51,.6); }
+/* Кнопки кассира — вариант «Б» (владелец 08.12.2026): «Заселить» — зелёная заливка,
+   «Расход» и «Смена» — стекло, значки в тон кнопкам карточки гостя (янтарь и коралл). */
+.nav-act.is-primary { color: #fff; background: var(--gm-btn); box-shadow: var(--gm-btn-drop), inset 0 1px 0 rgba(255,255,255,.3); }
 .nav-act.is-primary svg { color: #fff; }
-.nav-act.is-primary:hover { background: linear-gradient(180deg, #449c74, #2d7a57 55%, #256649); }
-.nav-act.is-primary.is-open { box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), 0 6px 14px -8px rgba(19,74,51,.6); }
-.nav-acts.is-compact .nav-act { padding: 10px 0; }
-/* Кнопки кассира (владелец 05.12.2026): плитка со значком в рамке, как в меню; «Заселить» — зелёная заливка,
-   «Расход» — жёлтое стекло, «Смена» — красное. Значки те же, что у разделов «Расходы» и «Смены». */
-.nav-act-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; flex-shrink: 0;
-  background: rgba(31,138,91,.09); box-shadow: inset 0 0 0 1px rgba(31,138,91,.16); }
-.nav-act.is-primary .nav-act-ico { background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
-.nav-act.is-expense { color: #7d5b0c; background: linear-gradient(180deg, rgba(255,246,214,.9), rgba(250,234,186,.62)); box-shadow: inset 0 0 0 1px rgba(214,170,50,.42), inset 0 1px 0 rgba(255,255,255,.7); }
-.nav-act.is-expense svg { color: #9a6c0a; }
-.nav-act.is-expense .nav-act-ico { background: rgba(214,170,50,.18); box-shadow: inset 0 0 0 1px rgba(214,170,50,.34); }
-.nav-act.is-expense:hover { background: linear-gradient(180deg, rgba(255,242,200,.98), rgba(248,228,170,.8)); box-shadow: inset 0 0 0 1px rgba(214,170,50,.6); }
-.nav-act.is-shift { color: #9b3a33; background: linear-gradient(180deg, rgba(253,236,233,.92), rgba(248,216,211,.62)); box-shadow: inset 0 0 0 1px rgba(204,70,70,.32), inset 0 1px 0 rgba(255,255,255,.7); }
-.nav-act.is-shift svg { color: #b4483f; }
-.nav-act.is-shift .nav-act-ico { background: rgba(204,70,70,.12); box-shadow: inset 0 0 0 1px rgba(204,70,70,.26); }
-.nav-act.is-shift:hover { background: linear-gradient(180deg, rgba(252,228,224,.98), rgba(246,206,200,.82)); box-shadow: inset 0 0 0 1px rgba(204,70,70,.5); }
-html[data-theme="dark"] .nav-act-ico { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
-html[data-theme="dark"] .nav-act.is-expense { color: #f1d48a; background: linear-gradient(180deg, rgba(214,170,50,.2), rgba(214,170,50,.1)); box-shadow: inset 0 0 0 1px rgba(214,170,50,.36); }
-html[data-theme="dark"] .nav-act.is-expense svg { color: #f1d48a; }
-html[data-theme="dark"] .nav-act.is-shift { color: #f2aaa3; background: linear-gradient(180deg, rgba(204,70,70,.2), rgba(204,70,70,.1)); box-shadow: inset 0 0 0 1px rgba(204,70,70,.36); }
-html[data-theme="dark"] .nav-act.is-shift svg { color: #f2aaa3; }
+.nav-act.is-primary:hover { filter: brightness(1.06); }
+.nav-act.is-primary.is-open { box-shadow: inset 0 0 0 2px rgba(255,255,255,.5), var(--gm-btn-drop); }
+.nav-act.is-expense, .nav-act.is-shift { color: var(--na-ink); background: var(--gm-pane); box-shadow: inset 0 0 0 1px var(--gm-pane-border), var(--gm-pane-rim); }
+.nav-act.is-expense { --na-ink: #8a5a12; --na-ic: #c1841f; }
+.nav-act.is-shift   { --na-ink: #a83a30; --na-ic: #cf5446; }
+.nav-act.is-expense svg, .nav-act.is-shift svg { color: var(--na-ic); }
+.nav-act.is-expense:hover, .nav-act.is-shift:hover { box-shadow: inset 0 0 0 1px var(--na-ic); }
+html[data-theme="dark"] .nav-act.is-expense { --na-ink: #f0c987; --na-ic: #e0a648; }
+html[data-theme="dark"] .nav-act.is-shift   { --na-ink: #f5a99f; --na-ic: #ec7d70; }
+.nav-act-ico { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; }
+.nav-act .nav-act-ico svg { width: 21px; height: 21px; }
+.nav-acts.is-compact .nav-act { flex: 0 0 auto; padding: 0; height: 56px; border-radius: 16px; }
+.nav-act-ico { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; }
+.nav-act-ico svg { width: 22px; height: 22px; }
 .nav-acts.is-horiz .nav-act { flex-direction: row; gap: 6px; }
-.nav-acts.is-horiz .nav-act-ico { width: 24px; height: 24px; border-radius: 8px; }
+.nav-acts.is-horiz .nav-act-ico { width: 20px; height: 20px; }
+.nav-acts.is-horiz .nav-act-ico svg { width: 17px; height: 17px; }
 .nav-acts.is-horiz .nav-act { flex: 0 0 auto; width: auto; min-width: 76px; height: 42px; padding: 3px 10px; }
 .nav-pop { width: 220px; padding: 6px; border-radius: 16px; }
 .nav-pop { max-height: min(70vh, 460px); overflow-y: auto; }

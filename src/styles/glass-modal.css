@@ -229,3 +229,87 @@ html.lg .ci-rest.ci-done :is(.ci-rest-k, .ci-rest-v) { color: var(--gm-green-ink
 html.lg .ci-foot { background: transparent; border-top-color: var(--gm-divider); }
 /* Поле бланка и в тёмной теме без коробки: общее тёмное правило полей (liquid-glass.css) сильнее index.css */
 html.lg[data-theme='dark'] .ci-card :is(.ci-f, .ci-m-field input):not(#_) { background: transparent !important; border: 0 !important; }
+
+/* ── Кнопки действий в карточке гостя — вариант «Б» (владелец 08.12.2026) ──
+   Крупная «Принять оплату» во всю ширину (зелёная, как главные кнопки окон), под ней ряд
+   тонких стеклянных кнопок. У каждой свой приглушённый цвет одной светлоты, чтобы
+   сочетались: продлить — морская волна, услуга — тёплый янтарь, кадастр — сирень,
+   выселить — коралл. Свои классы, а не bg-*-500: palette.css перекрашивает те в один зелёный. */
+.ax-main {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 13px 16px; border-radius: 15px; border: 0; cursor: pointer;
+  color: #fff; font-size: 14.5px; font-weight: 900;
+  background: var(--gm-btn); box-shadow: var(--gm-btn-drop), inset 0 1px 0 rgba(255,255,255,.3);
+  transition: filter .15s, transform .12s;
+}
+.ax-main:hover { filter: brightness(1.06); }
+.ax-main:active { transform: scale(.985); }
+.ax-row { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.ax {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0;
+  padding: 9px 4px 8px; border-radius: 13px; cursor: pointer; text-align: center; line-height: 1.15;
+  font-size: 12px; font-weight: 800; color: var(--ax-ink);
+  background: linear-gradient(180deg, var(--ax-t1), var(--ax-t2)), var(--gm-pane);
+  border: 1px solid var(--ax-line); box-shadow: var(--gm-pane-rim);
+  transition: border-color .15s, transform .12s, background .15s;
+}
+.ax svg { flex-shrink: 0; color: var(--ax-ic); }
+.ax:hover { border-color: var(--ax-ic); }
+.ax:active { transform: scale(.97); }
+.ax:disabled { opacity: .45; cursor: not-allowed; }
+.ax-teal   { --ax-ink: #1d6a74; --ax-ic: #2a8f9b; --ax-t1: rgba(42,143,155,.10); --ax-t2: rgba(42,143,155,.04); --ax-line: rgba(42,143,155,.26); }
+.ax-amber  { --ax-ink: #8a5a12; --ax-ic: #c1841f; --ax-t1: rgba(193,132,31,.11); --ax-t2: rgba(193,132,31,.04); --ax-line: rgba(193,132,31,.28); }
+.ax-violet { --ax-ink: #5a4a9e; --ax-ic: #7a66c4; --ax-t1: rgba(122,102,196,.10); --ax-t2: rgba(122,102,196,.04); --ax-line: rgba(122,102,196,.26); }
+.ax-red    { --ax-ink: #a83a30; --ax-ic: #cf5446; --ax-t1: rgba(207,84,70,.10);  --ax-t2: rgba(207,84,70,.04);  --ax-line: rgba(207,84,70,.28); }
+[data-theme='dark'] .ax-teal   { --ax-ink: #8fd3dc; --ax-ic: #5cbcc7; }
+[data-theme='dark'] .ax-amber  { --ax-ink: #f0c987; --ax-ic: #e0a648; }
+[data-theme='dark'] .ax-violet { --ax-ink: #c4b8f2; --ax-ic: #a594e6; }
+[data-theme='dark'] .ax-red    { --ax-ink: #f5a99f; --ax-ic: #ec7d70; }
+/* Телефон: по две в ряд */
+@media (max-width: 560px) {
+  .ax-row { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .ax-row > .ax:last-child:nth-child(odd) { grid-column: span 2; }
+}
+
+/* ── Заявки с сайта ── */
+.bk-card {
+  border-radius: 22px; overflow: hidden; color: var(--gm-ink);
+  background: var(--gm-glow), var(--gm-card); border: 1px solid var(--gm-border);
+  box-shadow: 0 14px 34px -22px rgba(16,58,40,.45), var(--gm-rim);
+}
+.bk-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+.bk-chip.is-site { color: #fff; background: linear-gradient(180deg, #ffa24a, #ee7f1f); }
+.bk-chip.is-tg   { color: #fff; background: linear-gradient(180deg, #3bb2ee, #1f90d0); }
+.bk-chip.is-code { color: var(--gm-muted); background: var(--gm-pane); border: 1px solid var(--gm-pane-border); font-family: ui-monospace, monospace; font-size: 10.5px; }
+.bk-stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+.bk-stat { padding: 9px 12px; }
+.bk-stat + .bk-stat { border-left: 1px solid var(--gm-divider); }
+.bk-stat b { display: block; font-size: 15px; font-weight: 900; color: var(--gm-ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-seg { display: inline-flex; gap: 3px; padding: 4px; border-radius: 16px; background: var(--gm-pane); border: 1px solid var(--gm-pane-border); box-shadow: var(--gm-pane-rim); }
+.bk-seg button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 12px; font-size: 13px; font-weight: 800; color: var(--gm-muted); border: 0; background: transparent; cursor: pointer; transition: background .15s, color .15s; }
+.bk-seg button:hover { color: var(--gm-ink); }
+.bk-seg button.is-on { color: #fff; background: var(--gm-btn); box-shadow: var(--gm-btn-drop), inset 0 1px 0 rgba(255,255,255,.3); }
+.bk-seg button.is-on.is-bk { background: linear-gradient(180deg, #1a4fa0, #003580); }
+.bk-count { min-width: 20px; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 900; text-align: center; color: #fff; background: #ee7f1f; }
+.bk-seg button.is-on .bk-count { background: rgba(255,255,255,.25); }
+
+/* ── Выбор места одной полосой (владелец 08.12.2026: «занимает слишком много места») ── */
+.ci-bedbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 12px; border-radius: 18px; }
+.ci-bedbar select { min-width: 0; width: 250px; max-width: 100%; padding: 8px 30px 8px 11px; font-size: 13px; font-weight: 700; appearance: none; cursor: pointer; }
+.ci-tier { display: flex; align-items: center; gap: 6px; }
+.ci-tier-lb { font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--gm-soft); white-space: nowrap; }
+.ci-bedbar .ci-sep { width: 1px; align-self: stretch; background: var(--gm-divider); }
+.ci-bb {
+  position: relative; width: 46px; height: 46px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900; line-height: 1; cursor: pointer; transition: transform .1s, box-shadow .15s, background .15s;
+  color: var(--gm-green-ink); background: var(--gm-field); border: 1.5px solid var(--gm-mint-border);
+}
+.ci-bb small { font-size: 7.5px; font-weight: 800; max-width: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; padding: 0 2px; }
+.ci-bb:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 12px -8px rgba(26,119,78,.6); background: var(--gm-mint); }
+.ci-bb.is-busy { color: var(--gm-soft); background: var(--gm-disabled); border-color: transparent; cursor: not-allowed; }
+.ci-bb.is-late { color: #c0392b; background: rgba(240,90,80,.1); border-color: rgba(220,63,53,.45); }
+.ci-bb.is-soon { color: #b45309; background: rgba(245,160,40,.12); border-color: rgba(217,119,6,.45); }
+.ci-bb.is-on { color: #fff; background: linear-gradient(180deg, #2cc07a, #17985c); border-color: transparent; box-shadow: 0 6px 14px -8px rgba(23,152,92,.8); }
+.ci-bb .ci-bb-debt { position: absolute; top: -6px; right: -6px; font-size: 10px; }
+[data-theme='dark'] .ci-bb.is-late { color: #ff9b91; }
+[data-theme='dark'] .ci-bb.is-soon { color: #f5b574; }

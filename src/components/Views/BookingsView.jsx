@@ -23,155 +23,113 @@ const FORMAT_DATE = (iso) => {
     } catch { return iso; }
 };
 
+// Короткая дата без года — для плашки «Заезд» в карточке заявки
+const FORMAT_SHORT = (iso) => {
+    if (!iso) return '—';
+    try {
+        const d = typeof iso === 'object' && iso?.seconds ? new Date(iso.seconds * 1000) : new Date(iso);
+        return d.toLocaleDateString('ru', { day: 'numeric', month: 'short' });
+    } catch { return iso; }
+};
+
 const BookingCard = ({ booking, onAccept, onReject, lang = 'ru' }) => {
     const t = (k) => TRANSLATIONS[lang]?.[k] || k;
     const [confirming, setConfirming] = useState(false);
+    const beds = booking.beds || 1;
+    const seated = booking.seatedCount || 0;
+    const deposit = !booking.depositMoved ? (Number(booking.amountPaid) || 0) : 0;
+    const total = Number(booking.totalPrice) || 0;
 
+    // Карточка заявки в стекле «Мята» (владелец 08.12.2026): гость крупно, заезд / дней / сумма
+    // одной строкой в стеклянной плашке, «Заселить» — яркая зелёная, «Отклонить» — спокойная.
     return (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-all hover:shadow-md">
-            {/* Header stripe */}
-            <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-[#134a33]/5 to-[#e88c40]/5 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                    {/* Откуда бронь: сайт или Telegram-бот */}
-                    {booking.channel === 'telegram' ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#229ed9] uppercase tracking-wide bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">
-                            ✈️ Telegram
-                        </span>
-                    ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#e88c40] uppercase tracking-wide bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
-                            <Globe size={10} />
-                            {t('fromWebsite')}
-                        </span>
-                    )}
-                    <span className="text-[11px] font-bold text-slate-400">
-                        {HOSTELS[booking.hostelId] || booking.hostelId}
-                    </span>
-                    {booking.bookingCode && (
-                        <span className="text-[10px] font-black text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md font-mono">
-                            {booking.bookingCode}
-                        </span>
-                    )}
-                </div>
-                <span className="text-[11px] text-slate-400 font-medium">
-                    {booking.createdAt
-                        ? FORMAT_DATE(booking.createdAt)
-                        : '—'}
+        <div className="bk-card flex flex-col">
+            <div className="flex items-center gap-2 px-4 pt-4 flex-wrap">
+                {booking.channel === 'telegram'
+                    ? <span className="bk-chip is-tg">✈️ Telegram</span>
+                    : <span className="bk-chip is-site"><Globe size={11} /> {t('fromWebsite')}</span>}
+                <span className="text-[12px] font-bold" style={{ color: 'var(--gm-muted)' }}>{HOSTELS[booking.hostelId] || booking.hostelId}</span>
+                {booking.bookingCode && <span className="bk-chip is-code">{booking.bookingCode}</span>}
+                <span className="ml-auto text-[11.5px] font-semibold" style={{ color: 'var(--gm-soft)' }}>
+                    {booking.createdAt ? FORMAT_DATE(booking.createdAt) : '—'}
                 </span>
             </div>
 
-            {/* Body */}
-            <div className="p-4 grid grid-cols-2 gap-3">
-                <div className="col-span-2">
-                    <div className="flex items-center gap-2 mb-0.5">
-                        <User size={14} className="text-slate-400 flex-shrink-0" />
-                        <span className="font-black text-slate-800 text-base">{booking.fullName || '—'}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Phone size={13} className="text-slate-400 flex-shrink-0" />
-                        <span className="text-sm font-medium text-slate-600">{booking.phone || '—'}</span>
+            <div className="px-4 pt-3 pb-3 flex items-center gap-3">
+                <div className="gm-icon" style={{ width: 42, height: 42, borderRadius: 14 }}><User size={19} /></div>
+                <div className="min-w-0 flex-1">
+                    <div className="font-black text-[16px] truncate" style={{ color: 'var(--gm-ink)' }}>{booking.fullName || '—'}</div>
+                    <div className="flex items-center gap-1.5 text-[13px] font-semibold truncate" style={{ color: 'var(--gm-muted)' }}>
+                        <Phone size={12} className="shrink-0" /> {booking.phone || '—'}
+                        {booking.country && <span className="truncate">· {booking.country}</span>}
                     </div>
                 </div>
-
-                <div className="flex items-start gap-2">
-                    <CalendarDays size={14} className="text-slate-400 mt-0.5 flex-shrink-0" />
-                    <div>
-                        <div className="text-[10px] font-bold text-slate-400 uppercase">{t('arrivalLabel')}</div>
-                        <div className="text-sm font-bold text-slate-700">{FORMAT_DATE(booking.checkInDate)}</div>
-                    </div>
-                </div>
-
-                <div className="flex items-start gap-2">
-                    <Clock size={14} className="text-slate-400 mt-0.5 flex-shrink-0" />
-                    <div>
-                        <div className="text-[10px] font-bold text-slate-400 uppercase">{t('days')}</div>
-                        <div className="text-sm font-bold text-slate-700">{booking.days || '—'}</div>
-                    </div>
-                </div>
-
-                {(booking.beds || 1) > 1 && (
-                    <div className="col-span-2 flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1 text-xs font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-1 rounded-lg">
-                            <BedDouble size={12} /> {t('bkGroupBooking').replace('{n}', booking.beds)}
-                        </span>
-                        {(booking.seatedCount || 0) > 0 && (
-                            <span className="text-xs font-bold text-indigo-600">{t('bkSeatedOf').replace('{done}', booking.seatedCount).replace('{total}', booking.beds)}</span>
-                        )}
-                    </div>
-                )}
-                {!booking.depositMoved && (Number(booking.amountPaid) || 0) > 0 && (
-                    <div className="col-span-2">
-                        <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
-                            💰 {t('bkDepositMade')} {Number(booking.amountPaid).toLocaleString()} {t('sum')}
-                        </span>
-                    </div>
-                )}
-
-                {booking.country && (
-                    <div className="col-span-2 flex items-center gap-2">
-                        <Globe size={13} className="text-slate-400 flex-shrink-0" />
-                        <span className="text-sm font-medium text-slate-600">{booking.country}</span>
-                    </div>
-                )}
-                {booking.totalPrice > 0 && (
-                    <div className="col-span-2 flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">{t('amount')}</span>
-                        <span className="text-sm font-black text-slate-700">{Number(booking.totalPrice).toLocaleString()} {t('sum')}</span>
-                        {booking.channel === 'telegram' && (
-                            <span className="text-[10px] font-bold text-sky-600 bg-sky-50 px-1.5 py-0.5 rounded-md" title={t('bkNegotiatedTitle')}>{t('bkNegotiated')}</span>
-                        )}
-                    </div>
-                )}
-                {booking.comment && (
-                    <div className="col-span-2 text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1.5">
-                        💬 {booking.comment}
-                    </div>
-                )}
             </div>
 
-            {/* Actions */}
-            {!confirming ? (
-                <div className="px-4 pb-4 flex gap-2">
-                    <button
-                        onClick={() => onAccept(booking)}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl
-                                   bg-[#134a33] hover:bg-[#296148] text-white text-sm font-black
-                                   transition-all active:scale-[0.98]"
-                    >
-                        <BedDouble size={14} strokeWidth={2.5} />
-                        {(booking.seatedCount || 0) > 0 ? t('bkCheckinNth').replace('{n}', (booking.seatedCount || 0) + 1).replace('{total}', booking.beds) : t('checkin')}
-                        <ChevronRight size={13} strokeWidth={3} />
-                    </button>
-                    <button
-                        onClick={() => setConfirming(true)}
-                        className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl
-                                   bg-rose-50 hover:bg-rose-100 text-rose-500 text-sm font-bold
-                                   border border-rose-200 transition-all active:scale-[0.98]"
-                    >
-                        <XCircle size={14} />
-                        {t('reject')}
-                    </button>
+            <div className="mx-4 gm-pane bk-stats">
+                <div className="bk-stat">
+                    <span className="gm-label">{t('arrivalLabel')}</span>
+                    <b>{FORMAT_SHORT(booking.checkInDate)}</b>
                 </div>
-            ) : (
-                <div className="px-4 pb-4">
-                    <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 mb-2 text-sm text-rose-700 font-medium text-center">
-                        {t('deleteBookingConfirm')}
-                    </div>
-                    <div className="flex gap-2">
-                        <button
-                            onClick={() => onReject(booking)}
-                            className="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-black transition-all"
-                        >
-                            {t('yesDelete')}
-                        </button>
-                        <button
-                            onClick={() => setConfirming(false)}
-                            className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold transition-all"
-                        >
-                            {t('cancel')}
-                        </button>
-                    </div>
+                <div className="bk-stat">
+                    <span className="gm-label">{t('days')}</span>
+                    <b>{booking.days || '—'}</b>
+                </div>
+                <div className="bk-stat">
+                    <span className="gm-label">{t('amount')}</span>
+                    <b>{total > 0 ? total.toLocaleString() : '—'}</b>
+                </div>
+            </div>
+
+            {(beds > 1 || deposit > 0 || (booking.channel === 'telegram' && total > 0)) && (
+                <div className="px-4 pt-2.5 flex items-center gap-1.5 flex-wrap">
+                    {beds > 1 && (
+                        <span className="bk-chip" style={{ color: 'var(--gm-green-ink)', background: 'var(--gm-mint)' }}>
+                            <BedDouble size={12} /> {t('bkGroupBooking').replace('{n}', beds)}
+                            {seated > 0 && <> · {t('bkSeatedOf').replace('{done}', seated).replace('{total}', beds)}</>}
+                        </span>
+                    )}
+                    {deposit > 0 && (
+                        <span className="bk-chip" style={{ color: 'var(--gm-green-ink)', background: 'var(--gm-mint)' }}>
+                            💰 {t('bkDepositMade')} {deposit.toLocaleString()} {t('sum')}
+                        </span>
+                    )}
+                    {booking.channel === 'telegram' && total > 0 && (
+                        <span className="bk-chip" style={{ color: '#1f7fb8', background: 'rgba(59,178,238,.14)' }} title={t('bkNegotiatedTitle')}>{t('bkNegotiated')}</span>
+                    )}
                 </div>
             )}
+
+            {booking.comment && (
+                <div className="mx-4 mt-2.5 text-[12.5px] font-medium px-3 py-2 rounded-xl" style={{ color: 'var(--gm-ink-2)', background: 'var(--gm-pane)', border: '1px solid var(--gm-pane-border)' }}>
+                    💬 {booking.comment}
+                </div>
+            )}
+
+            <div className="p-4 mt-auto">
+                {!confirming ? (
+                    <div className="flex gap-2">
+                        <button onClick={() => onAccept(booking)} className="gm-btn flex-1 flex items-center justify-center gap-2" style={{ padding: '11px 14px' }}>
+                            <BedDouble size={17} strokeWidth={2.4} />
+                            {seated > 0 ? t('bkCheckinNth').replace('{n}', seated + 1).replace('{total}', beds) : t('checkin')}
+                            <ChevronRight size={15} strokeWidth={3} />
+                        </button>
+                        <button onClick={() => setConfirming(true)} className="gm-btn-ghost flex items-center gap-1.5" style={{ padding: '0 16px', color: 'var(--gm-red)' }}>
+                            <XCircle size={15} /> {t('reject')}
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        <div className="text-[13px] font-bold text-center px-3 py-2.5 mb-2 rounded-xl" style={{ color: 'var(--gm-red)', background: 'var(--gm-red-soft)', border: '1px solid var(--gm-red-border)' }}>
+                            {t('deleteBookingConfirm')}
+                        </div>
+                        <div className="flex gap-2">
+                            <button onClick={() => onReject(booking)} className="gm-btn gm-btn-red flex-1" style={{ padding: '11px 14px' }}>{t('yesDelete')}</button>
+                            <button onClick={() => setConfirming(false)} className="gm-btn-ghost flex-1">{t('cancel')}</button>
+                        </div>
+                    </>
+                )}
+            </div>
         </div>
     );
 };
@@ -257,38 +215,43 @@ const BookingsView = ({ bookings, onAccept, onReject, currentUser, lang = 'ru', 
 
     return (
         <div>
-            {/* Tab switcher */}
-            <div className="flex items-center gap-1 mb-5 mt-4 sm:mt-0 bg-slate-100 rounded-2xl p-1 w-full sm:w-fit">
-                <button
-                    onClick={() => setTab('website')}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all"
-                    style={tab === 'website'
-                        ? { background: '#fff', color: '#134a33', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }
-                        : { color: '#64748b' }}
-                >
-                    <Globe size={14} />
-                    {t('fromWebsite')}
-                    {pending.length > 0 && (
-                        <span className="bg-[#e88c40] text-white text-[10px] font-black rounded-full px-1.5 py-0.5 min-w-[18px] text-center">
-                            {pending.length}
+            {/* Шапка: заголовок слева, переключатель «С сайта / Booking.com» напротив него справа (владелец 08.12.2026) */}
+            <div className="flex items-center justify-between gap-3 flex-wrap mb-5 mt-4 sm:mt-0">
+                <div className="min-w-0">
+                    <h2 className="font-black text-xl md:text-2xl" style={{ color: 'var(--gm-ink)' }}>
+                        {tab === 'website' ? t('webRequests') : 'Booking.com'}
+                    </h2>
+                    <p className="text-sm font-semibold" style={{ color: 'var(--gm-muted)' }}>
+                        {tab === 'website'
+                            ? (pending.length > 0 ? <>{pending.length} {lang === 'uz' ? 'ta so\'rov' : pending.length === 1 ? 'новая заявка' : pending.length < 5 ? 'новых заявки' : 'новых заявок'}</> : t('noNewBookings'))
+                            : (lastSync ? `${t('syncedAt')} ${new Date(lastSync).toLocaleString(lang === 'uz' ? 'uz-UZ' : 'ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : '—')}
+                    </p>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                    {tab === 'bookingCom' && syncMsg && (
+                        <span className="text-xs font-bold px-3 py-1.5 rounded-xl" style={syncMsg.startsWith(t('error'))
+                            ? { color: 'var(--gm-red)', background: 'var(--gm-red-soft)' }
+                            : { color: 'var(--gm-green-ink)', background: 'var(--gm-mint)' }}>
+                            {syncMsg}
                         </span>
                     )}
-                </button>
-                <button
-                    onClick={() => setTab('bookingCom')}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all"
-                    style={tab === 'bookingCom'
-                        ? { background: '#fff', color: '#003580', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }
-                        : { color: '#64748b' }}
-                >
-                    <span className="inline-flex items-center bg-[#003580] text-white text-[9px] font-black px-1.5 py-0.5 rounded-md leading-none">BK</span>
-                    Booking.com
-                    {upcoming.length > 0 && (
-                        <span className="bg-[#003580] text-white text-[10px] font-black rounded-full px-1.5 py-0.5 min-w-[18px] text-center">
-                            {upcoming.length}
-                        </span>
+                    {tab === 'bookingCom' && (
+                        <button onClick={handleSync} disabled={syncing} className="gm-btn-ghost flex items-center gap-2" style={{ padding: '9px 14px', opacity: syncing ? 0.7 : 1 }}>
+                            <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
+                            {syncing ? t('syncingLabel') : t('syncBtn')}
+                        </button>
                     )}
-                </button>
+                    <div className="bk-seg">
+                        <button onClick={() => setTab('website')} className={tab === 'website' ? 'is-on' : ''}>
+                            <Globe size={14} /> {t('fromWebsite')}
+                            {pending.length > 0 && <span className="bk-count">{pending.length}</span>}
+                        </button>
+                        <button onClick={() => setTab('bookingCom')} className={tab === 'bookingCom' ? 'is-on is-bk' : ''}>
+                            Booking.com
+                            {upcoming.length > 0 && <span className="bk-count" style={{ background: '#003580' }}>{upcoming.length}</span>}
+                        </button>
+                    </div>
+                </div>
             </div>
 
             {/* ── Website bookings tab ── */}
@@ -305,14 +268,6 @@ const BookingsView = ({ bookings, onAccept, onReject, currentUser, lang = 'ru', 
                     </div>
                 ) : (
                     <div>
-                        <div className="flex items-center gap-3 mb-4">
-                            <div>
-                                <h2 className="font-black text-slate-800 text-lg">{t('webRequests')}</h2>
-                                <p className="text-sm text-slate-400 font-medium">
-                                    {pending.length} {lang === 'uz' ? 'ta so\'rov' : pending.length === 1 ? 'новая заявка' : pending.length < 5 ? 'новых заявки' : 'новых заявок'}
-                                </p>
-                            </div>
-                        </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                             {pending.map(b => (
                                 <BookingCard key={b.id} booking={b} onAccept={onAccept} onReject={onReject} lang={lang} />
@@ -325,36 +280,6 @@ const BookingsView = ({ bookings, onAccept, onReject, currentUser, lang = 'ru', 
             {/* ── Booking.com tab ── */}
             {tab === 'bookingCom' && (
                 <div>
-                    {/* Header */}
-                    <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-                        <div>
-                            <h2 className="font-black text-slate-800 text-lg flex items-center gap-2">
-                                <span className="inline-flex items-center bg-[#003580] text-white text-xs font-black px-2 py-0.5 rounded-lg">booking</span>
-                                Booking.com
-                            </h2>
-                            {lastSync && (
-                                <p className="text-xs text-slate-400 font-medium mt-0.5">
-                                {t('syncedAt')} {new Date(lastSync).toLocaleString(lang === 'uz' ? 'uz-UZ' : 'ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                                </p>
-                            )}
-                        </div>
-                        <div className="flex items-center gap-3">
-                            {syncMsg && (
-                                <span className={`text-xs font-bold px-3 py-1.5 rounded-xl ${syncMsg.startsWith(t('error')) ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}`}>
-                                    {syncMsg}
-                                </span>
-                            )}
-                            <button
-                                onClick={handleSync} disabled={syncing}
-                                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all"
-                                style={{ background: '#003580', color: '#fff', opacity: syncing ? 0.7 : 1 }}
-                            >
-                                <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
-                                {syncing ? t('syncingLabel') : t('syncBtn')}
-                            </button>
-                        </div>
-                    </div>
-
                     {!bcData.length ? (
                         <div className="flex flex-col items-center justify-center py-20 gap-4">
                             <div className="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center">

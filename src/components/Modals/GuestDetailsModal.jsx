@@ -4,7 +4,7 @@ import { kadastrPortalAvailable, portalPayOpen, portalUnpaid, cadastreLimitFor, 
 import {
     ChevronLeft, X, DollarSign, CreditCard, QrCode, Magnet, User, Wallet, Clock, Split,
     LogOut, Minus, Plus, Calendar, CalendarDays, ArrowLeftRight, Edit, Trash2, FileText,
-    Printer, Lock, ShieldCheck, RotateCcw, UserX, Search, ChevronDown, Camera, Scissors, History, Copy, ArrowRightLeft, AlertTriangle, Settings, MoreHorizontal, Home
+    Printer, Lock, ShieldCheck, RotateCcw, UserX, Search, ChevronDown, Camera, Scissors, History, Copy, ArrowRightLeft, AlertTriangle, Settings, MoreHorizontal, Home, ShoppingBag
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import EmehmonAccountsModal from './EmehmonAccountsModal';
@@ -1216,32 +1216,26 @@ const GuestDetailsModalInner = ({ guest, room, currentUser, clients = [], guests
                                 </div>
                             ) : !isCheckedOut ? (
                                 <div className="space-y-2">
-                                    <div className={`grid gap-2 ${canPay ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                                        {canPay && (
-                                            <button onClick={()=>setCurrentView('pay')} className="py-3 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-600 flex items-center justify-center gap-1.5"><Wallet size={15}/> {t('payment')}</button>
+                                    {/* Действия — вариант «Б» (владелец 08.12.2026): крупная «Принять оплату» во всю ширину,
+                                         под ней ряд стеклянных кнопок своих цветов; «Выселить» — последней справа. */}
+                                    {canPay && (
+                                        <button onClick={()=>setCurrentView('pay')} className="ax-main"><Wallet size={18}/> {t('rpmAccept')}</button>
+                                    )}
+                                    <div className="ax-row" style={{ gridTemplateColumns: `repeat(${2 + (onOpenSale ? 1 : 0) + (canCadMove ? 1 : 0)}, minmax(0, 1fr))` }}>
+                                        <button onClick={()=>setCurrentView('extend')} className="ax ax-teal"><Clock size={15}/> {t('extend')}</button>
+                                        {onOpenSale && (
+                                            <button onClick={() => onOpenSale(guest)} className="ax ax-amber"><ShoppingBag size={15}/> {t('shAddToGuest')}</button>
                                         )}
-                                        <button onClick={()=>setCurrentView('extend')}   className="py-3 rounded-xl bg-sky-500  text-white font-bold text-sm hover:bg-sky-600  flex items-center justify-center gap-1.5"><Clock size={15}/> {t('extend')}</button>
-                                        <button onClick={()=>setCurrentView('checkout')} className="py-3 rounded-xl bg-rose-500 text-white font-bold text-sm hover:bg-rose-600 flex items-center justify-center gap-1.5"><LogOut size={15}/> {t('evict')}</button>
+                                        {/* «В кадастр» — на виду, рядом с главными действиями (просьба владельца 13.11.2026) */}
+                                        {canCadMove && (
+                                            <button onClick={openCadMove} className="ax ax-violet"><Home size={15}/> {t('cadMoveBtn')}</button>
+                                        )}
+                                        <button onClick={()=>setCurrentView('checkout')} className="ax ax-red"><LogOut size={15}/> {t('evict')}</button>
                                     </div>
-                                    {(onOpenSale || canCadMove || (plansNow && onSwitchPlan && planTargetPrice)) && (
-                                        <div className="flex flex-wrap gap-2">
-                                            {/* «В кадастр» — на виду, рядом с главными действиями (просьба владельца 13.11.2026) */}
-                                            {canCadMove && (
-                                                <button onClick={openCadMove} className="flex-1 min-w-[9rem] py-2.5 rounded-xl bg-teal-600 text-white font-bold text-sm hover:bg-teal-700 flex items-center justify-center gap-1.5">
-                                                    <Home size={15} /> {t('cadMoveBtn')}
-                                                </button>
-                                            )}
-                                            {onOpenSale && (
-                                                <button onClick={() => onOpenSale(guest)} className="flex-1 min-w-[9rem] py-2.5 rounded-xl border border-teal-200 bg-teal-50 text-teal-700 font-bold text-sm hover:bg-teal-100 flex items-center justify-center gap-1.5">
-                                                    🛍️ {t('shAddToGuest')}
-                                                </button>
-                                            )}
-                                            {plansNow && onSwitchPlan && planTargetPrice && (
-                                                <button onClick={handleSwitchPlanClick} className={`flex-1 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-1.5 ${planTarget === PLAN_FULL ? 'bg-amber-500 text-white hover:bg-amber-600' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
-                                                    {planTarget === PLAN_FULL ? '☕' : '🛏️'} {t(planTarget === PLAN_FULL ? 'planFull' : 'planRoom')} · {planTargetPrice.toLocaleString()}
-                                                </button>
-                                            )}
-                                        </div>
+                                    {plansNow && onSwitchPlan && planTargetPrice && (
+                                        <button onClick={handleSwitchPlanClick} className={`w-full py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-1.5 ${planTarget === PLAN_FULL ? 'bg-amber-500 text-white hover:bg-amber-600' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
+                                            {planTarget === PLAN_FULL ? '☕' : '🛏️'} {t(planTarget === PLAN_FULL ? 'planFull' : 'planRoom')} · {planTargetPrice.toLocaleString()}
+                                        </button>
                                     )}
                                     {isBelowMinRate && onUpgradeTariff && !plansAtStay && !plansNow && (
                                         <button onClick={handleUpgrade} className="w-full py-2.5 rounded-xl bg-teal-600 text-white font-bold text-sm hover:bg-teal-700 flex items-center justify-center gap-1.5">
