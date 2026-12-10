@@ -32,8 +32,8 @@
   --gm-green-ink: #1a774e;
   --gm-mint: rgba(31, 138, 91, 0.1);
   --gm-mint-border: rgba(31, 138, 91, 0.28);
-  --gm-btn: linear-gradient(180deg, #23965f 0%, #1a774e 100%);
-  --gm-btn-drop: 0 8px 18px -8px rgba(26, 119, 78, 0.6);
+  --gm-btn: #1f8a5b;
+  --gm-btn-drop: none;
   --gm-disabled: rgba(22, 48, 42, 0.08);
   --gm-disabled-ink: #8aa39a;
   --gm-red: #c0392b;
@@ -66,8 +66,8 @@
   --gm-green-ink: #7fdcae;
   --gm-mint: rgba(78, 168, 120, 0.15);
   --gm-mint-border: rgba(78, 168, 120, 0.4);
-  --gm-btn: linear-gradient(180deg, #2a9d68 0%, #1f8a5b 100%);
-  --gm-btn-drop: 0 8px 20px -8px rgba(0, 0, 0, 0.7);
+  --gm-btn: #23956a;
+  --gm-btn-drop: none;
   --gm-disabled: rgba(255, 255, 255, 0.06);
   --gm-disabled-ink: #5d6877;
   --gm-red: #f08a7e;
@@ -96,7 +96,7 @@
   width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; color: #fff;
   background: var(--gm-btn);
-  box-shadow: var(--gm-btn-drop), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: none;
 }
 .gm-title { font-size: 17px; font-weight: 900; letter-spacing: -0.01em; color: var(--gm-ink); line-height: 1.2; }
 .gm-sub { font-size: 12px; font-weight: 600; color: var(--gm-muted); margin-top: 2px; }
@@ -159,11 +159,11 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 13px 18px; border-radius: 14px; border: none; cursor: pointer;
   font-size: 14px; font-weight: 800; color: #fff; background: var(--gm-btn);
-  box-shadow: var(--gm-btn-drop), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: none;
   transition: filter .15s, transform .1s;
 }
-.gm-btn:hover:not(:disabled) { filter: brightness(1.06); }
-.gm-btn:active:not(:disabled) { transform: scale(.98); }
+
+
 .gm-btn:disabled { cursor: not-allowed; color: var(--gm-disabled-ink); background: var(--gm-disabled); box-shadow: none; }
 .gm-btn-ghost {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -172,8 +172,8 @@
   transition: background .15s, color .15s;
 }
 .gm-btn-ghost:hover { color: var(--gm-ink); background: var(--gm-hover); }
-.gm-btn-red { background: linear-gradient(180deg, #d0493a, #b23a2d); box-shadow: 0 8px 18px -8px rgba(178, 58, 45, .6), inset 0 1px 0 rgba(255,255,255,.22); }
-.gm-btn-amber { background: linear-gradient(180deg, #e39a4f, #c9772e); box-shadow: 0 8px 18px -8px rgba(201, 119, 46, .6), inset 0 1px 0 rgba(255,255,255,.25); }
+.gm-btn-red { background: #c0392b; box-shadow: none; }
+.gm-btn-amber { background: #d0853a; box-shadow: none; }
 
 .gm-foot { display: flex; gap: 8px; padding: 12px 20px 16px; flex-shrink: 0; border-top: 1px solid var(--gm-divider); }
 .gm-num { font-variant-numeric: tabular-nums; }
@@ -218,7 +218,7 @@ html.lg .ci-col-c {
   html.lg .ci-col-c { margin: 8px 12px; border: 1px solid var(--gm-pane-border); }
 }
 html.lg .ci-kassa { background: var(--gm-field); border-color: var(--gm-pane-border); box-shadow: var(--gm-pane-rim); border-radius: 16px; }
-html.lg .ci-pick button.ci-on { background: var(--gm-btn); box-shadow: 0 4px 10px -5px rgba(26, 119, 78, .6); }
+html.lg .ci-pick button.ci-on { background: var(--gm-btn); box-shadow: none; }
 html.lg .ci-pick button:hover { background: var(--gm-hover); }
 html.lg .ci-mag { background: var(--gm-mint); }
 html.lg .ci-mag:hover { background: var(--gm-green); }
@@ -239,11 +239,11 @@ html.lg[data-theme='dark'] .ci-card :is(.ci-f, .ci-m-field input):not(#_) { back
   width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px;
   padding: 13px 16px; border-radius: 15px; border: 0; cursor: pointer;
   color: #fff; font-size: 14.5px; font-weight: 900;
-  background: var(--gm-btn); box-shadow: var(--gm-btn-drop), inset 0 1px 0 rgba(255,255,255,.3);
+  background: var(--gm-btn); box-shadow: none;
   transition: filter .15s, transform .12s;
 }
-.ax-main:hover { filter: brightness(1.06); }
-.ax-main:active { transform: scale(.985); }
+
+
 .ax-row { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
 .ax {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0;
@@ -288,8 +288,8 @@ html.lg[data-theme='dark'] .ci-card :is(.ci-f, .ci-m-field input):not(#_) { back
 .bk-seg { display: inline-flex; gap: 3px; padding: 4px; border-radius: 16px; background: var(--gm-pane); border: 1px solid var(--gm-pane-border); box-shadow: var(--gm-pane-rim); }
 .bk-seg button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 12px; font-size: 13px; font-weight: 800; color: var(--gm-muted); border: 0; background: transparent; cursor: pointer; transition: background .15s, color .15s; }
 .bk-seg button:hover { color: var(--gm-ink); }
-.bk-seg button.is-on { color: #fff; background: var(--gm-btn); box-shadow: var(--gm-btn-drop), inset 0 1px 0 rgba(255,255,255,.3); }
-.bk-seg button.is-on.is-bk { background: linear-gradient(180deg, #1a4fa0, #003580); }
+.bk-seg button.is-on { color: #fff; background: var(--gm-btn); box-shadow: none; }
+.bk-seg button.is-on.is-bk { background: #003580; }
 .bk-count { min-width: 20px; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 900; text-align: center; color: #fff; background: #ee7f1f; }
 .bk-seg button.is-on .bk-count { background: rgba(255,255,255,.25); }
 
@@ -309,7 +309,47 @@ html.lg[data-theme='dark'] .ci-card :is(.ci-f, .ci-m-field input):not(#_) { back
 .ci-bb.is-busy { color: var(--gm-soft); background: var(--gm-disabled); border-color: transparent; cursor: not-allowed; }
 .ci-bb.is-late { color: #c0392b; background: rgba(240,90,80,.1); border-color: rgba(220,63,53,.45); }
 .ci-bb.is-soon { color: #b45309; background: rgba(245,160,40,.12); border-color: rgba(217,119,6,.45); }
-.ci-bb.is-on { color: #fff; background: linear-gradient(180deg, #2cc07a, #17985c); border-color: transparent; box-shadow: 0 6px 14px -8px rgba(23,152,92,.8); }
+.ci-bb.is-on { color: #fff; background: #1f9a63; border-color: transparent; box-shadow: none; }
 .ci-bb .ci-bb-debt { position: absolute; top: -6px; right: -6px; font-size: 10px; }
 [data-theme='dark'] .ci-bb.is-late { color: #ff9b91; }
 [data-theme='dark'] .ci-bb.is-soon { color: #f5b574; }
+
+/* ── Залитые кнопки плоские, вариант «В» (владелец 08.12.2026: «3д кнопки не эстетично»,
+   выбрал «сплошная со стрелкой») ──
+   Ровный цвет без градиента, тени и блика; справа стрелка в полупрозрачном квадрате.
+   Наведение: кнопка чуть темнеет, квадрат белеет, стрелка уезжает вправо. Двигаются только
+   transform и цвет — на слабых кассовых компьютерах не тормозит. Переключатели — .no-arr. */
+:is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary) {
+  --arr-ink: #1f8a5b;
+  transition: background-color .18s ease, filter .18s ease, transform .12s ease;
+}
+.gm-btn-red { --arr-ink: #c0392b; }
+.gm-btn-amber { --arr-ink: #c9772e; }
+:is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary):not(.no-arr):not(:disabled) {
+  position: relative; justify-content: flex-start; padding-left: 18px !important; padding-right: calc(1.85em + 18px) !important;
+}
+:is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary):not(.no-arr):not(:disabled)::after,
+:is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary):not(.no-arr):not(:disabled)::before {
+  content: ""; position: absolute; top: 50%; right: 9px; width: 1.85em; height: 1.85em; margin-top: -.925em;
+  border-radius: .6em; pointer-events: none; transition: background-color .18s ease, transform .2s cubic-bezier(.3, 1.4, .5, 1);
+}
+/* квадрат */
+:is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary):not(.no-arr):not(:disabled)::before { background: rgba(255, 255, 255, .17); }
+/* стрелка */
+:is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary):not(.no-arr):not(:disabled)::after {
+  background: #fff;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M10 7l5 5-5 5%27/%3E%3C/svg%3E") center / 62% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M10 7l5 5-5 5%27/%3E%3C/svg%3E") center / 62% no-repeat;
+}
+:is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary):not(:disabled):hover { filter: brightness(.93); }
+:is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary):not(.no-arr):not(:disabled):hover::before { background: #fff; }
+:is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary):not(.no-arr):not(:disabled):hover::after { background: var(--arr-ink); transform: translateX(3px); }
+:is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary):not(:disabled):active { transform: scale(.985); }
+html[data-theme="dark"] :is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary):not(:disabled):hover { filter: brightness(1.1); }
+/* боковая «Заселить» и кнопка-плюс на телефоне — плитки без стрелки, только темнеют */
+.nav-act.is-primary, .mm-fab { transition: filter .18s ease, transform .12s ease; }
+.nav-act.is-primary:hover, .mm-fab:not(.is-open):hover { filter: brightness(.93); }
+html[data-theme="dark"] .nav-act.is-primary:hover, html[data-theme="dark"] .mm-fab:not(.is-open):hover { filter: brightness(1.1); }
+@media (prefers-reduced-motion: reduce) {
+  :is(.gm-btn, .ax-main, .pg-primary, .sh-btn-primary)::after { transition: none; }
+}

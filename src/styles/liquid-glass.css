@@ -236,14 +236,14 @@ html.lg :is(.divide-slate-50, .divide-slate-100) > :not(:last-child) { border-co
 /* ── Наш зелёный вместо чёрного (владелец 05.12.2026) ──
    Тёмные кнопки, выбранные чипы и плашки bg-slate-800/900 — фирменный зелёный Hostella со стеклянным бликом. */
 html.lg {
-  --lg-green: linear-gradient(180deg, #3d926c 0%, #287251 55%, #216144 100%);
+  --lg-green: #1f8a5b;
   --lg-green-solid: #287251;
-  --lg-green-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 12px -4px rgba(19, 74, 51, 0.45);
+  --lg-green-shadow: none;
 }
 html.lg[data-theme='dark'] {
-  --lg-green: linear-gradient(180deg, #39785b 0%, #265842 55%, #204c38 100%);
+  --lg-green: #265842;
   --lg-green-solid: #265842;
-  --lg-green-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 12px -4px rgba(0, 0, 0, 0.5);
+  --lg-green-shadow: none;
 }
 html.lg :is(.bg-slate-800, .bg-slate-900):not(.fixed.inset-0) {
   background: var(--lg-green) !important;
@@ -462,8 +462,8 @@ html.lg:not(#_) .lg-glass .lg-seg-sm .lg-seg-btn.is-on { border-radius: 9px !imp
 
 /* ── Профиль (Layout/ProfileCard.jsx) ── */
 .pf-avatar { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 999px; font-weight: 800; color: #fff;
-  background: linear-gradient(180deg, #3d926c, #287251 55%, #216144);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 0 0 2px var(--lg-solid, #fff), 0 0 0 3px var(--lg-outline, rgba(31,138,91,.34)); }
+  background: #1f8a5b;
+  box-shadow: 0 0 0 2px var(--lg-solid, #fff), 0 0 0 3px var(--lg-outline, rgba(31,138,91,.34)); }
 .pf { display: flex; flex-direction: column; padding: 6px; gap: 4px; color: var(--lg-ink); }
 .pf-head { display: flex; align-items: center; gap: 12px; padding: 12px 10px 12px; }
 .pf-name { font-size: 14px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--lg-ink); }
@@ -568,7 +568,7 @@ html.lg .lg-glass.mm-sheet { max-height: 80vh; overflow-y: auto; overscroll-beha
   background: linear-gradient(180deg, var(--lg-tint-top), var(--lg-tint-bottom)); box-shadow: inset 0 0 0 1px var(--lg-border); border: none; }
 .mm-btn svg { color: var(--lg-sel-icon); }
 .mm-fab { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; color: #fff; border: none;
-  background: linear-gradient(180deg, #38926a, #287251); box-shadow: 0 10px 24px -8px rgba(40, 114, 81, .6), inset 0 1px 0 rgba(255,255,255,.25); }
+  background: #1f8a5b; box-shadow: none; }
 .mm-fab.is-open { background: var(--lg-solid); color: var(--lg-ink); box-shadow: 0 10px 24px -10px rgba(0,0,0,.35), inset 0 0 0 1px var(--lg-border); }
 html.lg .lg-glass.mm-fab-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 76px; padding: 10px 8px; border-radius: 16px; position: relative; }
 /* профиль в шторке — в стиле плиток меню */
@@ -604,12 +604,12 @@ html.lg .lg-glass.mm-fab-opt { display: flex; flex-direction: column; align-item
 /* ── Шапка экрана, вкладки и плитки — общие для экранов настроек ── */
 .pg-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .pg-tile { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0; color: #fff;
-  background: linear-gradient(180deg, #3d926c, #287251 55%, #216144); box-shadow: inset 0 1px 1px rgba(255,255,255,.3), 0 4px 12px -4px rgba(19,74,51,.45); }
+  background: #1f8a5b; box-shadow: none; }
 .pg-title { font-size: 20px; font-weight: 900; letter-spacing: -.01em; color: var(--lg-ink); line-height: 1.2; }
 .pg-sub { font-size: 12px; color: var(--lg-muted); margin-top: 2px; }
 .pg-ink { color: var(--lg-sel-icon); }
 .pg-primary { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 12px; border: none; color: #fff; font-size: 13.5px; font-weight: 800; cursor: pointer;
-  background: linear-gradient(180deg, #38926a, #287251); box-shadow: 0 6px 16px -8px rgba(40,114,81,.6), inset 0 1px 0 rgba(255,255,255,.22); }
+  background: #1f8a5b; box-shadow: none; }
 .pg-primary:disabled { opacity: .6; cursor: default; }
 .pg-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: var(--lg-track); box-shadow: inset 0 0 0 1px var(--lg-border); width: fit-content; max-width: 100%; }
 .pg-tabs button { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 10px; border: none; background: transparent; white-space: nowrap;
@@ -651,10 +651,10 @@ html[data-theme="dark"] .tg-ico { color: #9ed4bc; }
 .nav-act:active { transform: scale(.97); }
 /* Кнопки кассира — вариант «Б» (владелец 08.12.2026): «Заселить» — зелёная заливка,
    «Расход» и «Смена» — стекло, значки в тон кнопкам карточки гостя (янтарь и коралл). */
-.nav-act.is-primary { color: #fff; background: var(--gm-btn); box-shadow: var(--gm-btn-drop), inset 0 1px 0 rgba(255,255,255,.3); }
+.nav-act.is-primary { color: #fff; background: var(--gm-btn); box-shadow: none; }
 .nav-act.is-primary svg { color: #fff; }
-.nav-act.is-primary:hover { filter: brightness(1.06); }
-.nav-act.is-primary.is-open { box-shadow: inset 0 0 0 2px rgba(255,255,255,.5), var(--gm-btn-drop); }
+
+.nav-act.is-primary.is-open { box-shadow: inset 0 0 0 2px rgba(255,255,255,.5); }
 .nav-act.is-expense, .nav-act.is-shift { color: var(--na-ink); background: var(--gm-pane); box-shadow: inset 0 0 0 1px var(--gm-pane-border), var(--gm-pane-rim); }
 .nav-act.is-expense { --na-ink: #8a5a12; --na-ic: #c1841f; }
 .nav-act.is-shift   { --na-ink: #a83a30; --na-ic: #cf5446; }

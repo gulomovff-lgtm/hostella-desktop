@@ -242,7 +242,7 @@ const GroupCheckInModal = ({ allRooms = [], guests = [], onClose, onSubmitOne, n
                                 <div className="flex gap-1">
                                     {[PLAN_ROOM, PLAN_FULL].map(pl => (
                                         <button key={pl} type="button" onClick={() => setPlan(pl)}
-                                            className={`flex-1 h-9 rounded-lg text-xs font-bold ${plan === pl ? 'gm-btn' : 'gm-btn-ghost'}`} style={{ padding: 0, borderRadius: 11 }}>
+                                            className={`flex-1 h-9 rounded-lg text-xs font-bold ${plan === pl ? 'gm-btn no-arr' : 'gm-btn-ghost'}`} style={{ padding: 0, borderRadius: 11 }}>
                                             {pl === PLAN_FULL ? '☕ ' + t('planFull') : t('planRoom')}
                                         </button>
                                     ))}

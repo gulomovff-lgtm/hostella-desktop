@@ -1297,7 +1297,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                 {/* ── РАБОЧИЙ ПО ДОГОВОРУ ── */}
                                 {canWorker && (
                                     <button type="button" onClick={() => setWorker(v => !v)}
-                                        className={`ml-auto px-3 py-2 rounded-xl text-xs font-bold ${worker ? 'gm-btn' : 'gm-btn-ghost'}`}>
+                                        className={`ml-auto px-3 py-2 rounded-xl text-xs font-bold ${worker ? 'gm-btn no-arr' : 'gm-btn-ghost'}`}>
                                         👷 {t('cwWorker')}
                                     </button>
                                 )}

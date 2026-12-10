@@ -23,8 +23,13 @@ export function useNavPrefs(userId, role) {
         } catch { return getRoleDefaults(role); }
     });
 
-    // Flag to skip writing back to Firestore when an update came FROM Firestore
-    const skipSaveRef = useRef(false);
+    // Текущие настройки для save(): запись идёт вне setPrefs, чтобы не повторяться дважды.
+    // Раньше тут был флаг «пропустить запись после снимка из базы» — он съедал первое
+    // изменение после каждого снимка: место меню сохранялось только на компьютере, а база
+    // при следующем входе возвращала старое («меню опять снизу», владелец 08.12.2026).
+    // Снимок вызывает setPrefs напрямую, а не save(), так что петли записи нет и без флага.
+    const prefsRef = useRef(prefs);
+    prefsRef.current = prefs;
 
     // Re-read when userId changes (user switch) + subscribe to Firestore for cross-device sync
     useEffect(() => {
@@ -46,7 +51,6 @@ export function useNavPrefs(userId, role) {
                 const merged = { ...getRoleDefaults(role), ...data.navPrefs };
                 // Write to localStorage as offline cache
                 try { localStorage.setItem(KEY(userId), JSON.stringify(data.navPrefs)); } catch {}
-                skipSaveRef.current = true;
                 setPrefs(merged);
             }
         }, () => {
@@ -57,16 +61,12 @@ export function useNavPrefs(userId, role) {
     }, [userId]); // eslint-disable-line
 
     const save = (patch) => {
-        setPrefs(prev => {
-            const next = { ...prev, ...patch };
-            try { if (userId) localStorage.setItem(KEY(userId), JSON.stringify(next)); } catch {}
-            // Sync to Firestore (skip if this update was triggered by Firestore itself)
-            if (userId && !skipSaveRef.current) {
-                setDoc(fsDocRef(userId), { navPrefs: next }, { merge: true }).catch(() => {});
-            }
-            skipSaveRef.current = false;
-            return next;
-        });
+        const next = { ...prefsRef.current, ...patch };
+        prefsRef.current = next;
+        setPrefs(next);
+        if (!userId) return;
+        try { localStorage.setItem(KEY(userId), JSON.stringify(next)); } catch {}
+        setDoc(fsDocRef(userId), { navPrefs: next }, { merge: true }).catch(() => {});
     };
 
     return [prefs, save];

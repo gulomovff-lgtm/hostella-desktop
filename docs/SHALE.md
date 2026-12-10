@@ -80,7 +80,7 @@
 
 ## Сайт шале (контракт с сессией сайта, `C:/Users/user/Shale/site`)
 
-Проект `hostella-app-a1e07`, регион `us-central1`. CORS: hostella.uz, myshale.uz, www.myshale.uz, localhost/127.0.0.1:8765.
+Проект `hostella-app-a1e07`, регион `europe-west1`. CORS: hostella.uz, myshale.uz, www.myshale.uz, localhost/127.0.0.1:8765.
 
 - `GET getChaletAvailability?from&to` → `{ ok, active, chalets:[{id,name,capacity,price,weekendPrice,minNightsWeekend}],
   busy:{chaletN:['YYYY-MM-DD',…]}, checkInHour, checkOutHour, holdHours, depositAmount, maxNights, currency, bot }`.
@@ -163,7 +163,7 @@ chaletId}`, персоналу просьба (тип reschedule). Админи�
   return_url — `returnUrl` из тела, если начинается с `https://myshale.uz/`, иначе `https://myshale.uz/booking?paid=SH-XXXXXX`.
   Click не подключён — `payUrl: null`.
 - **chaletClick** (POST x-www-form-urlencoded, Prepare и Complete на одном адресе) — в кабинете Click указать
-  `https://us-central1-hostella-app-a1e07.cloudfunctions.net/chaletClick` в обоих полях.
+  `https://europe-west1-hostella-app-a1e07.cloudfunctions.net/chaletClick` в обоих полях.
   - Prepare: бронь есть, `booking`, не подтверждена, срок не прошёл, сумма = `prepayPlanned` → `merchant_prepare_id`
     (счётчик `settings/clickSeq.n`); срок брони продлевается до «сейчас + 30 мин», если короче. Транзакция —
     `clickTransactions/{click_trans_id}` (только сервер). Повтор — тот же ответ.

@@ -103,7 +103,7 @@ test('секреты кадастра — на сервере по филиал�
   assert.doesNotMatch(pub, /eimzoPassword: st\.eimzoPassword|number: c\.number|phone: c\.phone/, 'маски без открытых значений');
   // Открытые значения забирает главный процесс, не рендерер
   assert.match(mainSrc, /action: 'secrets'/);
-  assert.match(mainSrc, /const VAULT_URL_RX = \/\^https:\\\/\\\/\(\?:europe-west1\|us-central1\)-\[a-z0-9-\]\+\\\.cloudfunctions\\\.net\\\/kadastrVault\$\//, 'секреты — только с функции проекта (Европа; США — до удаления)');
+  assert.match(mainSrc, /const VAULT_URL_RX = \/\^https:\\\/\\\/europe-west1-\[a-z0-9-\]\+\\\.cloudfunctions\\\.net\\\/kadastrVault\$\//, 'секреты — только с функции проекта (Европа)');
   assert.doesNotMatch(preloadSrc, /kadastrSettingsGet|kadastr-settings-get/, 'прежние локальные настройки убраны');
   const vaultUi = readFileSync(new URL('../src/utils/kadastrVault.js', import.meta.url), 'utf8');
   assert.doesNotMatch(vaultUi, /action: 'secrets'/, 'интерфейс секреты не запрашивает');
