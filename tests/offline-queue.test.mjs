@@ -49,3 +49,13 @@ test('расход и возврат без сети уходят и через 
   assert.match(late, /Расход 50 000$/);
   assert.equal(delayedTelegramText(entry(30_000, { text: 'Расход' }), NOW), 'Расход', 'ушло почти сразу — без пометки');
 });
+
+test('отказ сервера не по содержанию — уведомление остаётся в очереди (7–10.12.2026)', async () => {
+  const { isRetryableRefusal, MAX_INTERNAL_TRIES } = await import('../src/utils/offlineQueue.js');
+  for (const c of ['unauthenticated', 'permission-denied', 'not-found', 'resource-exhausted']) {
+    assert.equal(isRetryableRefusal({ code: 'functions/' + c }, 500), true, c);
+  }
+  assert.equal(isRetryableRefusal({ code: 'functions/invalid-argument' }), false);
+  assert.equal(isRetryableRefusal({ code: 'functions/internal' }, MAX_INTERNAL_TRIES - 1), true);
+  assert.equal(isRetryableRefusal({ code: 'functions/internal' }, MAX_INTERNAL_TRIES), false, 'копиями не засыпаем');
+});

@@ -57,7 +57,8 @@ test('пароль ЭЦП печатается только в окно E-IMZO �
   assert.doesNotMatch(kp.EIMZO_PS, /diag[^\n]*\$pw/i, 'пароль не попадает в подробности');
   assert.match(kp.EIMZO_PS, /-OutputAssembly \$dll/, 'помощник собирается один раз и кэшируется');
   assert.match(kp.EIMZO_PS, /\[Console\]::In\.ReadLine\(\)/);
-  assert.match(kp.EIMZO_PS, /if \(\[HWin\]::Mine\(\)\)/, 'перед вводом впереди окно E-IMZO');
+  assert.match(kp.EIMZO_PS, /IsAwt\(h\) && IsEimzo\(h\)/, 'только окна Java, не окно с похожим заголовком');
+  assert.match(kp.EIMZO_PS, /\[HWin\]::Mine\(\) -and \[HWin\]::TypeInto/, 'клавишами — только когда впереди окно E-IMZO');
   assert.match(kp.EIMZO_PS, /if \(!Mine\(\)\) return "focus_lost"/, 'перед каждой клавишей — окно E-IMZO');
   const fn = kp.startEimzoHelper.toString();
   assert.match(fn, /ps\.stdin\.write\(String\(password\)/);
@@ -67,14 +68,25 @@ test('пароль ЭЦП печатается только в окно E-IMZO �
 test('окно пароля E-IMZO прозрачное на время ввода, помощник готов заранее (20.11.2026)', () => {
   assert.match(kp.EIMZO_PS, /if \(\$hide\) \{ \[HWin\]::Hide\(\$h\) \}/);
   assert.match(kp.EIMZO_PS, /SetLayeredWindowAttributes\(h, 0, 0, 2\)/, 'альфа 0');
-  // Не вышло вперёд / не напечатали / окно осталось — снова видно, ввести руками
+  // Программа не смогла — окно снова видно, пароль вводит человек
   const loop = kp.EIMZO_PS.slice(kp.EIMZO_PS.indexOf('while ((Get-Date)'));
-  assert.equal((loop.match(/\[HWin\]::Reveal\(\$h\)/g) || []).length, 3);
+  assert.equal((loop.match(/\[HWin\]::Reveal\(\$h\)/g) || []).length, 1);
   assert.match(kp.EIMZO_PS, /\$go = \[Console\]::In\.ReadLine\(\)\s+if \(\$go -ne 'go'\)/, 'ищет окно только после «Kirish»');
   const run = mainSrc.slice(mainSrc.indexOf('async function kadastrLoginRun'), mainSrc.indexOf('async function kadastrLoginRun') + 4000);
   assert.ok(run.indexOf('startEimzoHelper(') < run.indexOf('buildOneIdLoginScript('), 'помощник запущен до выбора ключа');
   assert.match(run, /if \(!r \|\| r\.status !== 'clicked'\) helper\.cancel\(\)/);
   assert.match(run, /const typed = await helper\.go\(\)/);
+});
+
+test('пароль ЭЦП — сообщениями в окно: работе кассира не мешает (11.12.2026)', () => {
+  const loop = kp.EIMZO_PS.slice(kp.EIMZO_PS.indexOf('while ((Get-Date)'));
+  assert.ok(loop.indexOf('[HWin]::Direct($pw, $h)') < loop.indexOf('[HWin]::TypeInto('), 'сначала сообщениями');
+  assert.match(loop, /GiveBack\(\)/, 'фокус возвращается туда, где человек работал');
+  assert.match(loop, /-not \$how -and \[HWin\]::IdleMs\(\) -gt 2000/, 'клавишами — только если человек не работает');
+  const direct = kp.EIMZO_PS.slice(kp.EIMZO_PS.indexOf('static bool Direct'), kp.EIMZO_PS.indexOf('static string TypeInto'));
+  assert.match(direct, /0x0286/); assert.doesNotMatch(direct, /Key\(|SetForegroundWindow/);
+  // C#-строка: \d в ней не собирается, и помощник молча не работал
+  assert.doesNotMatch(kp.EIMZO_PS.match(/PwTitle = .*/)[0], /\\[dDwWsS]/);
 });
 
 test('e-mehmon ответил 502/503 — окно не мешает работать (20.11.2026)', () => {

@@ -40,3 +40,14 @@ test('вечерняя сводка: пусто — без сообщения; �
   assert.ok(text.indexOf('e-mehmon') < text.indexOf('Telegram'));
   assert.match(text, /<b>e-mehmon<\/b> · 4/);
 });
+
+test('сводка: у каждой ошибки — филиал, у общей — сколько где', () => {
+  const text = server.digestText([
+    { kind: 'telegram', message: 'a', count: 8, hostelId: 'hostel1', byHostel: { hostel1: 3, hostel2: 5 } },
+    { kind: 'telegram', message: 'b', count: 2, hostelId: 'hostel3' },
+    { kind: 'function', message: 'c', count: 1 },
+  ], '2026-12-11', server.ERROR_KINDS);
+  assert.match(text, /• a ×8 · 2-й 5, 1-й 3\n/);
+  assert.match(text, /• b ×2 · шале\n/);
+  assert.match(text, /• c ×1$/m);
+});

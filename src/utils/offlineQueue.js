@@ -37,6 +37,21 @@ export const isFreshTelegram = (entry, now = Date.now()) => {
   return now - ts <= max;
 };
 
+/**
+ * Сервер не принял уведомление, но оно тут ни при чём: функция закрыта или
+ * удалена, вход протух, лимит, сбой внутри функции. 7–10.12.2026 так
+ * выбросились уведомления о расходах: отказ считался окончательным. Теперь
+ * такие ждут в очереди свой срок (деньги — 7 дней). Сбой внутри функции
+ * ('internal') мог случиться уже после отправки — повторяем не больше 5 раз,
+ * чтобы не засыпать владельца копиями.
+ */
+export const MAX_INTERNAL_TRIES = 5;
+export const isRetryableRefusal = (error, tries = 0) => {
+  const code = String(error?.code || '').replace(/^functions\//, '');
+  if (code === 'internal') return tries < MAX_INTERNAL_TRIES;
+  return ['unauthenticated', 'permission-denied', 'not-found', 'resource-exhausted'].includes(code);
+};
+
 /** Текст отложенного уведомления: опоздало больше чем на 2 минуты — пометка со временем события. */
 export const delayedTelegramText = (entry, now = Date.now()) => {
   const ts = entry?._queuedAt ? new Date(entry._queuedAt).getTime() : NaN;
@@ -44,7 +59,7 @@ export const delayedTelegramText = (entry, now = Date.now()) => {
   const d = new Date(ts);
   const p2 = (n) => String(n).padStart(2, '0');
   const when = `${p2(d.getDate())}.${p2(d.getMonth() + 1)} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
-  return `⏳ <i>Без сети — отправлено с задержкой. Событие: ${when}</i>
+  return `⏳ <i>Отправлено с задержкой. Событие: ${when}</i>
 ${entry.text || ''}`;
 };
 
@@ -82,6 +97,13 @@ export const enqueueTelegram = (text, notifType, hostelId = null) => {
   const isDup = existing.some(e => e._type === 'telegram' && e.text === text && e.notifType === notifType);
   if (isDup) return null;
   return enqueuePayment({ _type: 'telegram', text, notifType, ...(hostelId ? { hostelId } : {}) });
+};
+
+/** Отметить неудачную попытку отправки */
+export const markTried = (id) => {
+  const queue = getQueue().map(i => (i._id === id ? { ...i, _tries: (i._tries || 0) + 1 } : i));
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+  persistToElectron(queue);
 };
 
 /** Удалить один элемент из очереди по _id */

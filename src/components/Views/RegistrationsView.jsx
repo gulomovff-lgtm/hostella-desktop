@@ -268,7 +268,7 @@ const TaxTotals = ({ guests = [], lang, onNeedHistory }) => {
             {open && (
                 <div className="border-t border-slate-100 px-4 py-3 space-y-2 bg-slate-50/60">
                     <div className="flex items-center justify-between text-sm">
-                        <span className="text-slate-600">🇺🇿 {t('locals')} — <b>{stats.local}</b> {t('peopleShort')}</span>
+                        <span className="text-slate-600"><Flag country="Узбекистан" size={16} /> {t('locals')} — <b>{stats.local}</b> {t('peopleShort')}</span>
                         <span className="font-black text-slate-800 tabular-nums">{fmt(stats.localSum)} {t('sum')}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
@@ -305,15 +305,17 @@ const TaxTotals = ({ guests = [], lang, onNeedHistory }) => {
 // цифры по трём типам (иностранцы / местные / самостоятельные) за период.
 const TURSBOR_TYPES = [
     { key: 'HT', labelKey: 'foreigners',   emoji: '🌍', portalLabelKey: 'tursborForeignPortal' },
-    { key: 'LT', labelKey: 'locals',       emoji: '🇺🇿', portalLabelKey: 'tursborLocalPortal' },
+    { key: 'LT', labelKey: 'locals',       flag: 'Узбекистан', portalLabelKey: 'tursborLocalPortal' },
     { key: 'ST', labelKey: 'selfTourists', emoji: '🎒', portalLabelKey: 'tursborSelfPortal' },
 ];
 
-// Периоды — те же пресеты, что в daterangepicker портала
+// Периоды — те же пресеты, что в daterangepicker портала. Конец — не позже
+// сегодня: с 12.2026 портал дат из будущего не принимает и на «1–31 число»
+// отдавал пустую таблицу, а у нас выходило «0 сум»
 const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 const TURSBOR_RANGES = [
     { key: 'prevMonth', labelKey: 'rangePrevMonth', calc: () => { const n = new Date(); return [new Date(n.getFullYear(), n.getMonth() - 1, 1), new Date(n.getFullYear(), n.getMonth(), 0)]; } },
-    { key: 'thisMonth', labelKey: 'rangeThisMonth', calc: () => { const n = new Date(); return [new Date(n.getFullYear(), n.getMonth(), 1), new Date(n.getFullYear(), n.getMonth() + 1, 0)]; } },
+    { key: 'thisMonth', labelKey: 'rangeThisMonth', calc: () => { const n = new Date(); return [new Date(n.getFullYear(), n.getMonth(), 1), n]; } },
     { key: 'last30',    labelKey: 'rangeLast30',    calc: () => { const n = new Date(); const f = new Date(n); f.setDate(f.getDate() - 29); return [f, n]; } },
     { key: 'last7',     labelKey: 'rangeLast7',     calc: () => { const n = new Date(); const f = new Date(n); f.setDate(f.getDate() - 6); return [f, n]; } },
     { key: 'thisYear',  labelKey: 'rangeThisYear',  calc: () => { const n = new Date(); return [new Date(n.getFullYear(), 0, 1), n]; } },
@@ -334,7 +336,9 @@ const TursborPanel = ({ hostelId, lang }) => {
     const period = useMemo(() => {
         if (rangeKey === 'custom') {
             if (!customFrom || !customTo) return { range: '', label: t('selectDates') };
-            return { range: `${customFrom} ~ ${customTo}`, label: `${customFrom} — ${customTo}` };
+            const today = iso(new Date());
+            const to = customTo > today ? today : customTo;
+            return { range: `${customFrom} ~ ${to}`, label: `${customFrom} — ${to}` };
         }
         const preset = TURSBOR_RANGES.find(r => r.key === rangeKey) || TURSBOR_RANGES[0];
         const [from, to] = preset.calc();
@@ -386,8 +390,8 @@ const TursborPanel = ({ hostelId, lang }) => {
             </div>
 
             {/* Фильтры — как на портале: Тип + Период */}
-            <div className="px-4 pb-3 flex items-end gap-3 flex-wrap border-t border-slate-100 pt-3">
-                <div className="min-w-[210px]">
+            <div className="px-4 pb-3 flex items-end gap-3 flex-wrap md:flex-nowrap border-t border-slate-100 pt-3">
+                <div className="flex-1 min-w-[150px]">
                     <label className="block text-[10px] font-black text-slate-400 uppercase tracking-wide mb-1">{t('typeLabel')}</label>
                     <select value={typeKey} onChange={e => setTypeKey(e.target.value)}
                         className="w-full px-3 py-2 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:border-indigo-500">
@@ -395,15 +399,15 @@ const TursborPanel = ({ hostelId, lang }) => {
                         {TURSBOR_TYPES.map(ty => <option key={ty.key} value={ty.key}>{t(ty.portalLabelKey)}</option>)}
                     </select>
                 </div>
-                <div className="min-w-[180px]">
-                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-wide mb-1">{t('period')}</label>
+                <div className="flex-1 min-w-[150px]">
+                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-wide mb-1 truncate">{t('period')}{period.range && <span className="ml-1.5 font-bold normal-case tracking-normal tabular-nums">{period.range}</span>}</label>
                     <select value={rangeKey} onChange={e => changeRange(e.target.value)}
                         className="w-full px-3 py-2 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:border-indigo-500">
                         {TURSBOR_RANGES.map(r => <option key={r.key} value={r.key}>{t(r.labelKey)}</option>)}
                     </select>
                 </div>
                 {rangeKey === 'custom' && (
-                    <div className="flex items-end gap-2">
+                    <div className="flex items-end gap-2 shrink-0">
                         <div>
                             <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">{t('from')}</label>
                             <input type="date" value={customFrom} onChange={e => { setCustomFrom(e.target.value); setRes(null); }}
@@ -417,11 +421,10 @@ const TursborPanel = ({ hostelId, lang }) => {
                     </div>
                 )}
                 <button onClick={() => { setOpen(true); load(); }} disabled={loading || !period.range}
-                    className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black shadow-sm transition-all active:scale-95 disabled:opacity-50">
+                    className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black shadow-sm transition-all active:scale-95 disabled:opacity-50">
                     <Search size={15} className={loading ? 'animate-pulse' : ''} />
                     {loading ? t('loading2') : res ? t('update') : t('show')}
                 </button>
-                {period.range && <span className="text-[11px] text-slate-400 pb-2">{period.range}</span>}
             </div>
 
             {open && res && (
@@ -445,7 +448,7 @@ const TursborPanel = ({ hostelId, lang }) => {
                                 return (
                                     <div key={ty.key} className="bg-white border border-slate-200 rounded-xl px-3 py-2.5">
                                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                                            <span className="text-sm font-black text-slate-700">{ty.emoji} {t(ty.labelKey)}</span>
+                                            <span className="text-sm font-black text-slate-700">{ty.flag ? <Flag country={ty.flag} size={18} /> : ty.emoji} {t(ty.labelKey)}</span>
                                             {err ? <span className="text-xs text-rose-500">{err}</span> : (
                                                 <span className="text-base font-black text-slate-800 tabular-nums">{fmt(sumOf(ty.key))} {t('sum')}</span>
                                             )}
@@ -715,15 +718,15 @@ const RegistrationsView = ({
 
     return (
         <div className="min-h-full bg-slate-50">
-            <div className="max-w-3xl mx-auto px-4 py-5">
+            <div className="max-w-[1320px] mx-auto px-3 md:px-5 py-4">
 
                 {/* ═══ ГЛАВНЫЙ ЭКРАН ═══ */}
                 {screen === 'home' && (
                     <>
                         {/* Заголовок + главные кнопки */}
-                        <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
-                            <div className="flex items-center gap-3">
-                                <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center shadow-md shadow-indigo-200">
+                        <div className="flex items-center justify-between gap-3 flex-wrap md:flex-nowrap mb-5">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <span className="shrink-0 w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center shadow-md shadow-indigo-200">
                                     <ClipboardCheck size={22} className="text-white" />
                                 </span>
                                 <div>
@@ -764,10 +767,10 @@ const RegistrationsView = ({
                                     </div>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex items-center gap-2 flex-wrap md:flex-nowrap md:shrink-0 whitespace-nowrap">
                                 {onSyncEmehmon && (
                                     <button onClick={onSyncEmehmon} disabled={emehmonSyncing}
-                                        className="flex items-center gap-2 px-4 py-3 rounded-xl bg-white border-2 border-slate-200 hover:border-indigo-300 text-slate-600 text-sm font-black shadow-sm transition-all active:scale-95 disabled:opacity-50">
+                                        className="flex items-center gap-2 px-3 lg:px-4 py-3 rounded-xl bg-white border-2 border-slate-200 hover:border-indigo-300 text-slate-600 text-sm font-black shadow-sm transition-all active:scale-95 disabled:opacity-50">
                                         <RefreshCw size={16} className={emehmonSyncing ? 'animate-spin' : ''} />
                                         {emehmonSyncing ? t('checking') : t('update')}
                                     </button>
@@ -775,13 +778,13 @@ const RegistrationsView = ({
                                 {canAct && onRecalcAmounts && (
                                     <button onClick={onRecalcAmounts}
                                         title={t('recalcAmountsTitle')}
-                                        className="flex items-center gap-2 px-4 py-3 rounded-xl bg-white border-2 border-slate-200 hover:border-emerald-300 text-slate-600 text-sm font-black shadow-sm transition-all active:scale-95">
+                                        className="flex items-center gap-2 px-3 lg:px-4 py-3 rounded-xl bg-white border-2 border-slate-200 hover:border-emerald-300 text-slate-600 text-sm font-black shadow-sm transition-all active:scale-95">
                                         <Calculator size={16} /> {t('amounts')}
                                     </button>
                                 )}
                                 {canAct && (
                                     <button onClick={onOpenRegister}
-                                        className="flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black shadow-md shadow-indigo-200 transition-all active:scale-95">
+                                        className="flex items-center gap-2 px-4 lg:px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black shadow-md shadow-indigo-200 transition-all active:scale-95">
                                         <Plus size={18} /> {t('registerGuest')}
                                     </button>
                                 )}
@@ -821,12 +824,14 @@ const RegistrationsView = ({
                         {recentSheets.length > 0 && (
                             <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
                                 <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">{t('emsRecent')}</div>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
                                     {recentSheets.map(g => (
                                         <button key={g.id} type="button" onClick={onOpenGuest ? () => onOpenGuest(g) : undefined}
                                             title={t('emsRecentHint')}
-                                            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">
-                                            <FileText size={14} /> {g.fullName} · {new Date(g.emehmonSheet.at).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })}
+                                            className="flex items-center gap-2 min-w-0 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">
+                                            <FileText size={14} className="shrink-0" />
+                                            <span className="truncate flex-1 text-left">{g.fullName}</span>
+                                            <span className="shrink-0 text-slate-400 tabular-nums">{new Date(g.emehmonSheet.at).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })}</span>
                                         </button>
                                     ))}
                                 </div>

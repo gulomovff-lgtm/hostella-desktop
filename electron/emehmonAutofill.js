@@ -827,14 +827,27 @@ function buildTursborFetchScript(payload) {
     };
     var strip = function(v){ return String(v == null ? '' : v).replace(/<[^>]*>/g, '').replace(/&nbsp;/g,' ').trim(); };
 
+    // Список колонок — как шлёт таблица самой страницы (порядок от 12.2026)
+    var COLS = ['id','district_name','hotel','hotel_company','inn','rooms','beds','stars','qty','lived','minsalary','percent','tursbor','tp_lived','real_tursbor','id_hotel','details'];
+    var colsQ = COLS.map(function(c, i){
+      var p = '&columns%5B' + i + '%5D%5B';
+      var name = c === 'id' || c === 'details' ? c : '"' + c + '"';
+      return p + 'data%5D=' + c + p + 'name%5D=' + encodeURIComponent(name)
+        + p + 'searchable%5D=' + (c === 'id_hotel' || c === 'details' ? 'false' : 'true') + p + 'orderable%5D=' + (c === 'details' ? 'false' : 'true')
+        + p + 'search%5D%5Bvalue%5D=' + p + 'search%5D%5Bregex%5D=false';
+    }).join('');
+
     async function fetchType(tp){
-      var url = '/tursborpays/data?draw=1&start=0&length=2000'
+      var url = '/tursborpays/data?draw=1' + colsQ + '&start=0&length=2000&search%5Bvalue%5D=&search%5Bregex%5D=false'
               + '&tp=' + encodeURIComponent(tp)
               + '&date_range=' + encodeURIComponent(RANGE);
       var res = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
       if (!res.ok) return { tp: tp, error: 'HTTP ' + res.status, rows: [] };
-      var j = await res.json();
-      var list = (j && j.data) || [];
+      var j = null;
+      try { j = await res.json(); } catch (e) {}
+      // Не таблица — это отказ портала, а не «0 сум» (11.12.2026)
+      if (!j || !Array.isArray(j.data) || j.error) return { tp: tp, error: String((j && (j.error || j.message)) || 'ответ портала не распознан').slice(0, 160), rows: [] };
+      var list = j.data;
       var rows = list.map(function(d){
         return {
           hotel:    strip(d.hotel),

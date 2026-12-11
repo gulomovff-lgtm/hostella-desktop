@@ -1409,6 +1409,16 @@ ipcMain.handle('kadastr-register', (_e, payload) => {
 ipcMain.handle('kadastr-status', () => {
   return { loggedIn: !!(kadastrWindow && !kadastrWindow.isDestroyed() && onListovka(kadastrWindow)) };
 });
+// Вход кадастра держим живым: сайт забывает его через какое-то время без
+// обращений, и каждая сверка снова вызывала ЭЦП (11.12.2026). Раз в 10 минут
+// тихо открываем страницу сайта; сам вход это никогда не запускает.
+setInterval(() => {
+  const w = kadastrWindow;
+  if (!w || w.isDestroyed() || !onListovka(w)) return;
+  kadQueue('держу вход', 30 * 1000, () => (w.isDestroyed() || !onListovka(w)) ? null
+    : kadJs(w, "fetch('/listovka', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.status)", true, 20000)
+  ).catch(() => {});
+}, 10 * 60 * 1000).unref();
 ipcMain.handle('kadastr-login', (_e, payload) => {
   const data = payload || {};
   return kadQueue('login', 720 * 1000, async () => {

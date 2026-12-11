@@ -3,7 +3,7 @@ import { disableNetwork, enableNetwork } from 'firebase/firestore';
 import { db } from '../firebase';
 import { pendingWrites, onPendingChange } from '../utils/fsWrite';
 import { reportError } from '../utils/errorLog';
-import { serverLinkTick } from '../utils/serverLink';
+import { serverLinkTick, noInternetNow } from '../utils/serverLink';
 
 const SHOW_AFTER_MS = 30 * 1000;   // полоска кассиру
 const KICK_AFTER_MS = 45 * 1000;   // переподключение базы
@@ -41,7 +41,8 @@ export function useSyncWatchdog() {
       if (age > KICK_AFTER_MS && online) {
         if (!stuckSince) { stuckSince = oldestAt; kicks = 0; alerted = false; peak = 0; }
         peak = Math.max(peak, count);
-        if (!alerted && age > CRITICAL_MS) {
+        // Нет интернета — не тревога: обрыв запишет utils/serverLink.js
+        if (!alerted && age > CRITICAL_MS && !noInternetNow()) {
           alerted = true;
           reportError('sync', 'firestore.pending', `Записи не доходят до сервера ${Math.round(age / 60000)} мин при работающем интернете`,
             { pending: count, kicks }, { severity: 'critical' });

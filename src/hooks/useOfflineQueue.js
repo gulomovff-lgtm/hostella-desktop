@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadFromElectron, getQueue, dequeuePayment, isFreshTelegram, delayedTelegramText } from '../utils/offlineQueue';
+import { loadFromElectron, getQueue, dequeuePayment, isFreshTelegram, delayedTelegramText, isRetryableRefusal, markTried } from '../utils/offlineQueue';
 import { closeSession } from '../utils/session';
 import { sendTelegramMessage, isNetworkFailure } from '../utils/telegram';
 import { reportError } from '../utils/errorLog';
@@ -15,8 +15,10 @@ import { reportError } from '../utils/errorLog';
  *  1. Флаш ждёт загрузки файла Electron (queueLoaded). Иначе очередь чистится
  *     «вхолостую» раньше, чем файл догрузится, записи оседают в localStorage
  *     и уходят при следующем восстановлении сети — через недели.
- *  2. Уведомления старше 12 часов (isFreshTelegram) выбрасываются молча:
- *     «Новое заселение» через неделю после события дезинформирует.
+ *  2. Уведомления старше 12 часов (деньги — 7 дней, isFreshTelegram)
+ *     выбрасываются: «Новое заселение» через неделю дезинформирует.
+ *  3. Отказ сервера не по содержанию (isRetryableRefusal) — не повод
+ *     выбросить: запись ждёт следующей попытки.
  *
  * @param {boolean}  isOnline — есть ли связь с Firestore
  * @param {function} showNotification — тост для кассира
@@ -71,6 +73,7 @@ export function useOfflineQueue({ isOnline, showNotification }) {
             sentTg++;
           } catch (err) {
             if (isNetworkFailure(err)) break;       // сеть снова пропала — дошлём позже
+            if (isRetryableRefusal(err, e._tries)) { markTried(e._id); break; } // ждём, в журнал не повторяем
             console.warn('[offlineQueue] уведомление отклонено сервером:', err?.message);
             reportError('telegram', 'telegram.queue', err?.code || err?.message || err, { type: e.notifType || '' });
             dequeuePayment(e._id);                  // отказ по существу — повтор не поможет

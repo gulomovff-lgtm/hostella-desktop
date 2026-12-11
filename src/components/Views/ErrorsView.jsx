@@ -62,7 +62,7 @@ export default function ErrorsView({ currentUser, showNotification }) {
 
   const isOpen = (r) => !r.resolved || (r.lastAt && r.resolvedAt && r.lastAt > r.resolvedAt);
 
-  const base = useMemo(() => (rows || []).filter(r => (!hostel || r.hostelId === hostel) && (!openOnly || isOpen(r))),
+  const base = useMemo(() => (rows || []).filter(r => (!hostel || r.hostelId === hostel || r.byHostel?.[hostel] > 0) && (!openOnly || isOpen(r))),
     [rows, hostel, openOnly]);
   const kindCounts = useMemo(() => {
     const m = {};
@@ -144,7 +144,9 @@ export default function ErrorsView({ currentUser, showNotification }) {
                   <div className="mt-1 text-xs text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5">
                     <span className="font-mono">{r.context}</span>
                     <span className="tabular-nums">последняя {fmtTime(r.lastAt)}{r.firstAt && r.firstAt !== r.lastAt ? ` · первая ${fmtTime(r.firstAt)}` : ''}</span>
-                    {r.hostelId && <span>{hostelName(r.hostelId)}</span>}
+                    {Object.keys(r.byHostel || {}).length > 1
+                      ? <span>{Object.entries(r.byHostel).map(([h, n]) => `${hostelName(h)} ×${n}`).join(', ')}</span>
+                      : r.hostelId && <span>{hostelName(r.hostelId)}</span>}
                     {r.user && <span>{r.user}</span>}
                     {(r.version || r.platform) && <span>{r.version ? 'v' + r.version : ''} {r.platform || ''}</span>}
                   </div>

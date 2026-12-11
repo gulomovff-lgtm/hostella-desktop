@@ -1,6 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase';
-import { enqueueTelegram } from './offlineQueue';
+import { enqueueTelegram, isRetryableRefusal } from './offlineQueue';
 import { reportError } from './errorLog';
 
 // API токен не хранится на фронте — всё через Cloud Functions
@@ -51,6 +51,8 @@ export const sendTelegramMessage = async (text, notificationType = null, chatIds
         if (hid) payload.hostelId = hid;
 
         const result = await sendMessage(payload);
+        // Сервер не прочитал получателей — никому не ушло, хотя ошибки нет
+        if (result.data?.skipped === 'settings_error') throw Object.assign(new Error('settings_error'), { code: 'functions/unavailable' });
         return result.data;
     } catch (error) {
         if (throwOnError) throw error;
@@ -61,10 +63,14 @@ export const sendTelegramMessage = async (text, notificationType = null, chatIds
             enqueueTelegram(text, notificationType, hid);
             return null;
         }
+        // Отказ не по содержанию (закрытая функция, протухший вход) — в очередь;
+        // в журнал — один раз, здесь
+        const queued = !chatIds && isRetryableRefusal(error);
+        if (queued) enqueueTelegram(text, notificationType, hid);
         // Ошибку не пробрасываем — фоновые уведомления не должны ломать UX
         console.error('Telegram notification failed:', error?.message);
         reportError('telegram', 'telegram.send', error?.code || error?.message || error,
-            { type: notificationType || (chatIds ? 'direct' : 'manual'), message: String(error?.message || '').slice(0, 200) });
+            { type: notificationType || (chatIds ? 'direct' : 'manual'), message: String(error?.message || '').slice(0, 200), queued });
         return null;
     }
 };

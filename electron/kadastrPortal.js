@@ -365,12 +365,16 @@ const PAY_DONE_CHECK = "(function(){try{var t=document.querySelector('.swal2-pop
 //  • окна ищутся одним проходом внутри помощника (C#), а не перебором всех
 //    процессов с их путями раз в 0,7 с — на слабой кассе это были секунды;
 //  • окно пароля на время ввода прозрачное (WS_EX_LAYERED, альфа 0): кассир
-//    его не видит, а клавиши оно получает. Не получилось — окно снова видно,
-//    и пароль можно ввести руками.
+//    его не видит. Не получилось — окно снова видно, и пароль можно ввести руками;
+//  • с 11.12.2026 пароль уходит сообщениями ПРЯМО в окно (Direct), а не
+//    нажатиями клавиш: кассир печатал или водил мышью — фокус уходил, и пароль
+//    не вставлялся. Теперь фокус не нужен: он сразу возвращается программе, где
+//    человек работал, и его клавиши с паролем не смешиваются. Проверено на
+//    настоящем окне E-IMZO 6.4 (Java 8). Нажатия клавиш — запасной путь, и
+//    только когда за компьютером никто не работает.
 const EIMZO_PS = `
 $ErrorActionPreference = 'Stop'
 $pw = [Console]::In.ReadLine()
-Add-Type -AssemblyName System.Windows.Forms
 $src = @'
 using System; using System.Runtime.InteropServices; using System.Text;
 using System.Collections.Generic; using System.Text.RegularExpressions;
@@ -405,7 +409,8 @@ public class HWin {
   // Окно E-IMZO: процесс из папки E-IMZO (E-IMZO.exe и его javaw) или Java,
   // чьё окно названо E-IMZO / пароль / kalit (14.11.2026: на кассе хостела №1
   // E-IMZO работал через установленную Java). Путь процесса — один раз на pid.
-  static readonly Regex PwTitle = new Regex("(?i)e-?imzo|parol|\\u043f\\u0430\\u0440\\u043e\\u043b\\u044c|password|kalit|\\u043a\\u043b\\u044e\\u0447");
+  // Заголовок окна пароля — обратный отсчёт: «Отмена через 59 секунд» (11.12.2026)
+  static readonly Regex PwTitle = new Regex("(?i)e-?imzo|parol|\\u043f\\u0430\\u0440\\u043e\\u043b\\u044c|password|kalit|\\u043a\\u043b\\u044e\\u0447|(\\u043e\\u0442\\u043c\\u0435\\u043d|bekor|\\u0431\\u0435\\u043a\\u043e\\u0440|cancel|close).*[0-9]+|^[^0-9]*[0-9]{1,2} ?(s|\\u0441)");
   static readonly Dictionary<uint, string> paths = new Dictionary<uint, string>();
   static string ExePath(uint pid) {
     string v; if (paths.TryGetValue(pid, out v)) return v;
@@ -417,6 +422,9 @@ public class HWin {
     }
     paths[pid] = v; return v;
   }
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  // Окна Java (AWT) — класс SunAwtDialog / SunAwtFrame; прочие окна не трогаем
+  static bool IsAwt(IntPtr h) { StringBuilder sb = new StringBuilder(64); GetClassName(h, sb, 64); return sb.ToString().StartsWith("SunAwt"); }
   static string Title(IntPtr h) { StringBuilder sb = new StringBuilder(256); GetWindowText(h, sb, 256); return sb.ToString(); }
   public static bool IsEimzo(IntPtr h) {
     if (h == IntPtr.Zero) return false;
@@ -433,7 +441,7 @@ public class HWin {
     EnumWindows(delegate(IntPtr h, IntPtr l) {
       if (!IsWindowVisible(h)) return true;
       string t = Title(h); if (t.Length == 0) return true;
-      if (IsEimzo(h)) { found.Add(h); titles.Add(t); }
+      if (IsAwt(h) && IsEimzo(h)) { found.Add(h); titles.Add(t); }
       return true;
     }, IntPtr.Zero);
     Diag = "wins:" + string.Join("|", titles.ToArray());
@@ -444,10 +452,45 @@ public class HWin {
   public static string FgTitle() { return Title(GetForegroundWindow()); }
   // Прозрачное окно по-прежнему получает клавиши, но на экране его нет
   public static void Hide(IntPtr h) {
-    try { SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x80000); SetLayeredWindowAttributes(h, 0, 0, 2); } catch { }
+    // 0x20 — мышь проходит сквозь невидимое окно, а не упирается в него
+    try { SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x80000 | 0x20); SetLayeredWindowAttributes(h, 0, 0, 2); } catch { }
   }
   public static void Reveal(IntPtr h) {
-    try { if (IsWindow(h)) SetLayeredWindowAttributes(h, 0, 255, 2); } catch { }
+    try { if (IsWindow(h)) { SetWindowLong(h, -20, GetWindowLong(h, -20) & ~0x20); SetLayeredWindowAttributes(h, 0, 255, 2); } } catch { }
+  }
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  [StructLayout(LayoutKind.Sequential)] struct LII { public uint cb; public uint time; }
+  [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LII i);
+  // Сколько мс никто не трогал клавиатуру и мышь
+  public static int IdleMs() {
+    LII i = new LII(); i.cb = 8; if (!GetLastInputInfo(ref i)) return 0;
+    return unchecked((int)((uint)Environment.TickCount - i.time));
+  }
+  // Окно, где человек работал до появления E-IMZO, — чтобы вернуть ему фокус
+  static IntPtr prev = IntPtr.Zero;
+  public static void Remember() { IntPtr f = GetForegroundWindow(); if (f != IntPtr.Zero && !IsEimzo(f)) prev = f; }
+  static void Front(IntPtr h) {
+    uint pid; uint fg = GetWindowThreadProcessId(GetForegroundWindow(), out pid), me = GetCurrentThreadId();
+    bool on = fg != 0 && fg != me && AttachThreadInput(me, fg, true);
+    try { SetForegroundWindow(h); } finally { if (on) AttachThreadInput(me, fg, false); }
+  }
+  public static void GiveBack() { if (prev != IntPtr.Zero && IsWindow(prev) && Mine()) Front(prev); }
+  public static void Take(IntPtr h) { if (!Mine()) Front(h); }
+  public static bool Gone(IntPtr h) { return !IsWindow(h) || !IsWindowVisible(h); }
+  // Пароль — сообщениями в само окно. WM_IME_CHAR Java принимает как готовый
+  // символ: раскладка, Shift и Caps Lock не влияют. WM_ACTIVATE — чтобы Java
+  // считала окно рабочим, хотя впереди другая программа. Enter — «ОК».
+  public static bool Direct(string s, IntPtr h) {
+    PostMessage(h, 0x0006, (IntPtr)1, IntPtr.Zero);
+    System.Threading.Thread.Sleep(250);
+    for (int i = 0; i < 40; i++) PostMessage(h, 0x0286, (IntPtr)8, IntPtr.Zero);
+    foreach (char c in s) PostMessage(h, 0x0286, (IntPtr)c, IntPtr.Zero);
+    System.Threading.Thread.Sleep(200);
+    PostMessage(h, 0x0100, (IntPtr)13, (IntPtr)0x001C0001);
+    PostMessage(h, 0x0101, (IntPtr)13, (IntPtr)unchecked((int)0xC01C0001));
+    for (int i = 0; i < 30; i++) { System.Threading.Thread.Sleep(100); if (Gone(h)) return true; }
+    return false;
   }
   // Ввод пароля в окно E-IMZO (Java). История (13.11.2026):
   //  • SendKeys — клавиши в текущей раскладке: при русской получалась кириллица;
@@ -502,38 +545,42 @@ function ProcDiag {
   'procs:' + (($all | Select-Object -First 4 | ForEach-Object { try { $_.ProcessName + '=' + $_.Path } catch { $_.ProcessName } }) -join ';')
 }
 $deadline = (Get-Date).AddSeconds([int]$env:HOSTELLA_EIMZO_WAIT)
-$seen = $false
 $h = [IntPtr]::Zero
 while ((Get-Date) -lt $deadline) {
+  [HWin]::Remember()
   $h = [HWin]::Find()
-  # Окно пароля было и пропало до ввода — кассир нажал «Отмена» или крестик
-  if ($seen -and $h -eq [IntPtr]::Zero) { Write-Output ('diag: ' + [HWin]::Diag); Write-Output 'closed'; exit 0 }
   if ($h -ne [IntPtr]::Zero) {
-    $seen = $true
     if ($hide) { [HWin]::Hide($h) }
-    [void][HWin]::ShowWindow($h, 9)
-    [System.Windows.Forms.SendKeys]::SendWait('%')
-    [void][HWin]::SetForegroundWindow($h)
-    Start-Sleep -Milliseconds 300
-    if ([HWin]::Mine()) {
-      Start-Sleep -Milliseconds 400   # окно Java успевает поставить курсор в поле
-      $res = [HWin]::TypeInto($pw, $h)
-      if ($res -eq 'typed') {
-        # Пароль принят — окно закрывается само. Осталось — показываем кассиру
-        for ($i = 0; $i -lt 10; $i++) { Start-Sleep -Milliseconds 400; if (-not [HWin]::IsWindow($h) -or -not [HWin]::IsWindowVisible($h)) { break } }
-      }
-      [HWin]::Reveal($h)
-      Write-Output ('diag: ' + [HWin]::Diag + $(if ($hide) { ' hidden' } else { '' }))
-      Write-Output $res; exit 0
-    } else {
-      # Вперёд не вышло — окно видно, кассир может ввести пароль сам
-      [HWin]::Reveal($h)
-      [HWin]::Diag += ' fg:' + [HWin]::FgTitle()
+    $how = ''
+    for ($try = 1; $try -le 2 -and -not $how; $try++) {
+      # Окно Java успевает поставить курсор в поле; фокус человеку — сразу же
+      for ($i = 0; $i -lt 15; $i++) { [HWin]::GiveBack(); Start-Sleep -Milliseconds 20 }
+      if ([HWin]::Gone($h)) { Write-Output ('diag: ' + [HWin]::Diag); Write-Output 'closed'; exit 0 }
+      if ([HWin]::Direct($pw, $h)) { $how = 'direct' + $try }
     }
+    # Запасной путь — клавишами, только если человек сейчас не печатает и не водит мышью
+    if (-not $how -and [HWin]::IdleMs() -gt 2000) {
+      [void][HWin]::ShowWindow($h, 9)
+      [HWin]::Take($h)
+      Start-Sleep -Milliseconds 400
+      if ([HWin]::Mine() -and [HWin]::TypeInto($pw, $h) -eq 'typed') {
+        for ($i = 0; $i -lt 10 -and -not $how; $i++) { Start-Sleep -Milliseconds 400; if ([HWin]::Gone($h)) { $how = 'keys' } }
+      }
+      [HWin]::GiveBack()
+    }
+    if ($how) {
+      Write-Output ('diag: ' + [HWin]::Diag + ' ' + $how + $(if ($hide) { ' hidden' } else { '' }))
+      Write-Output 'typed'; exit 0
+    }
+    # Программа не смогла — показываем окно, пароль вводит человек. Приняло ли
+    # его E-IMZO или нажали «Отмена», решит страница OneID
+    [HWin]::Reveal($h)
+    while ((Get-Date) -lt $deadline -and -not [HWin]::Gone($h)) { Start-Sleep -Milliseconds 200 }
+    Write-Output ('diag: ' + [HWin]::Diag + ' by-hand fg:' + [HWin]::FgTitle())
+    Write-Output $(if ([HWin]::Gone($h)) { 'typed' } else { 'no_input' }); exit 0
   }
-  Start-Sleep -Milliseconds 100
+  Start-Sleep -Milliseconds 15
 }
-if ($h -ne [IntPtr]::Zero) { [HWin]::Reveal($h) }
 Write-Output ('diag: ' + [HWin]::Diag + ' ' + (ProcDiag))
 Write-Output 'no_window'
 `;

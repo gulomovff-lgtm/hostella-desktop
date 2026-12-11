@@ -21,7 +21,7 @@ export function kadReasonText(reason, t) {
     if (/^eimzo_(closed|cancelled)/.test(code)) return t('kadFail_cancelled');
     if (code === 'eimzo_no_window') return t('kadFail_noWindow');
     if (code === 'eimzo_timeout') return t('kadFail_eimzoTimeout');
-    if (code === 'eimzo_focus_lost') return t('kadFail_focus');
+    if (code === 'eimzo_no_input') return t('kadFail_noInput');
     if (code === 'no_key') return t('kadFail_noKey');
     if (code === 'no_password') return t('kadFail_noPassword');
     if (code === 'oneid_error') return t('kadFail_oneid') + (detail ? ': ' + detail : '');

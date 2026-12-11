@@ -7,6 +7,7 @@
  *
  * Документ: PUBLIC_DATA_PATH/errorLog/<день>_<тип>_<отпечаток>
  *   kind, context, message, severity, day, count, lastAt, firstAt,
+ *   byHostel — сколько раз в каком филиале (строка общая на всех),
  *   hostelId, user, version, platform, device, details,
  *   resolved / resolvedAt / resolvedBy — отметка супера «разобрано».
  * Одинаковая ошибка за день — одна строка со счётчиком (числа в тексте не
@@ -110,10 +111,12 @@ export function flushErrorLog() {
     const ref = doc(db, ...PUBLIC_DATA_PATH, 'errorLog', id);
     // Поля без firstAt/resolved: документ мог создать другой компьютер — merge
     // не перетирает его начало и отметку «разобрано».
+    const hid = e.hostelId || who.hostelId || null;
     const data = {
       kind: e.kind, context: e.context, message: e.message, severity: e.severity, day: e.day,
       count: increment(e.n), lastAt: e.lastAt,
-      hostelId: e.hostelId || who.hostelId || null,
+      hostelId: hid,
+      ...(hid ? { byHostel: { [hid]: increment(e.n) } } : {}),
       user: who.name, userId: who.id, role: who.role,
       version: APP_VERSION, platform: platform(), device,
       details: cleanDetails(e.details),

@@ -45,9 +45,20 @@ async function logServerError(db, base, { kind = 'function', context = '', messa
   }
 }
 
+const HOSTEL_NAMES = { hostel1: '1-й', hostel2: '2-й', hostel3: 'шале' };
+
+/** Где случилось: « · 2-й» или « · 1-й 5, 2-й 3»; неизвестно — пусто. */
+function whereText(r) {
+  const name = (h) => HOSTEL_NAMES[h] || h;
+  const by = Object.entries(r.byHostel || {}).filter(([, n]) => Number(n) > 0).sort((a, b) => b[1] - a[1]);
+  if (by.length > 1) return ` · ${by.map(([h, n]) => `${name(h)} ${n}`).join(', ')}`;
+  const one = by.length ? by[0][0] : r.hostelId;
+  return one && one !== 'all' ? ` · ${name(one)}` : '';
+}
+
 /**
  * Вечерняя сводка: строки журнала за день → текст для Telegram (HTML) или
- * null, если ошибок не было. rows: [{ kind, context, message, count, severity, hostelId }]
+ * null, если ошибок не было. rows: [{ kind, context, message, count, severity, hostelId, byHostel }]
  */
 function digestText(rows, day, kinds) {
   const list = (rows || []).filter(Boolean);
@@ -68,7 +79,7 @@ function digestText(rows, day, kinds) {
     lines.push('', `<b>${esc(kinds[k])}</b> · ${n}`);
     rs.sort((a, b) => (Number(b.count) || 1) - (Number(a.count) || 1)).slice(0, 4).forEach((r) => {
       const unresolved = r.resolved ? ' ✓' : '';
-      lines.push(`• ${esc(String(r.message || '').slice(0, 120))} ×${Number(r.count) || 1}${unresolved}`);
+      lines.push(`• ${esc(String(r.message || '').slice(0, 120))} ×${Number(r.count) || 1}${esc(whereText(r))}${unresolved}`);
     });
     if (rs.length > 4) lines.push(`• …ещё ${rs.length - 4}`);
   }
