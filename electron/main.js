@@ -7,7 +7,7 @@ const dns = require('dns');
 const net = require('net');
 const { autoUpdater } = require('electron-updater');
 const log = require('electron-log');
-const { buildAutofillScript, buildDepartureAutoScript, buildDepartureCheckScript, buildPassportCheckScript, buildListFetchScript, buildTursborFetchScript, buildAutoArrivalScript, buildRecalcScript, buildSheetPrintScript, buildRoomChangeScript } = require('./emehmonAutofill');
+const { buildAccountInfoScript, buildAutofillScript, buildDepartureAutoScript, buildDepartureCheckScript, buildPassportCheckScript, buildListFetchScript, buildTursborFetchScript, buildAutoArrivalScript, buildRecalcScript, buildSheetPrintScript, buildRoomChangeScript } = require('./emehmonAutofill');
 const emehmonSheet = require('./emehmonSheet');
 const kadastrPortal = require('./kadastrPortal');
 
@@ -1500,6 +1500,22 @@ ipcMain.handle('emehmon-tursbor', async (_event, payload) => {
     log.error('[emehmon] tursbor failed:', e.message);
     return { status: 'error', message: e.message };
   }
+});
+
+// Долг по турсбору и депозит портала (только чтение, окно не показываем).
+ipcMain.handle('emehmon-account', (_event, payload) => {
+  const run = autoArrivalChain.then(async () => {
+    try {
+      const win = ensureDepartureWindow((payload || {}).hostelId);
+      await win.loadURL('https://emehmon.uz/tursbor-sverka');
+      return await win.webContents.executeJavaScript(buildAccountInfoScript(), true) || { status: 'error' };
+    } catch (e) {
+      log.warn('[emehmon] account failed:', e.message);
+      return { status: 'error', message: e.message };
+    }
+  });
+  autoArrivalChain = run.catch(() => {});
+  return run;
 });
 
 // IPC Handlers for window control

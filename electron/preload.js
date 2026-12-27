@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Сбои главного процесса: подписка + разбор накопленного при старте
   onMainError: (cb) => subscribe('main-error', cb),
   takePendingErrors: () => ipcRenderer.invoke('take-pending-errors'),
+  emehmonAccount: (payload) => ipcRenderer.invoke('emehmon-account', payload),
   emehmonTursbor: (payload) => ipcRenderer.invoke('emehmon-tursbor', payload),
   // e-mehmon: открыть сохранённый лист убытия (PDF) системным просмотрщиком
   emehmonSheetOpen: (file) => ipcRenderer.invoke('emehmon-sheet-open', file),

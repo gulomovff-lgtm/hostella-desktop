@@ -91,13 +91,13 @@ test('касса считает как сервер: цена дома, загл
   }
   // занятость: дом занят группой (главный + спутник), своя бронь не мешает
   const gs = [
-    { id: 'm', roomId: 'chalet1', status: 'active', chaletGroupId: 'ch_m', checkInDate: ui.stayIso('2026-12-18', 15), checkOutDate: ui.stayIso('2026-12-20', 12), fullName: 'A' },
-    { id: 'c', roomId: 'chalet1', status: 'active', chaletGroupId: 'ch_m', chaletCompanion: true, checkInDate: ui.stayIso('2026-12-18', 15), checkOutDate: ui.stayIso('2026-12-20', 12) },
-    { id: 'b', roomId: 'chalet1', status: 'booking', checkInDate: ui.stayIso('2026-12-22', 15), checkOutDate: ui.stayIso('2026-12-23', 12) },
+    { id: 'm', roomId: 'chalet1', status: 'active', chaletGroupId: 'ch_m', checkInDate: ui.stayIso('2036-12-18', 15), checkOutDate: ui.stayIso('2036-12-20', 12), fullName: 'A' },
+    { id: 'c', roomId: 'chalet1', status: 'active', chaletGroupId: 'ch_m', chaletCompanion: true, checkInDate: ui.stayIso('2036-12-18', 15), checkOutDate: ui.stayIso('2036-12-20', 12) },
+    { id: 'b', roomId: 'chalet1', status: 'booking', checkInDate: ui.stayIso('2036-12-22', 15), checkOutDate: ui.stayIso('2036-12-23', 12) },
   ];
-  assert.equal(ui.houseConflict(gs, 'chalet1', '2026-12-19', 2)?.id, 'm');
-  assert.equal(ui.houseConflict(gs, 'chalet1', '2026-12-20', 2), null, 'заезд в день выезда');
-  assert.equal(ui.houseConflict(gs, 'chalet1', '2026-12-22', 1, ['b']), null, 'своя бронь');
+  assert.equal(ui.houseConflict(gs, 'chalet1', '2036-12-19', 2)?.id, 'm');
+  assert.equal(ui.houseConflict(gs, 'chalet1', '2036-12-20', 2), null, 'заезд в день выезда');
+  assert.equal(ui.houseConflict(gs, 'chalet1', '2036-12-22', 1, ['b']), null, 'своя бронь');
   assert.deepEqual(ui.groupOf(gs, gs[1]).map(g => g.id), ['m', 'c'], 'главный первым');
 });
 

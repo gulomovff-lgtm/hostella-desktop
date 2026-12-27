@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { doc, updateDoc, deleteField, runTransaction, writeBatch } from 'firebase/firestore';
 import { db, PUBLIC_DATA_PATH } from '../firebase';
+import { accountAlerts, accountStale, readAccount, refreshAccount } from '../utils/portalAccount';
 import { getDeviceId } from '../utils/clientTelemetry';
 import { emehmonAmountFor, getLocalDateString, HOSTELS, isStaleSince } from '../utils/helpers';
 import { planRoomReconcile, matchRowToGuest, roomKey, namesOf, classifyPortalError } from '../utils/emehmonRooms';
@@ -31,6 +32,10 @@ const isLocal = (g) => g?.country === LOCAL_COUNTRY;
 // «Mehmon topildi» — портал НАШЁЛ гостя; до 0.15.80 скрипт закрывал это окно
 // крестиком и писал «отказ портала», после чего автомат гостя больше не брал
 // (рабочие 1-го филиала, 03.12.2026). Такую ошибку добор не считает блокирующей.
+// Отказ, в котором гость не виноват: предупреждение уже сохранённого листка или
+// общая ошибка формы/сервера портала. Такую пометку автомат обходит и пробует снова
+// (27.12.2026: портал обновил мастер, и гости навсегда выпадали из очереди).
+export const retryablePortalError = (msg) => /ogohlantirish|заполните все обязательные|исправьте ошибки в полях|xatolarni tuzating|xatolik yuz berdi|saqlab bo.{1,2}lmadi|sana formati/i.test(String(msg || ''));
 export const foundStuckError = (msg) => /topildi/i.test(String(msg || '')) && !/topilmadi/i.test(String(msg || ''));
 const paidOf = (g) => (isContractWorker(g) ? 1 : (typeof g.amountPaid === 'number' ? g.amountPaid : ((g.paidCash || 0) + (g.paidCard || 0) + (g.paidQR || 0))));
 /** Липкий текст ошибки госбазы: тот же, что снимает handleGuestUpdate при правке паспорта. */
@@ -532,7 +537,7 @@ const finishAutoArrival = useCallback(async (guest, res, opts = {}) => {
     if (!silent) showNotification(t('emaRoomMismatch').replace('{name}', name), 'warning');
     return false;
   }
-  if (st === 'portal_error') {
+  if (st === 'portal_error' && !retryablePortalError(res?.message)) {
     if (kind === 'already_active') {
       // Портал говорит, что гость уже в нём: прошлый заезд не выведен или
       // регистрировали вручную без отметки. Сверяем по списку: нашли — ставим
@@ -758,7 +763,7 @@ const runEmehmonCatchup = useCallback(async (hostelId, listOk, pSet, nSet) => {
   const recent = (g) => g.checkInDate && (Date.now() - new Date(g.checkInDate).getTime()) < 5 * 24 * HOURS;
   const candidates = (guests || []).filter(g =>
     g.status === 'active' && isReal(g) && g.country &&
-    !g.emehmonReg && !g.emehmonSkip && (!g.emehmonRegError || foundStuckError(g.emehmonRegError)) &&
+    !g.emehmonReg && !g.emehmonSkip && (!g.emehmonRegError || foundStuckError(g.emehmonRegError) || retryablePortalError(g.emehmonRegError)) &&
     sameHostel(g) && paidOf(g) > 0 && !inCad(g) &&
     (listOk ? !inList(g) : (recent(g) && !g.emehmonRegAt)) &&
     shouldRetryNoRoom(g) && shouldRetryAttempt(g, Date.now(), { listOk }) &&
@@ -1040,6 +1045,11 @@ const runEmehmonSync = useCallback(async (manual = false, hostelOverride = null)
       if (manual) showNotification(t('emaSyncResult').replace('{marked}', toMark.length).replace('{out}', toMarkOut.length), 'success');
     } else if (res?.status === 'need_login') {
       patchEmehmon(hostelId, { status: 'need_login', at: Date.now() });
+      // Вход слетел — регистрация стоит, а кассир об этом не знал: говорим раз в час
+      if (!manual && hostelId === emehmonHostelIdRef.current && Date.now() - loginLostAtRef.current > 60 * 60 * 1000) {
+        loginLostAtRef.current = Date.now();
+        showNotification(t('emaLoginLost'), 'warning');
+      }
       if (manual) showNotification(t('emaLoginRepeat'), 'info');
     } else {
       patchEmehmon(hostelId, { status: 'error', at: Date.now() });
@@ -1064,6 +1074,24 @@ const emehmonHostelIdRef = useRef(emehmonHostelId);
 useEffect(() => { emehmonHostelIdRef.current = emehmonHostelId; }, [emehmonHostelId]);
 const emehmonAccountsRef = useRef({ at: 0, status: null });
 const otherSweepAtRef = useRef(0);
+const loginLostAtRef = useRef(0);
+// Долг по турсбору и депозит — раз в сутки по открытому филиалу; неудача ждёт час
+const accountTryRef = useRef({});
+const checkAccount = async (hostelId) => {
+  if (noRegistration(hostelId) || !accountStale(readAccount(hostelId))) return;
+  if (Date.now() - (accountTryRef.current[hostelId] || 0) < 60 * 60 * 1000) return;
+  accountTryRef.current[hostelId] = Date.now();
+  const r = await refreshAccount(hostelId);
+  if (r.status !== 'ok') return;
+  const sum = (n) => Math.round(n).toLocaleString('ru-RU');
+  const text = accountAlerts(r.acc, todayIso()).map(k =>
+    k === 'overdue' ? t('emaAccOverdue').replace('{sum}', sum(r.acc.current))
+    : k === 'due' ? t('emaAccDue').replace('{sum}', sum(r.acc.expected)).replace('{date}', fmtRu(r.acc.dueDate))
+    : t('emaAccDeposit').replace('{sum}', sum(r.acc.deposit))).join(' ');
+  if (text) showNotification(`e-mehmon, ${HOSTELS[hostelId]?.name || hostelId}: ${text}`, 'warning');
+};
+const checkAccountRef = useRef(checkAccount);
+useEffect(() => { checkAccountRef.current = checkAccount; });
 useEffect(() => {
   if (!window.electronAPI?.emehmonList || !currentUser) return;
   let cancelled = false;
@@ -1073,6 +1101,8 @@ useEffect(() => {
     if (uiBusyRef?.current) return;
     const cur = emehmonHostelIdRef.current;
     await emehmonSyncRef.current(false, cur);
+    if (cancelled || uiBusyRef?.current) return;
+    await checkAccountRef.current(cur);
     if (cancelled || uiBusyRef?.current) return;
     if (Date.now() - otherSweepAtRef.current < OTHER_HOSTEL_SWEEP_MS) return;
     // Учётки перечитываем раз в час — это один документ настроек.

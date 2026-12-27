@@ -5,15 +5,19 @@ import './index.css'
 import './styles/liquid-glass.css'
 import './styles/glass-modal.css'
 import './styles/palette.css'
+import './styles/lite.css'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { BUILD_TS } from './constants/config.js'
+import { initLiteMode } from './utils/liteMode.js'
 
  
 console.info('[Hostella] build:', BUILD_TS)
 
 // Liquid Glass — стиль всей программы (styles/liquid-glass.css), владелец 05.12.2026
 try { document.documentElement.classList.add('lg') } catch { /* не браузер */ }
+// Слабый ПК — облегчённый вид (styles/lite.css)
+try { initLiteMode() } catch { /* не браузер */ }
 
 // ── Простой: окно не в фокусе или свёрнуто — анимации на паузу (index.css,
 // html.motion-idle). Касса часто стоит в фоне за браузером или порталом.

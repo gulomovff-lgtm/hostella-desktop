@@ -519,7 +519,10 @@ const HIDDEN_HELPERS = `
   // Гражданство: Узбекистан — известный код 173; остальные — по «(ISO3)» в тексте опции.
   function selectCitizen(code){ if(!code || code==='UZB') return setSelect('id_citizen','173'); return setSelectByCode('id_citizen', code); }
   function activeTab(){ var a=document.querySelector('#myTab .nav-link.active'); return a? a.id : ''; }
-  function popups(){ return document.querySelectorAll('.jconfirm, .modal.show, .app-modal-content, .swal2-popup'); }
+  // #emh-rc-overlay — окно портала «нет свободных мест» (появилось 12.2026)
+  function popups(){ return document.querySelectorAll('.jconfirm, .modal.show, .app-modal-content, .swal2-popup, #emh-rc-overlay'); }
+  // Окно с position:fixed видно, но offsetParent у него null — vis() его пропускал
+  function seen(el){ return vis(el) || !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); }
   function notFound(){
     var nodes = popups();
     for (var i=0;i<nodes.length;i++){ if (/topilmadi/i.test(nodes[i].textContent||'')) return true; }
@@ -535,7 +538,7 @@ const HIDDEN_HELPERS = `
   function popupText(){
     var nodes = popups();
     for (var i=0;i<nodes.length;i++){
-      if (!vis(nodes[i])) continue;
+      if (!seen(nodes[i])) continue;
       var tx=String(nodes[i].textContent||'').replace(/\\s+/g,' ').trim();
       // «Mehmon topildi» (нашёл в госбазе) — не отказ, его обходит passFoundPopup
       if (tx && !/saqland|muvaffaqiyat/i.test(tx) && !(/topildi/i.test(tx) && !/topilmadi/i.test(tx))) return tx.slice(0,240);
@@ -563,6 +566,29 @@ const HIDDEN_HELPERS = `
       || btns.filter(function(b){ return !/^[×x✕]$/i.test(textOf(b)) && !/close|cancel/i.test(b.className||''); })[0];
     if (ok) { try { ok.click(); } catch(e){} }
     await waitFor(function(){ return activeTab()==='general-info-tab' || vis(byId('datePassport')) || vis(byId('sex')); }, 20, 500);
+  }
+  // Госбаза не ответила: портал открывает вторую вкладку с ПУСТЫМИ полями для
+  // ручного ввода и показывает предупреждение (12.2026). Гость не виноват —
+  // это не «не найден» и не отказ, а повод попробовать позже.
+  function govDown(){
+    if (activeTab()!=='general-info-tab') return false;
+    var a=byId('surname'), b=byId('firstname');
+    return !!(a && b && !String(a.value||'').trim() && !String(b.value||'').trim());
+  }
+  // Обязательные поля вкладки, которые остались пустыми или неверными
+  function missingFields(formId){
+    var f=byId(formId); if(!f) return '';
+    return Array.prototype.map.call(f.querySelectorAll(':invalid, .is-invalid'), function(e){ return labelFor(e) || e.id || e.name || ''; })
+      .filter(function(x,i,a){ return x && a.indexOf(x)===i; }).slice(0,6).join(', ');
+  }
+  // Портал сохранил листок, но с предупреждением «Ogohlantirish»: окно «сохранено»
+  // появится только после «OK». Запись на сервере уже есть — подтверждаем.
+  function passSaveWarning(){
+    var p=document.querySelector('.swal2-popup'); if(!seen(p) || !/ogohlantirish/i.test(p.textContent||'')) return '';
+    var ok=p.querySelector('.swal2-confirm'); if(!ok) return '';
+    var tx=textOf(p).slice(0,240);
+    ok.click();
+    return tx;
   }
   // Что портал подсветил в форме, если «Сохранить» не дал успеха и окна нет:
   // красные подписи и поля с ошибкой. Раньше такой исход был немым
@@ -701,8 +727,10 @@ function buildPassportCheckScript(guest) {
     fcb.click();
 
     // 3) вердикт: «не найден» либо переход на general-info
-    if (!(await waitFor(function(){ return notFound() || foundPopup() || popupText() || activeTab()==='general-info-tab' || vis(byId('datePassport')) || vis(byId('sex')); }, 40, 500))) return { status:'check_timeout' };
-    if (notFound()) return { status:'not_found', notFoundText: notFoundText() };
+    if (!(await waitFor(function(){ return notFound() || foundPopup() || popupText() || activeTab()==='general-info-tab' || vis(byId('datePassport')) || vis(byId('sex')); }, 90, 500))) return { status:'check_timeout' };
+    await sleep(600);
+    if (govDown()) { await sleep(1500); if (govDown()) return { status:'gov_down', message: popupText() }; }
+    if (activeTab()!=='general-info-tab' && notFound()) return { status:'not_found', notFoundText: notFoundText() };
     await passFoundPopup();
     // Окно «Mehmon topildi» не ушло — повторим позже (след и пауза), а не «отказ портала»
     if (foundPopup() && activeTab()!=='general-info-tab') return { status:'found_stuck' };
@@ -888,6 +916,23 @@ function buildTursborFetchScript(payload) {
     } catch(e){}
 
     return { status: 'ok', range: RANGE, data: out, brvText: brvTxt, depositText: depTxt };
+  } catch(e){ return { status:'error', message:(e&&e.message)||String(e) }; }
+})();`;
+}
+
+// ── Деньги портала: долг по турсбору и депозит ────────────────────────────────
+// Открыта /tursbor-sverka (акт сверки по ИНН). Только чтение. Отдаём тексты как
+// есть — числа разбирает рендерер (utils/portalAccount.js).
+function buildAccountInfoScript() {
+  return `(async function(){
+  try {
+    if ((location.pathname||'').indexOf('login') !== -1 || document.querySelector('input[type="password"]')) return { status:'need_login' };
+    var tx = function(sel){ var e=document.querySelector(sel); return e ? String(e.textContent||'').replace(/\\s+/g,' ').trim() : ''; };
+    var ready = false;
+    for (var i=0;i<60 && !ready;i++){ ready = /\\d/.test(tx('#svk-sum-accrued')); if(!ready) await new Promise(function(r){ setTimeout(r,500); }); }
+    if (!ready) return { status:'error', message:'акт сверки не загрузился' };
+    return { status:'ok', overdue: tx('#svk-sum-overdue'), current: tx('#svk-sum-current'), expected: tx('#svk-sum-expected'),
+      expectedPeriod: tx('#svk-sum-expected-period'), deposit: tx('.hotel-info span'), months: tx('.htk-item[href*="subscription"] .htk-val') };
   } catch(e){ return { status:'error', message:(e&&e.message)||String(e) }; }
 })();`;
 }
@@ -1121,8 +1166,10 @@ function buildAutoArrivalScript(guest) {
     fcb.click();
 
     // 3) ждём: general-info активна ИЛИ «не найден» ИЛИ иной отказ портала
-    if (!(await waitFor(function(){ return notFound() || foundPopup() || popupText() || activeTab()==='general-info-tab' || vis(byId('datePassport')) || vis(byId('sex')); }, 40, 500))) return { status:'check_timeout' };
-    if (notFound()) return { status:'not_found', notFoundText: notFoundText() };
+    if (!(await waitFor(function(){ return notFound() || foundPopup() || popupText() || activeTab()==='general-info-tab' || vis(byId('datePassport')) || vis(byId('sex')); }, 90, 500))) return { status:'check_timeout' };
+    await sleep(600);
+    if (govDown()) { await sleep(1500); if (govDown()) return { status:'gov_down', message: popupText() }; }
+    if (activeTab()!=='general-info-tab' && notFound()) return { status:'not_found', notFoundText: notFoundText() };
     await passFoundPopup();
     // Окно «Mehmon topildi» не ушло — повторим позже (след и пауза), а не «отказ портала»
     if (foundPopup() && activeTab()!=='general-info-tab') return { status:'found_stuck' };
@@ -1137,6 +1184,9 @@ function buildAutoArrivalScript(guest) {
     if (foreign) {
       if (G.passportIssueDate) setInput('datePassport', G.passportIssueDate);
       setSelectByCode('id_country', G.citizenCode);
+      // «Откуда прибыл» портал сделал обязательным; сам он ставит ту же страну
+      var from = byId('id_countryfrom');
+      if (from && !from.value) setSelectByCode('id_countryfrom', G.citizenCode);
       if (G.passportIssuedBy) setInput('passportissuedby', G.passportIssuedBy);
       await sleep(300);
     }
@@ -1144,7 +1194,10 @@ function buildAutoArrivalScript(guest) {
     var probe = harvestWizard('general-info');
     var g2 = document.querySelector('#general-info button[onclick*=additional-info-tab]');
     if (g2) g2.click();
-    if (!(await waitFor(function(){ return activeTab()==='additional-info-tab' || vis(byId('wdays')); }, 30, 400))) return { status:'step2_failed', probe: probe, invalid: invalidIds() };
+    if (!(await waitFor(function(){ return activeTab()==='additional-info-tab' || vis(byId('wdays')); }, 30, 400))) {
+      var miss = missingFields('generalInfo');
+      return { status:'step2_failed', probe: probe, invalid: invalidIds(), message: miss ? 'не заполнено: ' + miss : popupText() };
+    }
     await sleep(300);
 
     // 5) additional-info: дни → (комнаты грузятся AJAX) → комната по номеру
@@ -1183,6 +1236,13 @@ function buildAutoArrivalScript(guest) {
     setInput('amount', G.amount || '1');
     setSelect('id_guest', '4');      // Boshqa
     await sleep(300);
+    // Список комнат портал перечитывает после каждой правки дней: запоздавший
+    // ответ сбрасывал уже выбранную комнату, и «Сохранить» отвечало отказом.
+    for (var rr=0; rr<4; rr++){
+      var selR = byId('propiska'), optR = selR && pickRoomOption(selR.options, room);
+      if (selR && optR && selR.value !== optR.value) setSelect('propiska', optR.value);
+      await sleep(400);
+    }
     probe = mergeProbe(probe, harvestWizard('additional-info'));
 
     var addBtn = document.querySelector('#additional-info button[onclick*=children-info-tab]');
@@ -1207,18 +1267,21 @@ function buildAutoArrivalScript(guest) {
     sub.click();
 
     // 8) ждём успех swal2 «Muvaffaqiyatli saqlandi»
+    var warned = '';
     var done = await waitFor(function(){
+      if (!warned) warned = passSaveWarning();
       var ic = document.querySelector('.swal2-popup .swal2-icon.swal2-success');
       var t = document.querySelector('.swal2-title');
       return !!(ic && t && /saqland|muvaffaqiyat/i.test(t.textContent||''));
     }, 50, 500);
+    if (!done && warned) done = true;
     if (!done) {
       // Портал отказал словами (комната переполнена, гость уже есть…) — отдаём
       // текст: рендерер разберёт причину и покажет её кассиру, а не «не удалось».
       var pe2 = popupText();
       if (pe2) return { status:'portal_error', stage:'submit', message: pe2, probe: probe, last: last };
     }
-    return done ? { status:'done', probe: probe, last: last } : { status:'submit_unconfirmed', message: formIssues(), probe: probe, last: last };
+    return done ? { status:'done', warning: warned, probe: probe, last: last } : { status:'submit_unconfirmed', message: formIssues(), probe: probe, last: last };
   } catch(e){ return { status:'error', message:(e&&e.message)||String(e) }; }
 })();`;
 }
@@ -1251,6 +1314,47 @@ function buildRoomChangeScript(guest) {
       if (!node && ((gp&&rp&&rp===gp)||(gn&&rn&&rn===gn))) { node=this.node(); rowData=d; }
     });
     if (!node) return { status:'not_found' };
+    // С 12.2026 у портала своё переселение: выделить строку → «Xonani ko‘chirish»
+    // (#move-room) → выбрать комнату в окне. Правка листка ниже — запасной путь.
+    var mv = byId('move-room');
+    if (mv) {
+      var want = String(G.room||'').trim(), wInt = parseInt(want, 10);
+      var sameRoom = function(v){ v = String(v||'').trim(); return v===want || (!isNaN(wInt) && parseInt(v,10)===wInt); };
+      if (!want) return { status:'no_room' };
+      if (sameRoom(rowData.room)) return { status:'done', room: want, already: true };
+      try { table.rows().deselect(); table.row(node).select(); } catch(e){}
+      await sleep(200);
+      // Переселяем ровно одного: чужое выделение увезло бы и соседей
+      var picked = table.rows({ selected: true }).data();
+      if (picked.length !== 1 || picked[0].id !== rowData.id) return { status:'no_select' };
+      mv.click();
+      if (!(await waitFor(function(){ return vis(byId('id_room')); }, 40, 400))) { var pm = popupText(); return pm ? { status:'portal_error', message: pm } : { status:'no_form' }; }
+      await sleep(300);
+      var rs = byId('id_room');
+      var ro = Array.prototype.filter.call(rs.options, function(o){ return o.value && String(o.value)===want; })[0]
+        || Array.prototype.filter.call(rs.options, function(o){ return o.value && sameRoom(o.value); })[0];
+      if (!ro) return { status:'no_room', roomOptions: Array.prototype.map.call(rs.options, function(o){ return String(o.text||'').trim().slice(0,40); }).slice(0,40) };
+      if (ro.getAttribute('data-blocked') === '1') return { status:'portal_error', message: textOf(ro).slice(0,200) };
+      setSelect('id_room', ro.value);
+      await sleep(400);
+      var dlg = rs.closest('.modal') || document;
+      var go = Array.prototype.filter.call(dlg.querySelectorAll('.modal-footer button, button.btn-success'), function(b){ return vis(b) && /chirish/i.test(textOf(b)); })[0];
+      if (!go) return { status:'no_submit' };
+      go.click();
+      var refused = '';
+      var moved = await waitFor(function(){
+        if (seen(document.querySelector('.swal2-popup .swal2-icon.swal2-success'))) return true;
+        if (!vis(byId('id_room'))) refused = popupText();
+        return !!refused;
+      }, 50, 500);
+      if (moved && !refused) return { status:'done', room: ro.value };
+      if (refused) return { status:'portal_error', message: refused };
+      // Ответ не увидели — спрашиваем сам список, где теперь гость
+      try { await new Promise(function(res){ table.ajax.reload(function(){ res(); }, false); setTimeout(res, 15000); }); } catch(e){}
+      var nowRoom = '';
+      table.rows().every(function(){ var d=this.data()||{}; if (d.id===rowData.id) nowRoom = d.room; });
+      return sameRoom(nowRoom) ? { status:'done', room: want } : { status:'submit_unconfirmed', message: formIssues() };
+    }
     var controls = Array.prototype.slice.call(node.querySelectorAll('a, button'));
     var sig = function(c){ return (c.getAttribute('href')||'')+' '+(c.getAttribute('onclick')||'')+' '+(c.id||'')+' '+(c.className||'')+' '+(c.title||'')+' '+txt(c); };
     var found = controls.filter(function(c){ return EDIT_RX.test(sig(c)); })[0];
@@ -1406,4 +1510,4 @@ function buildSheetPrintScript(guest) {
 })();`;
 }
 
-module.exports = { buildRoomChangeScript, buildAutofillScript, buildDepartureAutoScript, buildDepartureCheckScript, buildPassportCheckScript, buildListFetchScript, buildTursborFetchScript, buildDepartureBulkScript, buildAutoArrivalScript, buildRecalcScript, buildSheetPrintScript };
+module.exports = { buildRoomChangeScript, buildAccountInfoScript, buildAutofillScript, buildDepartureAutoScript, buildDepartureCheckScript, buildPassportCheckScript, buildListFetchScript, buildTursborFetchScript, buildDepartureBulkScript, buildAutoArrivalScript, buildRecalcScript, buildSheetPrintScript };

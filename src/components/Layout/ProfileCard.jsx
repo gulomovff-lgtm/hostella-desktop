@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Sun, Moon, SlidersHorizontal, Lock, LogOut, ChevronRight } from 'lucide-react';
 import TRANSLATIONS from '../../constants/translations';
+import { liteEnabled, setLite } from '../../utils/liteMode';
 
 /**
  * Профиль — одна карточка для компьютера (всплывает из меню) и телефона (низ шторки «Ещё»).
@@ -24,6 +25,8 @@ export const Avatar = ({ name, size = 32 }) => (
 
 const ProfileCard = ({ currentUser, lang, setLang, appTheme, setAppTheme, onCustomize, onChangePassword, onLogout }) => {
     const t = (k) => TRANSLATIONS[lang]?.[k] ?? k;
+    const [lite, setLiteState] = useState(liteEnabled);
+    const pickLite = (on) => { setLite(on); setLiteState(on); };
     const actions = [
         onCustomize && { id: 'menu', Icon: SlidersHorizontal, label: t('navCustomizeMenu'), run: onCustomize },
         onChangePassword && { id: 'pass', Icon: Lock, label: t('changePassword'), run: onChangePassword },
@@ -65,6 +68,17 @@ const ProfileCard = ({ currentUser, lang, setLang, appTheme, setAppTheme, onCust
                         </div>
                     </div>
                 )}
+                <div className="pf-row">
+                    <span className="pf-label">{t('navLook')}</span>
+                    <div className="pf-seg" role="radiogroup" aria-label={t('navLook')}>
+                        {[false, true].map((on) => (
+                            <button key={String(on)} type="button" role="radio" aria-checked={lite === on}
+                                className={lite === on ? 'is-on' : ''} onClick={() => pickLite(on)}>
+                                <span>{t(on ? 'navLookLite' : 'navLookFull')}</span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
             </div>
 
             {actions.length > 0 && (

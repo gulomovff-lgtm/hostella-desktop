@@ -5,6 +5,7 @@ import {
     UserX, Plane, ChevronLeft, ChevronRight, Calculator, FileText, EyeOff, Undo2,
 } from 'lucide-react';
 import { isStaleSince, STALE_TASK_DAYS } from '../../utils/helpers';
+import { ACCOUNT_EVENT, accountAlerts, readAccount, refreshAccount } from '../../utils/portalAccount';
 import TRANSLATIONS from '../../constants/translations';
 import { hostelName as hostelNameOf } from '../../constants/hostels';
 import { stableView } from '../UI/stableView';
@@ -502,6 +503,60 @@ const TursborPanel = ({ hostelId, lang }) => {
     );
 };
 
+// ─── Долг по турсбору и депозит портала (utils/portalAccount) ────────────────
+const PortalAccount = ({ hostelId, lang }) => {
+    const t = (k) => TRANSLATIONS[lang]?.[k] || k;
+    const [acc, setAcc] = useState(() => readAccount(hostelId));
+    const [state, setState] = useState('');   // '' | 'loading' | 'need_login' | 'error'
+    useEffect(() => {
+        const on = (e) => { if (e.detail?.hostelId === hostelId) setAcc(readAccount(hostelId)); };
+        window.addEventListener(ACCOUNT_EVENT, on);
+        return () => window.removeEventListener(ACCOUNT_EVENT, on);
+    }, [hostelId]);
+    if (!window.electronAPI?.emehmonAccount) return null;
+    const load = async () => {
+        setState('loading');
+        const r = await refreshAccount(hostelId);
+        setState(r.status === 'ok' ? '' : r.status === 'need_login' ? 'need_login' : 'error');
+    };
+    const fmt = (n) => Math.round(n || 0).toLocaleString('ru-RU');
+    const day = (s) => (s ? s.split('-').reverse().join('.') : '');
+    const cells = acc ? [
+        { k: 'overdue', label: t('accOverdue'), value: acc.current, bad: acc.current > 0, note: acc.penalty > 0 ? `${t('accPenalty')} ${fmt(acc.penalty)}` : '' },
+        { k: 'due', label: t('accNext'), value: acc.expected, note: acc.dueDate ? `${t('accUntil')} ${day(acc.dueDate)}` : '' },
+        { k: 'dep', label: t('accDeposit'), value: acc.deposit, bad: accountAlerts(acc, '').includes('deposit'), note: acc.months !== null ? t('accMonths').replace('{n}', acc.months) : '' },
+    ].filter(c => c.value !== null) : [];
+    return (
+        <div className="mt-3 bg-white border border-slate-200 rounded-2xl px-4 py-3">
+            <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex-1 min-w-0">
+                    <div className="text-sm font-black text-slate-800">{t('accTitle')}</div>
+                    <div className="text-xs text-slate-400">
+                        {state === 'need_login' ? t('emaLoginLost') : state === 'error' ? t('fetchDataFailed')
+                            : acc ? `${t('accAsOf')} ${new Date(acc.at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : t('accNever')}
+                    </div>
+                </div>
+                <button onClick={load} disabled={state === 'loading'}
+                    className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold disabled:opacity-50">
+                    <RefreshCw size={14} className={state === 'loading' ? 'animate-spin' : ''} />
+                    {state === 'loading' ? t('loading2') : t('update')}
+                </button>
+            </div>
+            {cells.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 pt-3 border-t border-slate-100">
+                    {cells.map(c => (
+                        <div key={c.k} className="min-w-0">
+                            <div className="text-xs text-slate-500">{c.label}</div>
+                            <div className={`text-lg font-black tabular-nums ${c.bad ? 'text-rose-600' : 'text-slate-800'}`}>{fmt(c.value)} <span className="text-xs font-bold">{t('sum')}</span></div>
+                            {c.note && <div className="text-xs text-slate-500">{c.note}</div>}
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 const RegistrationsView = ({
     onNeedHistory,
@@ -840,6 +895,8 @@ const RegistrationsView = ({
 
                         {/* Итог задекларированных сумм — сверка с налоговой */}
                         <TaxTotals guests={guests} lang={lang} onNeedHistory={onNeedHistory} />
+
+                        <PortalAccount key={`acc-${emehmonHostelId}`} hostelId={emehmonHostelId} lang={lang} />
 
                         {/* Турсбор к оплате — с портала e-mehmon (сессия своего филиала) */}
                         {/* key по филиалу: при переключении панель перемонтируется, иначе

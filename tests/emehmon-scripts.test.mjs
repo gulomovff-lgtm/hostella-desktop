@@ -244,3 +244,15 @@ test('«Mehmon topildi»: нажимается именно «OK», а не кр
   assert.ok(src.includes('foundPopup() || popupText()'), 'окно «найден» дожидаемся, не принимая за отказ');
   new Function(src); // скрипт собирается
 });
+
+test('обновление портала 12.2026: предупреждение при сохранении, молчащая госбаза, окно «нет мест», сброс комнаты', () => {
+  const src = m.buildAutoArrivalScript(FOREIGN);
+  new Function(src);
+  assert.ok(src.includes('#emh-rc-overlay'), 'окно «нет свободных мест» читается как отказ');
+  assert.ok(src.includes('warned = passSaveWarning()'), '«Ogohlantirish» после сохранения — не отказ');
+  assert.ok(src.includes("status:'gov_down'"), 'пустая вкладка данных = госбаза не ответила');
+  assert.ok(src.indexOf("status:'gov_down'") < src.indexOf("status:'not_found'"), 'сначала госбаза, потом «не найден»');
+  assert.ok(src.includes("setSelectByCode('id_countryfrom'"), 'обязательное «откуда прибыл»');
+  assert.ok(src.indexOf('selR.value !== optR.value') < src.indexOf('sub.click()'), 'комната перепроверяется до «Сохранить»');
+  assert.ok(m.buildPassportCheckScript(FOREIGN).includes("status:'gov_down'"));
+});

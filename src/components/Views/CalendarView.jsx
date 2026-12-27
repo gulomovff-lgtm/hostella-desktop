@@ -546,10 +546,11 @@ const CalendarView = ({ onNeedHistory, rooms, guests, onSlotClick, lang, current
     }, []);
 
     const onMove = useCallback((e) => {
-        if (rafRef.current) return;
+        // Без подсказки позиция мыши никому не нужна, а перерисовывался весь календарь
+        if (rafRef.current || !hoveredGuest) return;
         const x = e.clientX, y = e.clientY;
         rafRef.current = requestAnimationFrame(() => { setMousePos({ x, y }); rafRef.current = null; });
-    }, []);
+    }, [hoveredGuest]);
     const onEnter = useCallback((e, g) => {
         if (ttRef.current) clearTimeout(ttRef.current);
         setMousePos({ x: e.clientX, y: e.clientY });
