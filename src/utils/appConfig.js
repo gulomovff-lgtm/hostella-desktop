@@ -141,10 +141,11 @@ export const startAppConfigSync = () => onSnapshot(doc(db, ...PUBLIC_DATA_PATH, 
     try { localStorage.setItem(LS_KEY, JSON.stringify(_config)); } catch { /* ignore */ }
 }, (e) => console.warn('[appConfig] sync', e.message));
 
-/** Сохранить изменения конфига (merge) и обновить кеш. */
+/** Сохранить изменения конфига и обновить кеш. В базу уходят только поля patch:
+ *  целый кеш мог устареть и вернуть то, что изменили на другом компьютере. */
 export const saveAppConfig = async (patch) => {
     _config = { ...DEFAULT_APP_CONFIG, ..._config, ...patch };
     try { localStorage.setItem(LS_KEY, JSON.stringify(_config)); } catch { /* ignore */ }
-    await setDoc(doc(db, ...PUBLIC_DATA_PATH, 'settings', 'appConfig'), _config, { merge: true });
+    await setDoc(doc(db, ...PUBLIC_DATA_PATH, 'settings', 'appConfig'), patch, { merge: true });
     return _config;
 };

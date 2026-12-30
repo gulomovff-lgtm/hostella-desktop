@@ -13,6 +13,7 @@ import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage
 import { app, db, storage, PUBLIC_DATA_PATH } from '../../firebase';
 import { useExchangeRate } from '../../hooks/useExchangeRate';
 import { getConfig, saveAppConfig, DEFAULT_APP_CONFIG } from '../../utils/appConfig';
+import { changedKeys } from '../../utils/changedKeys';
 import { sendTelegramMessage } from '../../utils/telegram';
 import { APP_VERSION } from '../../constants/config';
 import { getDeviceId } from '../../utils/clientTelemetry';
@@ -332,7 +333,7 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
         if (!chatId) { notify && notify(t('hsEnterTelegramId'), 'error'); return; }
         setTestingAlert(true);
         try {
-            await saveAppConfig(appCfg);
+            await saveAppConfig(changedKeys(lastSavedRef.current?.appCfg, appCfg));
             const res = await sendTelegramMessage(
                 `🧪 <b>${t('hsTestMsgTitle')}</b>\n${t('hsTestMsgBody')}\n👤 ${currentUser?.name || currentUser?.login || '—'}`,
                 null, [chatId], true
@@ -384,7 +385,7 @@ const HostelSettingsView = ({ currentUser, guests, lang = 'ru', notify, onOpenTe
         setSaving(true);
         try {
             await setDoc(SETTINGS_DOC, settings, { merge: true });
-            await saveAppConfig(appCfg);
+            await saveAppConfig(changedKeys(lastSavedRef.current?.appCfg, appCfg));
             try { if (appCfg.appName) document.title = appCfg.appName; } catch { /* ignore */ }
             try { if (appCfg.brandColor) document.documentElement.style.setProperty('--brand', appCfg.brandColor); } catch { /* ignore */ }
             lastSavedRef.current = { settings: JSON.parse(JSON.stringify(settings)), appCfg: JSON.parse(JSON.stringify(appCfg)) };
