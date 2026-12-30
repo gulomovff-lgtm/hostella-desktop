@@ -16,6 +16,7 @@ import { collection as fsCollection } from 'firebase/firestore';
 import { clientStamp } from '../utils/clientsStore';
 import { changeStamp, bumpRev } from '../utils/collectionStore';
 import { isOldByDate, historyCutoffIso } from '../utils/historyWindow';
+import { expenseMethod } from '../utils/expenseMethod';
 
 /**
  * Генерирует автоописание расхода для отчётов.
@@ -44,6 +45,9 @@ export function useExpenseActions({
 
   const t = k => TRANSLATIONS[lang]?.[k] || k;
 
+  // Тип расхода (наличные/перечисление) указывает только админ; у кассира — всегда из кассы
+  const methodField = (d) => (currentUser?.role === 'admin' || currentUser?.role === 'super' ? { method: expenseMethod(d) } : {});
+
   const pushUndo = (item) => {
     setUndoStack(prev => [
       { ...item, id: Date.now(), timestamp: new Date().toISOString() },
@@ -51,7 +55,7 @@ export function useExpenseActions({
     ].slice(0, 5));
   };
 
-  const handleAddExpense = async (d) => {
+  const handleAddExpense = async ({ method, ...d }) => {
     try {
       const isFazliddin = currentUser.login === 'fazliddin';
       // fazliddin (кассир hostel2) может вести расходы по выбранному хостелу,
@@ -67,6 +71,7 @@ export function useExpenseActions({
 
       const expRef = await addDoc(collection(db, ...PUBLIC_DATA_PATH, 'expenses'), {
         ...d,
+        ...methodField({ method }),
         comment: buildExpenseComment(d),
         hostelId,
         staffId: currentUser.id || currentUser.login,
@@ -123,6 +128,7 @@ export function useExpenseActions({
           staffId: currentUser.id || currentUser.login,
           date,
           skipCashbox,
+          ...methodField(d),
         });
         ids.push(ref.id);
         logAction(currentUser, 'expense_add', { amount: d.amount, category: d.category, comment: d.comment, bulk: true });

@@ -50,7 +50,7 @@ const ShopView = ({
         const f = stockForm;
         const ok = f.mode === 'in'
             ? await onStockIn?.({ item: f.item, hostelId: f.hostelId, qty: parseInt(f.qty) || 0, unitCost: parseInt(f.unitCost) || 0,
-                payFrom: f.payFrom, shiftId: f.payFrom === 'shift' ? openShiftOf(f.hostelId)?.id : null })
+                payFrom: f.payFrom, shiftId: f.payFrom === 'shift' ? openShiftOf(f.hostelId)?.id : null, method: f.method })
             : await onStockAdjust?.({ item: f.item, hostelId: f.hostelId, actual: parseInt(f.actual) });
         if (ok) setStockForm(null);
     };
@@ -333,6 +333,14 @@ const ShopView = ({
                                             ));
                                         })()}
                                     </div>
+                                    {stockForm.payFrom === 'admin' && (
+                                        <div className="gm-seg mt-2">
+                                            {[['cash', t('cash')], ['transfer', t('transferMethod')]].map(([v, l]) => (
+                                                <button key={v} type="button" className={(stockForm.method || 'cash') === v ? 'is-on' : ''} aria-pressed={(stockForm.method || 'cash') === v}
+                                                    onClick={() => setStockForm(f => ({ ...f, method: v }))}>{l}</button>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
                             </>
                         ) : (

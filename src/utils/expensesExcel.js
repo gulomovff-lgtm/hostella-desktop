@@ -4,7 +4,10 @@
 //   «Расходы»      — каждая запись: дата, время, раздел, описание, кассир, филиал, сумма; итог;
 //   «По разделам»  — сумма и доля каждого раздела, полоски доли прямо в ячейках;
 //   «По кассирам»  — кто сколько записал.
+// У записи есть тип — наличные или перечисление (владелец 30.12.2026), итог разбит по типам.
 // Аванс уменьшает расходы (как на экране), «Возврат» гостю считается отдельно, не в итоге.
+
+import { expenseMethod, splitExpenses } from './expenseMethod.js';
 
 const MONEY = '#,##0';
 const C = {
@@ -89,6 +92,7 @@ export async function exportExpensesToExcel({ expenses, users = [], monthLabel, 
     const rows = [...expenses].sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const main = rows.filter(e => e.category !== 'Возврат');
     const refunds = rows.filter(e => e.category === 'Возврат');
+    const split = splitExpenses(main, amountOf);
     const total = main.reduce((s, e) => s + amountOf(e), 0);
     const refundSum = refunds.reduce((s, e) => s + (Number(e.amount) || 0), 0);
     const sub = `${hostelLabel}  ·  ${monthLabel}  ·  ${t('xlsMade')} ${new Date().toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}`;
@@ -102,6 +106,7 @@ export async function exportExpensesToExcel({ expenses, users = [], monthLabel, 
         { label: t('xlsDescription'), width: 46 },
         { label: t('xlsCashier'), width: 20 },
         ...(multiHostel ? [{ label: t('xlsBranch'), width: 14 }] : []),
+        { label: t('expPayType'), width: 16 },
         { label: t('xlsAmount'), width: 16 },
     ];
     const span = cols.length, sumCol = span, descCol = 5;
@@ -119,6 +124,7 @@ export async function exportExpensesToExcel({ expenses, users = [], monthLabel, 
             e.comment || '',
             staffName(e.staffId),
             ...(multiHostel ? [hostelName(e.hostelId)] : []),
+            t(expenseMethod(e) === 'transfer' ? 'transferMethod' : 'cash'),
             amountOf(e),
         ]);
         body(r, i, { moneyCols: [sumCol], wrapCols: [descCol] });
@@ -128,6 +134,11 @@ export async function exportExpensesToExcel({ expenses, users = [], monthLabel, 
     });
     if (!main.length) ws1.addRow([t('xlsEmpty')]).getCell(1).font = { italic: true, color: { argb: C.muted } };
     totalRow(ws1, [t('xlsTotal'), ...Array(span - 2).fill(''), total], [sumCol]);
+    [['cash', split.cash], ['transferMethod', split.transfer]].forEach(([k, v]) => {
+        const r = ws1.addRow([`${t('xlsOfWhich')}: ${t(k)}`, ...Array(span - 2).fill(''), v]);
+        r.getCell(sumCol).numFmt = MONEY;
+        r.getCell(sumCol).font = { bold: true };
+    });
     if (refundSum) {
         const r = ws1.addRow([`${t('xlsRefundsNote')}: ${refunds.length}`, ...Array(span - 2).fill(''), refundSum]);
         r.getCell(1).font = { italic: true, color: { argb: C.muted } };
@@ -140,21 +151,21 @@ export async function exportExpensesToExcel({ expenses, users = [], monthLabel, 
     const byCat = new Map();
     main.forEach(e => {
         const k = e.category || t('xlsOther');
-        const v = byCat.get(k) || { n: 0, sum: 0 };
-        v.n += 1; v.sum += amountOf(e);
+        const v = byCat.get(k) || { n: 0, sum: 0, cash: 0, transfer: 0 };
+        v.n += 1; v.sum += amountOf(e); v[expenseMethod(e)] += amountOf(e);
         byCat.set(k, v);
     });
     const cats = [...byCat.entries()].sort((a, b) => b[1].sum - a[1].sum);
     // Доля — от суммы самих расходов: аванс уменьшает итог, но своей «доли» у него нет.
     const gross = cats.reduce((s, [, v]) => s + Math.max(v.sum, 0), 0);
     const ws2 = wb.addWorksheet(t('xlsSheetCats'), { views: [{ state: 'frozen', ySplit: 4 }] });
-    [26, 12, 18, 12].forEach((w, i) => { ws2.getColumn(i + 1).width = w; });
-    titleBlock(ws2, 4, `${t('xlsByCats')} · ${monthLabel}`, sub);
-    header(ws2, [t('xlsSection'), t('xlsCount'), t('xlsAmount'), t('xlsShare')], [2, 3, 4]);
+    [26, 12, 18, 12, 18, 18].forEach((w, i) => { ws2.getColumn(i + 1).width = w; });
+    titleBlock(ws2, 6, `${t('xlsByCats')} · ${monthLabel}`, sub);
+    header(ws2, [t('xlsSection'), t('xlsCount'), t('xlsAmount'), t('xlsShare'), t('cash'), t('transferMethod')], [2, 3, 4, 5, 6]);
     const first2 = ws2.rowCount + 1;
     cats.forEach(([name, v], i) => {
-        const r = ws2.addRow([name, v.n, v.sum, v.sum > 0 && gross ? v.sum / gross : null]);
-        body(r, i, { moneyCols: [3] });
+        const r = ws2.addRow([name, v.n, v.sum, v.sum > 0 && gross ? v.sum / gross : null, v.cash, v.transfer]);
+        body(r, i, { moneyCols: [3, 5, 6] });
         r.getCell(2).alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
         r.getCell(4).numFmt = '0.0%';
         r.getCell(4).alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
@@ -167,7 +178,7 @@ export async function exportExpensesToExcel({ expenses, users = [], monthLabel, 
             rules: [{ type: 'dataBar', minLength: 0, maxLength: 100, gradient: false, cfvo: [{ type: 'num', value: 0 }, { type: 'num', value: 1 }], color: { argb: C.bar } }],
         });
     }
-    totalRow(ws2, [t('xlsTotal'), main.length, total, ''], [3]);
+    totalRow(ws2, [t('xlsTotal'), main.length, total, '', split.cash, split.transfer], [3, 5, 6]);
 
     // ── Лист 3: по кассирам ─────────────────────────────────────────────────
     const byStaff = new Map();

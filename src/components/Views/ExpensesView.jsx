@@ -10,6 +10,7 @@ import { HOSTEL_IDS, hostelName } from '../../constants/hostels';
 import { getConfig } from '../../utils/appConfig';
 import { stableView } from '../UI/stableView';
 import { exportExpensesToExcel } from '../../utils/expensesExcel';
+import { expenseMethod, splitExpenses, canChangeMethod } from '../../utils/expenseMethod';
 
 // ─── Category metadata ────────────────────────────────────────────────────────
 const CAT_META = [
@@ -116,8 +117,18 @@ const guessIcon = (name) => {
     return POOL[h % POOL.length];
 };
 
+// Чем оплачен расход: наличные / перечисление
+const MethodPick = ({ value, onChange, t }) => (
+    <div className="gm-seg">
+        {[['cash', t('cash')], ['transfer', t('transferMethod')]].map(([v, l]) => (
+            <button key={v} type="button" onClick={() => onChange(v)} aria-pressed={expenseMethod({ method: value }) === v}
+                className={expenseMethod({ method: value }) === v ? 'is-on' : ''}>{l}</button>
+        ))}
+    </div>
+);
+
 // Отдельный компонент — локальный стейт не перерисовывает весь список
-const ExpenseEditForm = ({ expense, onSave, onCancel, saving, t }) => {
+const ExpenseEditForm = ({ expense, onSave, onCancel, saving, t, canMethod = false }) => {
     const toLocal = (iso) => {
         if (!iso) return '';
         const d = new Date(iso);
@@ -127,12 +138,14 @@ const ExpenseEditForm = ({ expense, onSave, onCancel, saving, t }) => {
     const [comment, setComment] = useState(expense.comment || '');
     const [amount, setAmount] = useState(expense.amount || '');
     const [date, setDate] = useState(() => toLocal(expense.date));
+    const [method, setMethod] = useState(expenseMethod(expense));
 
     const handleSubmit = (ev) => {
         ev.preventDefault();
         const patch = {};
         if (comment !== (expense.comment || '')) patch.comment = comment;
         if (amount && String(amount) !== String(expense.amount)) patch.amount = Number(amount);
+        if (canMethod && method !== expenseMethod(expense)) patch.method = method;
         if (date) {
             const newDate = new Date(date).toISOString();
             if (newDate !== expense.date) patch.date = newDate;
@@ -158,6 +171,12 @@ const ExpenseEditForm = ({ expense, onSave, onCancel, saving, t }) => {
                 <input type="datetime-local" value={date} onChange={e => setDate(e.target.value)}
                     className="text-sm px-3 py-1.5 border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-300 bg-white" />
             </div>
+            {canMethod && (
+                <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-indigo-500 uppercase tracking-wide">{t('expPayType')}</label>
+                    <MethodPick value={method} onChange={setMethod} t={t} />
+                </div>
+            )}
             <button type="submit" disabled={saving}
                 className="w-8 h-8 flex items-center justify-center rounded-xl bg-indigo-500 hover:bg-indigo-600 disabled:opacity-60 text-white transition-colors">
                 {saving ? <Loader2 size={14} className="animate-spin"/> : <Save size={14} />}
@@ -173,7 +192,8 @@ const ExpenseEditForm = ({ expense, onSave, onCancel, saving, t }) => {
 
 // ─── Окно «Массовое добавление расходов одним числом» ─────────────────────────
 // Своё состояние строк: ввод описания не перерисовывает экран расходов.
-function BulkAddExpensesModal({ t, allCatNames, onClose, onSubmit }) {
+function BulkAddExpensesModal({ t, allCatNames, onClose, onSubmit, canMethod = false }) {
+    const [method, setMethod] = useState('cash'); // тип — один на все строки
     const [bulkDate, setBulkDate] = useState(() => new Date().toISOString().slice(0, 10));
     const [bulkRows, setBulkRows] = useState([{ id: 1, category: '', amount: '', comment: '' }]);
     const [bulkAddBusy, setBulkAddBusy] = useState(false);
@@ -193,7 +213,7 @@ function BulkAddExpensesModal({ t, allCatNames, onClose, onSubmit }) {
             // Дата одна на все записи — «одним числом»
             const d = new Date(bulkDate + 'T12:00:00');
             await onSubmit?.(
-                bulkAddValid.map(r => ({ category: r.category, amount: parseInt(r.amount, 10), comment: r.comment })),
+                bulkAddValid.map(r => ({ category: r.category, amount: parseInt(r.amount, 10), comment: r.comment, ...(canMethod ? { method } : {}) })),
                 isNaN(d.getTime()) ? undefined : d.toISOString());
             onClose();
         } finally {
@@ -217,6 +237,12 @@ function BulkAddExpensesModal({ t, allCatNames, onClose, onSubmit }) {
                         <input type="date" value={bulkDate} onChange={e => setBulkDate(e.target.value)}
                             className="px-3 py-2 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:border-rose-400" />
                     </div>
+                    {canMethod && (
+                        <div>
+                            <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">{t('expPayType')}</label>
+                            <MethodPick value={method} onChange={setMethod} t={t} />
+                        </div>
+                    )}
                     <div className="ml-auto text-right">
                         <div className="text-[10px] font-black text-slate-400 uppercase">{t('total')}</div>
                         <div className="text-xl font-black text-rose-600 tabular-nums">{fmt(bulkAddTotal)} {t('expSumWord')}</div>
@@ -293,6 +319,7 @@ function ExpensesView({
     const locale = lang === 'uz' ? 'uz-UZ' : 'ru-RU';
     const now = new Date();
     const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'super' || currentUser?.login === 'fazliddin';
+    const roleAdmin = currentUser?.role === 'admin' || currentUser?.role === 'super'; // тип расхода указывает только админ
     const catBg  = m => m ? (isDark ? m.darkBg  : m.bg)   : '#f8fafc';
     const catClr = m => m ? (isDark ? m.darkText : m.text) : '#64748b';
 
@@ -358,7 +385,7 @@ function ExpensesView({
     // ── Recurring state ───────────────────────────────────────────────────────
     const [recurringOpen, setRecurringOpen] = useState(false);
     const [addForm, setAddForm] = useState(false);
-    const [form, setForm] = useState({ name: '', category: 'Аренда', amount: '', comment: '', dayOfMonth: 1, hostelId: 'all' });
+    const [form, setForm] = useState({ name: '', category: 'Аренда', amount: '', comment: '', dayOfMonth: 1, hostelId: 'all', method: 'cash' });
     const [editId, setEditId] = useState(null);
     const [editForm, setEditForm] = useState({});
     const [advanceTargetId, setAdvanceTargetId] = useState(null);
@@ -537,6 +564,11 @@ function ExpensesView({
     // описания перерисовывала весь экран расходов со списками и итогами.
     const [bulkAddOpen, setBulkAddOpen] = useState(false);
     const closeBulkAdd = useCallback(() => setBulkAddOpen(false), []);
+    // Месяц по типу: наличные и перечисление (аванс уменьшает, как и в самой сумме)
+    const monthSplit = useMemo(
+        () => splitExpenses(filteredExpenses.filter(e => e.category !== 'Возврат' && inMonth(e.date, viewDate)), amtFn),
+        [filteredExpenses, viewYm]); // eslint-disable-line react-hooks/exhaustive-deps
+
     // Excel за выбранный месяц — ровно то, что на экране (utils/expensesExcel.js)
     const [xlsBusy, setXlsBusy] = useState(false);
     const downloadExcel = async () => {
@@ -621,8 +653,8 @@ function ExpensesView({
     const matchFn = e => !searchLow || (e.category || '').toLowerCase().includes(searchLow) || (e.comment || '').toLowerCase().includes(searchLow);
 
     // ── Recurring helpers ─────────────────────────────────────────────────────
-    const startEdit = (tmpl) => { setEditId(tmpl.id); setEditForm({ name: tmpl.name, category: tmpl.category || 'Аренда', amount: tmpl.amount, comment: tmpl.comment || '', dayOfMonth: tmpl.dayOfMonth || 1, hostelId: tmpl.hostelId || 'all' }); setAddForm(false); };
-    const handleAddForm = async (e) => { e.preventDefault(); if (!form.name || !form.amount) return; await onAddRecurring?.(form); setForm({ name: '', category: 'Аренда', amount: '', comment: '', dayOfMonth: 1, hostelId: 'all' }); setAddForm(false); };
+    const startEdit = (tmpl) => { setEditId(tmpl.id); setEditForm({ name: tmpl.name, category: tmpl.category || 'Аренда', amount: tmpl.amount, comment: tmpl.comment || '', dayOfMonth: tmpl.dayOfMonth || 1, hostelId: tmpl.hostelId || 'all', method: expenseMethod(tmpl) }); setAddForm(false); };
+    const handleAddForm = async (e) => { e.preventDefault(); if (!form.name || !form.amount) return; await onAddRecurring?.(form); setForm({ name: '', category: 'Аренда', amount: '', comment: '', dayOfMonth: 1, hostelId: 'all', method: 'cash' }); setAddForm(false); };
     const handleEditForm = async (e) => { e.preventDefault(); if (!editForm.name || !editForm.amount) return; await onUpdateRecurring?.(editId, { ...editForm, amount: Number(editForm.amount), dayOfMonth: Number(editForm.dayOfMonth) }); setEditId(null); setEditForm({}); };
 
     const allCatsForSelect = [...CATS, ...customCategories.filter(c => !CATS.includes(c))];
@@ -662,6 +694,7 @@ function ExpensesView({
                                         </div>
                                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                                             <span className="text-xs text-slate-400">📅 {t('expDayOfMonthShort').replace('{d}', tmpl.dayOfMonth)}</span>
+                                            {expenseMethod(tmpl) === 'transfer' && <span className="text-xs text-slate-400">· {t('transferMethod')}</span>}
                                             {tmpl.hostelId !== 'all' && <span className="text-xs text-slate-400">· {hostelName(tmpl.hostelId, lang)}</span>}
                                             {tmpl.comment && <span className="text-xs text-slate-400 truncate">· {tmpl.comment}</span>}
                                             {isSalaryTemplate && advancedThisMonth > 0 && <span className="text-xs text-indigo-500">· {t('expToPay')}: {fmt(Math.max(0, Number(tmpl.amount) - advancedThisMonth))}</span>}
@@ -721,6 +754,10 @@ function ExpensesView({
                                                     {HOSTEL_IDS.map(id => <option key={id} value={id}>{hostelName(id, lang)}</option>)}
                                                 </select>
                                             </div>
+                                            {roleAdmin && <div className="col-span-2">
+                                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-wide block mb-1">{t('expPayType')}</label>
+                                                <MethodPick value={editForm.method} onChange={v => setEditForm(f => ({ ...f, method: v }))} t={t} />
+                                            </div>}
                                             <div className="col-span-2">
                                                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-wide block mb-1">{t('comment')}</label>
                                                 <input value={editForm.comment} onChange={e => setEditForm(f => ({ ...f, comment: e.target.value }))} placeholder={t('expOptional')} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-200" />
@@ -763,6 +800,10 @@ function ExpensesView({
                                         {HOSTEL_IDS.map(id => <option key={id} value={id}>{hostelName(id, lang)}</option>)}
                                     </select>
                                 </div>
+                                {roleAdmin && <div className="col-span-2">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wide block mb-1">{t('expPayType')}</label>
+                                    <MethodPick value={form.method} onChange={v => setForm(f => ({ ...f, method: v }))} t={t} />
+                                </div>}
                                 <div className="col-span-2">
                                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-wide block mb-1">{t('comment')}</label>
                                     <input value={form.comment} onChange={e => setForm(f => ({ ...f, comment: e.target.value }))} placeholder={t('expOptional')} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-200" />
@@ -890,6 +931,9 @@ function ExpensesView({
                             </span>
                         ) : <span>{t('expNoSpendMonth')}</span>}
                     </div>
+                    {monthSplit.total !== 0 && (
+                        <div className="exp-kpi-sub">{t('cash')}: {fmt(monthSplit.cash)} · {t('transferMethod')}: {fmt(monthSplit.transfer)}</div>
+                    )}
                 </div>
                 <div className="exp-kpi">
                     <div className="exp-kpi-label"><CalendarDays size={14} /> {isCurMonth ? t('lastMonth') : monthName(prevMonthDate)}</div>
@@ -1404,6 +1448,7 @@ function ExpensesView({
                                                                     <span className="text-sm font-bold" style={{ color: catClr(m) }}>{e.category}</span>
                                                                     {staff && <span className="text-xs text-slate-400">{staff.name.split(' ')[0]}</span>}
                                                                     {isAdvanceRow && <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full font-bold">{t('expAdvanceBadge')}</span>}
+                                                                    {expenseMethod(e) === 'transfer' && <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full font-bold">{t('transferMethod')}</span>}
                                                                 </div>
                                                                 {e.comment && <div className="text-xs text-slate-500 truncate mt-0.5">{e.comment}</div>}
                                                                 {isSalary && totalAdvances > 0 && (
@@ -1448,6 +1493,7 @@ function ExpensesView({
                                                             <ExpenseEditForm
                                                                 expense={e}
                                                                 t={t}
+                                                                canMethod={roleAdmin && canChangeMethod(e, usersList)}
                                                                 saving={editExpSaving}
                                                                 onCancel={() => setEditingExpId(null)}
                                                                 onSave={async (patch) => {
@@ -1600,7 +1646,7 @@ function ExpensesView({
             )}
             {/* ── Массовое добавление расходов одним числом ── */}
             {bulkAddOpen && (
-                <BulkAddExpensesModal t={t} allCatNames={allCatNames}
+                <BulkAddExpensesModal t={t} allCatNames={allCatNames} canMethod={roleAdmin}
                     onClose={closeBulkAdd} onSubmit={onAddExpensesBulk} />
             )}
 

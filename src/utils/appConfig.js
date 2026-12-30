@@ -3,7 +3,7 @@
  * Хранится в Firestore (settings/appConfig), кешируется в localStorage для
  * мгновенного синхронного доступа (getConfig) из любого места.
  */
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import { db, PUBLIC_DATA_PATH } from '../firebase';
 
 export const DEFAULT_APP_CONFIG = {
@@ -130,6 +130,16 @@ export const loadAppConfig = async () => {
     } catch { /* остаёмся на кеше/дефолтах */ }
     return _config;
 };
+
+/**
+ * Настройки живьём (владелец 30.12.2026: выключенный тариф должен пропадать
+ * везде сразу): раньше касса читала их один раз при запуске.
+ */
+export const startAppConfigSync = () => onSnapshot(doc(db, ...PUBLIC_DATA_PATH, 'settings', 'appConfig'), (snap) => {
+    if (!snap.exists()) return;
+    _config = { ...DEFAULT_APP_CONFIG, ...snap.data() };
+    try { localStorage.setItem(LS_KEY, JSON.stringify(_config)); } catch { /* ignore */ }
+}, (e) => console.warn('[appConfig] sync', e.message));
 
 /** Сохранить изменения конфига (merge) и обновить кеш. */
 export const saveAppConfig = async (patch) => {

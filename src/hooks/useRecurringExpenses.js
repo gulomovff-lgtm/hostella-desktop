@@ -9,6 +9,7 @@
  *   comment        : string   — дополнительный комментарий
  *   dayOfMonth     : number   — число месяца 1-28
  *   hostelId       : string   — 'hostel1' | 'hostel2' | 'all'
+ *   method         : string   — 'cash' | 'transfer' (чем платим; нет поля — наличные)
  *   active         : boolean
  *   lastFiredMonth : string   — 'YYYY-MM' последнего авто-начисления
  *   createdAt      : string
@@ -23,6 +24,7 @@ import { addDoc, setDoc, updateDoc, deleteDoc } from '../utils/fsWrite';
 import { db, PUBLIC_DATA_PATH } from '../firebase';
 import TRANSLATIONS from '../constants/translations';
 import { HOSTELS } from '../utils/helpers';
+import { expenseMethod } from '../utils/expenseMethod';
 
 const recurringCol = () => collection(db, ...PUBLIC_DATA_PATH, 'recurringExpenses');
 const expensesCol  = () => collection(db, ...PUBLIC_DATA_PATH, 'expenses');
@@ -130,6 +132,7 @@ export const useRecurringExpenses = ({
               date:        today.toISOString(),
               hostelId:    hid,
               staffId:     'auto',
+              method:      expenseMethod(tmpl),
               recurringId: tmpl.id,
             });
             fired = true;
@@ -222,6 +225,8 @@ export const useRecurringExpenses = ({
         date:        today.toISOString(),
         hostelId,
         staffId:     currentUser?.id || currentUser?.login || 'manual',
+        // кассир вносит из своей кассы — это всегда наличные
+        ...(currentUser?.role === 'admin' || currentUser?.role === 'super' ? { method: expenseMethod(tmpl) } : {}),
         recurringId: tmpl.id,
       });
       showNotification?.(`${t('rexExpenseFired').replace('{name}', tmpl.name)}${advSum > 0 ? t('rexAdvanceSuffix').replace('{sum}', advSum.toLocaleString()) : ''}`, 'success');

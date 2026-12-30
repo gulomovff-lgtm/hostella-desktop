@@ -11,6 +11,7 @@ import { addDebtSheets } from './Reports/debtExcel';
 import { buildDebtReport, expectedProfit } from '../../utils/debtReport';
 import { stableView } from '../UI/stableView';
 import { describePayment, purposeText, paymentMethods } from '../../utils/cashierTimeline';
+import { expenseMethod, splitExpenses, expensesByCategory, canChangeMethod, rowForMethod } from '../../utils/expenseMethod';
 
 // --- Styles ---
 
@@ -90,6 +91,11 @@ const exportToExcel = async (t, data, filename, totalIncome = 0, totalExpense = 
         [t('sheetTotalRefund'), -totalRefund, data.filter(r => r.category === 'Возврат').length],
     ];
     sumRows.forEach(rw => { const r = ws2.addRow(rw); boxRow(r); });
+    // Расходы по типу: наличные и перечисление, без возвратов гостям
+    const expRows = data.filter(r => r.type === 'expense' && r.category !== 'Возврат');
+    const split = splitExpenses(expRows);
+    [[t('repExpCash'), -split.cash, split.cashCount], [t('repExpTransfer'), -split.transfer, split.transferCount]]
+        .forEach(rw => { const r = ws2.addRow(rw); boxRow(r); });
     const balR = ws2.addRow([t('balanceUpper'), net, data.length]); balR.eachCell(c => { c.font = { bold: true }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: TOTAL_FILL } }; c.border = box; });
     // Долги: остаток на сегодня, не за период — поэтому отдельным блоком под балансом
     if (debt) {
@@ -143,6 +149,21 @@ const exportToExcel = async (t, data, filename, totalIncome = 0, totalExpense = 
         moneyFmt(ws4, [2]);
     }
 
+    // ── Лист 5: Расходы по разделам и типу ──
+    const byCat = expensesByCategory(expRows, t('xlsOther'));
+    if (byCat.length) {
+        const ws5 = wb.addWorksheet(t('repExpSheet'), { views: [{ state: 'frozen', ySplit: 1 }] });
+        addHeader(ws5, [t('category'), t('operationsHeader'), t('cash'), t('transferMethod'), t('total')]);
+        byCat.forEach((c, i) => {
+            const r = ws5.addRow([c.name, c.count, c.cash, c.transfer, c.total]);
+            boxRow(r); if (i % 2) fillRow(r, ZEBRA);
+        });
+        const r = ws5.addRow([t('total'), expRows.length, split.cash, split.transfer, split.total]);
+        r.eachCell(c => { c.font = { bold: true }; c.border = box; }); fillRow(r, TOTAL_FILL);
+        widths(ws5, [28, 12, 18, 18, 18]);
+        moneyFmt(ws5, [3, 4, 5]);
+    }
+
     // ── Листы с долгами (те же, что в отдельном отчёте по долгам) ──
     if (debt) addDebtSheets(wb, { report: debt.report, hostelLabel, hostelName: debt.hostelName, periodLabel: periodStr, periodNet: net, expected: debt.expected });
 
@@ -165,6 +186,9 @@ const printReport = (t, data, totalIncome, totalExpense, totalRefund, filters, u
     const startStr = new Date(filters.start).toLocaleString();
     const endStr = new Date(filters.end).toLocaleString();
     const netBalance = totalIncome - totalExpense - totalRefund;
+    const expRows = data.filter(r => r.type === 'expense' && r.category !== 'Возврат');
+    const split = splitExpenses(expRows);
+    const byCat = expensesByCategory(expRows, t('xlsOther'));
     let html = `<html><head><title>${t('financialReport')}</title>
     <style>
         body { font-family: Arial, sans-serif; padding: 20px; font-size: 12px; }
@@ -183,13 +207,16 @@ const printReport = (t, data, totalIncome, totalExpense, totalRefund, filters, u
         ${totalRefund > 0 ? `<div>${t('refund')}: <span class="expense">-${totalRefund.toLocaleString()}</span></div>` : ''}
         <div class="balance">${t('total')}: ${netBalance.toLocaleString()}</div>
     </div>
+    ${byCat.length ? `<table><thead><tr><th>${t('repExpTitle')}</th><th>${t('cash')}</th><th>${t('transferMethod')}</th><th>${t('total')}</th></tr></thead><tbody>${
+        byCat.map(c => `<tr><td>${esc(c.name)}</td><td>${c.cash.toLocaleString()}</td><td>${c.transfer.toLocaleString()}</td><td>${c.total.toLocaleString()}</td></tr>`).join('')
+    }<tr><td><b>${t('total')}</b></td><td><b>${split.cash.toLocaleString()}</b></td><td><b>${split.transfer.toLocaleString()}</b></td><td><b>${split.total.toLocaleString()}</b></td></tr></tbody></table>` : ''}
     <table><thead><tr><th>${t('date')}</th><th>${t('typeLabel')}</th><th>${t('amount')}</th><th>${t('method')}</th><th>${t('cashier2')}</th><th>${t('description')}</th></tr></thead><tbody>`;
     data.forEach(row => {
         const staffName = users.find(u => u.id === row.staffId || u.login === row.staffId)?.name || t('deletedCashier');
         const typeLabel = row.type === 'income' ? t('income') : t('expense');
         const typeClass = row.type === 'income' ? 'income' : 'expense';
         html += `<tr><td>${new Date(row.date).toLocaleString()}</td><td class="${typeClass}">${typeLabel}</td>
-            <td>${parseInt(row.amount).toLocaleString()}</td><td>${esc(row.method || '-')}</td>
+            <td>${parseInt(row.amount).toLocaleString()}</td><td>${esc(methodLabel(row.method, t))}</td>
             <td>${esc(staffName)}</td><td>${esc(row._detail || row.comment || '-')}</td></tr>`;
     });
     html += `</tbody></table></body></html>`;
@@ -257,7 +284,10 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
     // Ручная оплата супера: null — закрыто, {} — новая, запись кассы — исправление
     const [superPay, setSuperPay] = useState(null);
     const canSuperPay = currentUser.role === 'super' && !!onSuperSavePayment;
-    const canEditRow = (item) => canSuperPay && item.type === 'income' && !editableReason(item);
+    // Строка под фильтром способа может быть частью смешанной оплаты (_full — вся запись):
+    // правка и удаление всегда идут по целой записи.
+    const fullOf = (item) => item._full || item;
+    const canEditRow = (item) => canSuperPay && item.type === 'income' && !editableReason(fullOf(item));
 
     // Удаление записи кассы: подтверждение + защита от повторных кликов.
     // Раньше по «залипшей» кнопке кликали несколько раз и оплата гостя откатывалась
@@ -321,7 +351,7 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
                 const staff = users.find(u => u.id === e.staffId || u.login === e.staffId);
                 if (staff) hId = staff.hostelId;
             }
-            return { ...e, type: 'expense', method: 'cash', id: e.id, hostelId: hId };
+            return { ...e, type: 'expense', method: expenseMethod(e), id: e.id, hostelId: hId };
         });
         // Время считаем один раз на запись: разбор дат в сравнении был главной тратой экрана
         const time = new Map();
@@ -330,13 +360,15 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
         return all.sort((a, b) => time.get(b) - time.get(a));
     }, [payments, expenses, users, incomeDetail]);
 
-    const filteredData = useMemo(() => allTransactions.filter(t => {
+    // «Наличные» — только наличный приход и только расходы, оплаченные наличными
+    // (владелец 30.12.2026); от смешанной оплаты берётся часть этим способом.
+    const filteredData = useMemo(() => allTransactions.map(r => rowForMethod(r, filters.method)).filter(t => {
+        if (!t) return false;
         const tTime = new Date(t.date).getTime();
         const startTime = filters.start ? new Date(filters.start).getTime() : 0;
         const endTime = filters.end ? new Date(filters.end).getTime() : Infinity;
         const matchesDate = tTime >= startTime && tTime <= endTime;
         const matchesStaff = filters.staffId ? (t.staffId === filters.staffId || (users.find(u=>u.id===filters.staffId)?.login === t.staffId)) : true;
-        const matchesMethod = filters.method ? t.method === filters.method : true;
         const matchesType = filters.type === 'refund'
             ? (t.type === 'expense' && t.category === 'Возврат')
             : filters.type === 'expense'
@@ -349,7 +381,7 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
         if (t.type === 'cash_to_terminal') return (filters.type === 'ctt' || !filters.type) && matchesDate && matchesStaff && matchesHostel;
         if (filters.type === 'ctt') return false;
         if (parseInt(t.amount) === 0) return false;
-        return matchesDate && matchesStaff && matchesMethod && matchesType && matchesHostel;
+        return matchesDate && matchesStaff && matchesType && matchesHostel;
     }), [allTransactions, filters, users]);
 
     const availableCashiers = useMemo(() => {
@@ -361,6 +393,12 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
     const totalRefund  = filteredData.filter(t => t.type === 'expense' && t.category === 'Возврат').reduce((sum, t) => sum + (parseInt(t.amount)||0), 0);
     const totalExpense = filteredData.filter(t => t.type === 'expense' && t.category !== 'Возврат').reduce((sum, t) => sum + (parseInt(t.amount)||0), 0);
     const totalCTT     = filteredData.filter(t => t.type === 'cash_to_terminal').reduce((sum, t) => sum + (parseInt(t.amount)||0), 0);
+
+    // Расходы за период: откуда деньги (касса кассиров / админ) и чем заплачено
+    const expRows = useMemo(() => filteredData.filter(x => x.type === 'expense' && x.category !== 'Возврат'), [filteredData]);
+    const expSplit = useMemo(() => splitExpenses(expRows), [expRows]);
+    const expByCat = useMemo(() => expensesByCategory(expRows, t('xlsOther')), [expRows, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+    const cashFromShifts = useMemo(() => splitExpenses(expRows.filter(x => !canChangeMethod(x, users))).cash, [expRows, users]);
 
     // Долги на сегодня: нужны и кнопке «Долги», и общему Excel-отчёту.
     // Считаются от текущего состояния, период фильтра на них не влияет.
@@ -561,6 +599,53 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
                 </div>
             </div>
 
+            {/* -- РАСХОДЫ: ОТКУДА И СКОЛЬКО -- */}
+            {expRows.length > 0 && (
+                <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+                    <div className="font-black text-slate-800">{t('repExpTitle')}</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        {[
+                            [t('repExpShift'), cashFromShifts, t('cash')],
+                            [t('repExpAdmin'), expSplit.cash - cashFromShifts, t('cash')],
+                            [t('repExpAdmin'), expSplit.transfer, t('transferMethod')],
+                        ].map(([from, sum, how], i) => (
+                            <div key={i} className="rounded-xl border border-slate-200 px-3.5 py-2.5">
+                                <div className="text-xs font-semibold text-slate-500">{how} · {from}</div>
+                                <div className="text-lg font-black text-slate-800 tabular-nums">{sum.toLocaleString('ru-RU')}</div>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm text-left">
+                            <thead>
+                                <tr className="text-xs font-semibold text-slate-500 border-b border-slate-200">
+                                    <th className="py-2 pr-3">{t('category')}</th>
+                                    <th className="py-2 px-3 text-right">{t('cash')}</th>
+                                    <th className="py-2 px-3 text-right">{t('transferMethod')}</th>
+                                    <th className="py-2 pl-3 text-right">{t('total')}</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 tabular-nums">
+                                {expByCat.map(c => (
+                                    <tr key={c.name}>
+                                        <td className="py-2 pr-3 text-slate-700">{c.name}</td>
+                                        <td className="py-2 px-3 text-right text-slate-600 whitespace-nowrap">{c.cash ? c.cash.toLocaleString('ru-RU') : '—'}</td>
+                                        <td className="py-2 px-3 text-right text-slate-600 whitespace-nowrap">{c.transfer ? c.transfer.toLocaleString('ru-RU') : '—'}</td>
+                                        <td className="py-2 pl-3 text-right font-bold text-slate-800 whitespace-nowrap">{c.total.toLocaleString('ru-RU')}</td>
+                                    </tr>
+                                ))}
+                                <tr className="font-black text-slate-800">
+                                    <td className="py-2 pr-3">{t('total')}</td>
+                                    <td className="py-2 px-3 text-right whitespace-nowrap">{expSplit.cash.toLocaleString('ru-RU')}</td>
+                                    <td className="py-2 px-3 text-right whitespace-nowrap">{expSplit.transfer.toLocaleString('ru-RU')}</td>
+                                    <td className="py-2 pl-3 text-right whitespace-nowrap">{expSplit.total.toLocaleString('ru-RU')}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+
             {/* -- TRANSACTIONS (Mobile) -- */}
             <div className="lg:hidden space-y-2">
                 {filteredData.length === 0 ? (
@@ -622,10 +707,10 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
                                 </span>
                                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{methodLabel(item.method, t)}</span>
                                 {canEditRow(item) && (
-                                    <button onClick={()=>setSuperPay(item)} title={t('spEdit')} className="ml-auto p-1 text-slate-400 hover:bg-slate-100 rounded-lg"><Pencil size={13}/></button>
+                                    <button onClick={()=>setSuperPay(fullOf(item))} title={t('spEdit')} className="ml-auto p-1 text-slate-400 hover:bg-slate-100 rounded-lg"><Pencil size={13}/></button>
                                 )}
                                 {currentUser.role==='super' && (
-                                    <button onClick={()=>askDelete(item.id,item.type,item)} disabled={deletingId===item.id} className={`${canEditRow(item) ? '' : 'ml-auto '}p-1 text-rose-400 hover:bg-rose-50 rounded-lg disabled:opacity-40 disabled:cursor-wait`}><Trash2 size={13}/></button>
+                                    <button onClick={()=>askDelete(item.id,item.type,fullOf(item))} disabled={deletingId===item.id} className={`${canEditRow(item) ? '' : 'ml-auto '}p-1 text-rose-400 hover:bg-rose-50 rounded-lg disabled:opacity-40 disabled:cursor-wait`}><Trash2 size={13}/></button>
                                 )}
                             </div>
                         </div>
@@ -705,9 +790,9 @@ const ReportsView = ({ payments, expenses, users, guests, currentUser, onDeleteP
                                         {currentUser.role==='super' && (
                                             <td className="px-4 py-3 whitespace-nowrap">
                                                 {canEditRow(item) && (
-                                                    <button onClick={()=>setSuperPay(item)} title={t('spEdit')} className="p-1.5 text-slate-400 hover:bg-slate-100 rounded-lg"><Pencil size={14}/></button>
+                                                    <button onClick={()=>setSuperPay(fullOf(item))} title={t('spEdit')} className="p-1.5 text-slate-400 hover:bg-slate-100 rounded-lg"><Pencil size={14}/></button>
                                                 )}
-                                                <button onClick={()=>askDelete(item.id,item.type,item)} disabled={deletingId===item.id} className="p-1.5 text-rose-400 hover:bg-rose-50 rounded-lg disabled:opacity-40 disabled:cursor-wait"><Trash2 size={14}/></button>
+                                                <button onClick={()=>askDelete(item.id,item.type,fullOf(item))} disabled={deletingId===item.id} className="p-1.5 text-rose-400 hover:bg-rose-50 rounded-lg disabled:opacity-40 disabled:cursor-wait"><Trash2 size={14}/></button>
                                             </td>
                                         )}
                                     </tr>

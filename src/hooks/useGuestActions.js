@@ -35,7 +35,7 @@ import { getConfig } from '../utils/appConfig';
 import { hostelName, noRegistration, isChaletHostel } from '../constants/hostels.js';
 import { lockHouse, writeLock, lockRefOf } from '../utils/chaletLock';
 import { nightsOf, tashkentDay as chaletDay, houseConflict, lockEntries } from '../utils/chalet';
-import { foreignRule, foreignNightFloor } from '../utils/pricing';
+import { foreignRule, foreignNightFloor, minNightPrice } from '../utils/pricing';
 import { planConfig, planPrice, buildPlanSwitch, newPriceCandidates, buildContinuation, continuationsDue, oldPriceRevertCandidates, repricedPrepaidCandidates, extendsToNewTariff, PLAN_ROOM } from '../utils/stayPlans';
 import { cadastreMatches, NEW_STAY_RESET_KEYS } from '../utils/registrationStatus';
 import { emehmonStayStartOf } from '../utils/emehmonAmount';
@@ -748,7 +748,10 @@ export function useGuestActions(ctx) {
     const now = new Date();
     // rate — цена из окна продления (с одобренным понижением); без неё — тариф
     const price = Number(rate) > 0 ? Math.round(Number(rate))
-      : (planPrice(eg.hostelId, PLAN_ROOM, eg.country, now, getConfig()) || Number(eg.pricePerNight) || 0);
+      : (planPrice(eg.hostelId, PLAN_ROOM, eg.country, now, getConfig())
+        // ночной гость дальше платит обычную цену комнаты, а не ночную
+        || (eg.nightPromo ? minNightPrice(eg.hostelId, eg.roomNumber, now, undefined, { country: eg.country, days: extendDays }) : 0)
+        || Number(eg.pricePerNight) || 0);
     const r = buildContinuation(eg, { days: extendDays, price, plan: PLAN_ROOM, servicesPaid: servicesPaidOf(eg.id), now });
     if (!r) { showNotification(t('planNothingToSwitch'), 'error'); return; }
     const nowIso = now.toISOString();

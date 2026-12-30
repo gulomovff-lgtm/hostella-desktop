@@ -137,7 +137,7 @@ import SessionsView from './components/Views/SessionsView';
 import PromoCodesView from './components/Views/PromoCodesView';
 import ManualStayView from './components/Views/ManualStayView';
 import { logAction } from './utils/auditLog';
-import { loadAppConfig, getConfig } from './utils/appConfig';
+import { loadAppConfig, getConfig, startAppConfigSync } from './utils/appConfig';
 import { createSession, closeSession, heartbeatSession, closeAbandonedSessions, getLoginAt, LOGIN_AT_KEY } from './utils/session';
 import { openEmehmonArrival, openEmehmonLogin } from './utils/emehmon';
 import { minNightPrice } from './utils/pricing';
@@ -641,6 +641,12 @@ function App() {
     return startExpenseCatsSync((hostelKey) => {
       try { window.dispatchEvent(new CustomEvent('hostella:expense-cats', { detail: hostelKey })); } catch { /* no-op */ }
     });
+  }, [currentUser?.id, currentUser?.login]);
+
+  // Настройки живьём: цены и тарифы, изменённые админом, доходят до касс без перезапуска
+  useEffect(() => {
+    if (!currentUser?.id && !currentUser?.login) return;
+    return startAppConfigSync();
   }, [currentUser?.id, currentUser?.login]);
 
   // Загружаем глобальный конфиг приложения (настройки без кода)

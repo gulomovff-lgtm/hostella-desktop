@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Plus, Trash2, Save, CalendarClock, DollarSign, Send, ChevronDown, ChevronUp, Coffee } from 'lucide-react';
-import { plansOf, newPriceCandidates, planConfig } from '../../utils/stayPlans';
+import { plansOf, newPriceCandidates, planConfig, specialsOf, plansWithNight } from '../../utils/stayPlans';
+import SpecialTariffsCard from './SpecialTariffsCard';
 import { getConfig, saveAppConfig } from '../../utils/appConfig';
 import { PAY_TYPES, normalizePayType } from '../../utils/emehmonDeparture';
 import TRANSLATIONS from '../../constants/translations';
@@ -90,7 +91,6 @@ const mkPlans = (plans) => Object.fromEntries(HOSTELS.map(h => {
         enabled: !!x.enabled, from: x.from || '',
         localRoom: String(x.local?.room ?? ''), localFull: String(x.local?.full ?? ''),
         foreignRoom: String(x.foreign?.room ?? ''), foreignFull: String(x.foreign?.full ?? ''),
-        nightEnabled: !!x.night?.enabled, nightPrice: String(x.night?.price ?? ''),
     }];
 }));
 const plansToCfg = (st) => Object.fromEntries(HOSTELS.map(h => {
@@ -99,8 +99,6 @@ const plansToCfg = (st) => Object.fromEntries(HOSTELS.map(h => {
         enabled: !!x.enabled, from: /^\d{4}-\d{2}-\d{2}$/.test(x.from) ? x.from : '',
         local:   { room: parseInt(x.localRoom) || 0,   full: parseInt(x.localFull) || 0 },
         foreign: { room: parseInt(x.foreignRoom) || 0, full: parseInt(x.foreignFull) || 0 },
-        // ночной заезд: граждане Узбекистана, с 23:00 до 07:00, место до 07:00 утра
-        night: { enabled: !!x.nightEnabled && (parseInt(x.nightPrice) || 0) > 0, price: parseInt(x.nightPrice) || 0, fromHour: 23, toHour: 7, localOnly: true },
     }];
 }));
 
@@ -137,12 +135,15 @@ const PricingSettingsPanel = ({ notify, lang = 'ru', guests = [], catalog = [], 
     const save = async () => {
         setSaving(true);
         try {
+            // Тарифы по времени сохраняются своей карточкой — здесь берём их как есть
+            const specials = specialsOf(getConfig());
             const pricing = {
+                specials,
                 packageMinDays: parseInt(base.packageMinDays) || 10,
                 packagePrice: parseInt(base.packagePrice) || 65000,
                 base: toBlock(base),
                 package: p.package || { hostel1: { default: 0, rooms: {} }, hostel2: { default: 0, rooms: {} } },
-                plans: plansToCfg(plans),
+                plans: plansWithNight(plansToCfg(plans), specials),
                 seasons: seasons.filter(s => s.from && s.to).map(s => ({
                     id: s.id, name: s.name, from: s.from, to: s.to,
                     packageMinDays: parseInt(s.packageMinDays) || undefined,
@@ -209,7 +210,7 @@ const PricingSettingsPanel = ({ notify, lang = 'ru', guests = [], catalog = [], 
             {/* Тарифы без завтрака / с завтраком */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
                 <div className="font-black text-slate-800 flex items-center gap-2"><Coffee size={16} className="text-amber-600" /> {t('planSettingsTitle')}</div>
-                <p className="text-xs text-slate-400">{t('planSettingsHint')}</p>
+                <p className="text-xs text-slate-400">{t('planSettingsHint')} {t('spcSitePrices')}</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {HOSTELS.map(h => {
                         const x = plans[h.id];
@@ -237,13 +238,6 @@ const PricingSettingsPanel = ({ notify, lang = 'ru', guests = [], catalog = [], 
                                     {priceInp('localFull', '🇺🇿 ☕ ' + t('planFull'))}
                                     {priceInp('foreignRoom', '🌍 ' + t('planRoom'))}
                                     {priceInp('foreignFull', '🌍 ☕ ' + t('planFull'))}
-                                </div>
-                                <div className="flex items-end gap-2">
-                                    <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 pb-2.5 shrink-0">
-                                        <input type="checkbox" checked={x.nightEnabled} disabled={!x.enabled} onChange={e => updPlan(h.id, { nightEnabled: e.target.checked })} />
-                                        🌙 {t('nightPromoSetting')}
-                                    </label>
-                                    <div className="flex-1">{priceInp('nightPrice', '🇺🇿 23:00–07:00')}</div>
                                 </div>
                                 {/* Рецепт завтрака: что уходит со склада на одну порцию */}
                                 <div className="pt-1 space-y-1.5">
@@ -291,6 +285,8 @@ const PricingSettingsPanel = ({ notify, lang = 'ru', guests = [], catalog = [], 
                     })}
                 </div>
             </div>
+
+            <SpecialTariffsCard hostels={HOSTELS} notify={notify} lang={lang} />
 
             {/* Базовые цены */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">

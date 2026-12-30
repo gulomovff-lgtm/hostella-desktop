@@ -551,6 +551,22 @@ exports.getPublicAvailability = functions.https.onRequest(async (req, res) => {
     }
 });
 
+// getPublicTariffs — цены и тарифы по времени для сайта hostella.uz и бота.
+// Читает один документ настроек; что отдаём наружу — functions/lib/publicTariffs.js.
+exports.getPublicTariffs = functions.https.onRequest(async (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
+    try {
+        const { getFirestore } = require('firebase-admin/firestore');
+        const snap = await getFirestore('hostella').doc('artifacts/hostella-multi-v4/public/data/settings/appConfig').get();
+        res.set('Cache-Control', 'public, max-age=30');
+        res.json({ ok: true, ...require('./lib/publicTariffs').publicTariffs(snap.exists ? snap.data() : {}) });
+    } catch (e) {
+        console.error('getPublicTariffs', e);
+        res.status(500).json({ ok: false });
+    }
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // createWebBooking — creates a guest/booking document in Firestore
 // from the booking website so it appears instantly in the Hostella app.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
     planConfig, planPrice, isLocal, planOf, breakfastGuests, breakfastWriteOff, writeOffDelta,
     includedUsed, applyPlanAllowance, stayNightsBefore, splitPaid, recipeOf, DEFAULT_PLANS, ymd,
-    buildPlanSwitch, newPriceCandidates, nightPromoOffer, buildPromoContinuation,
+    buildPlanSwitch, newPriceCandidates, specialOffers, specialsOf, plansWithNight, buildPromoContinuation,
     buildContinuation, continuationsDue, oldPriceRevertCandidates, repricedPrepaidCandidates, extendsToNewTariff, paidOf, extensionRate,
 } from '../src/utils/stayPlans.js';
 
@@ -169,6 +169,7 @@ test('новые цены с 01.10: живущие через дату и бро
     assert.deepEqual([b.passed, b.remaining, b.newPrice, b.extra], [0, 2, 105000, 70000]);
 });
 
+const nightPromoOffer = (...a) => specialOffers(...a)[0] || null;
 test('ночной заезд: второй хостел, местные, с 23:00 до 07:00, до 07:00 утра', () => {
     const at = (d, h, m = 0) => new Date(2026, 9, d, h, m);
     const o1 = nightPromoOffer('hostel2', 'Узбекистан', at(2, 23, 30), cfg);
@@ -183,6 +184,27 @@ test('ночной заезд: второй хостел, местные, с 23:
     assert.equal(nightPromoOffer('hostel2', 'Россия', at(3, 1, 0), cfg), null);
     assert.equal(nightPromoOffer('hostel1', 'Узбекистан', at(3, 1, 0), cfg), null);
     assert.equal(nightPromoOffer('hostel2', 'Узбекистан', new Date(2026, 8, 30, 23, 30), cfg), null); // до 01.10
+});
+
+test('тарифы по времени: выключатель, новый тариф, свой список вместо прежнего ночного', () => {
+    const base = specialsOf(cfg);
+    assert.equal(base.length, 1);
+    assert.deepEqual([base[0].price, base[0].hostelIds, base[0].enabled], [50000, ['hostel2'], true]);
+    const at = (h) => new Date(2026, 11, 30, h, 15);
+    const wrap = (specials) => ({ pricing: { ...(cfg?.pricing || {}), specials } });
+    assert.equal(specialOffers('hostel2', '', at(23), wrap([{ ...base[0], enabled: false }])).length, 0);
+    assert.equal(specialOffers('hostel2', '', at(23), wrap([])).length, 0);
+    const day = { id: 'd', name: 'Дневной', hostelIds: ['hostel1', 'hostel2'], price: 40000, fromHour: 10, toHour: 18, localOnly: false, enabled: true };
+    const o = specialOffers('hostel1', 'Россия', at(12), wrap([base[0], day]));
+    assert.deepEqual([o.length, o[0].price, o[0].end.getHours(), o[0].end.getDate()], [1, 40000, 18, 30]);
+    assert.equal(specialOffers('hostel1', '', at(18), wrap([day])).length, 0);
+    // кассы прежних версий видят выключенный ночной
+    const plans = { hostel2: { enabled: true, night: { enabled: true, price: 50000 } } };
+    assert.equal(plansWithNight(plans, [{ ...base[0], enabled: false }]).hostel2.night.enabled, false);
+    assert.equal(plansWithNight(plans, [{ ...base[0], price: 60000 }]).hostel2.night.price, 60000);
+    // ночной гость в филиале без тарифов продлевается новым проживанием, обычный — как раньше
+    assert.equal(extendsToNewTariff({ hostelId: 'hostel1', nightPromo: true }, at(5), cfg), true);
+    assert.equal(extendsToNewTariff({ hostelId: 'hostel1' }, at(5), cfg), false);
 });
 
 test('ночной гость остаётся: ночь закрыта, дальше по тарифу, деньги целы', () => {

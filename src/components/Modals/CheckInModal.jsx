@@ -7,7 +7,7 @@ import { useExchangeRate } from '../../hooks/useExchangeRate';
 import { COUNTRIES, COUNTRY_FLAGS } from '../../constants/countries';
 import { Flag, fmtSum, parseSum } from '../../utils/helpers';
 import { minNightPrice, packageNightPrice, packageMinDays, configuredNightPrice, hasPlans, foreignRule, foreignNightFloor } from '../../utils/pricing';
-import { planPrice, isLocal, PLAN_FULL, PLAN_ROOM, nightPromoOffer } from '../../utils/stayPlans';
+import { planPrice, isLocal, PLAN_FULL, PLAN_ROOM, specialOffers } from '../../utils/stayPlans';
 import { recentStays } from '../../utils/guestStayHistory';
 import { usePersonStays } from '../../hooks/usePersonStays';
 import { mergeLists } from '../../utils/liveList';
@@ -257,17 +257,21 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
     // days — для правила иностранцев первого филиала: от 5 суток цена пакета (14.11.2026)
     const _planOpts = { plan: formData.plan, country: formData.country, days: parseInt(formData.days) || 0 };
     const MIN_NIGHT_PRICE  = minNightPrice(_roomHostel, formData.roomNumber, _priceDate, undefined, _planOpts);
-    // Ночной заезд (решение владельца 2026-09-30): второй хостел, граждане
-    // Узбекистана, пришёл с 23:00 до 07:00 — место 50 000 до 07:00 утра.
+    // Тарифы по времени (ночной заезд и другие, «Цены» → «Тарифы по времени»):
+    // пришёл в часы тарифа — место по его цене до часа окончания.
     // Предлагается, но включает кассир сам (решение владельца 30.10.2026: раньше
     // включался сам после 23:00 и ставил ночную цену тем, кто ночным не был).
     // Бронь — не ночной заезд.
-    const [nightPicked, setNightPicked] = useState(!!d0.nightPicked);
+    const [nightPicked, setNightPicked] = useState(d0.nightPicked || ''); // id выбранного тарифа
     const _todayStr = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
     const _todayOrEve = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
-    const nightOffer = (!isFromBooking && (formData.checkInDate === _todayStr || formData.checkInDate === _todayOrEve))
-        ? nightPromoOffer(_roomHostel, formData.country, new Date(), getConfig()) : null;
-    const nightOn = !!nightOffer && nightPicked;
+    const nightOffers = (!isFromBooking && (formData.checkInDate === _todayStr || formData.checkInDate === _todayOrEve))
+        ? specialOffers(_roomHostel, formData.country, new Date(), getConfig()) : [];
+    const nightOffer = nightOffers.find(o => o.id === nightPicked) || null;
+    const nightOn = !!nightOffer;
+    const offerName = (o) => (lang === 'uz' && o.nameUz) || o.name || t('nightPromoBadge');
+    const offerText = (o) => t('specialOffer').replace('{name}', offerName(o)).replace('{price}', o.price.toLocaleString('ru-RU'))
+        .replace('{time}', o.end.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
     const PACKAGE_PRICE    = packageNightPrice(_roomHostel, formData.roomNumber, _priceDate, undefined, { country: formData.country });
     const PACKAGE_MIN_DAYS = packageMinDays(_priceDate, undefined, { hostelId: _roomHostel, country: formData.country });
     // Иностранец в первом филиале (15.11.2026): цена ставится сама — посуточно
@@ -577,12 +581,12 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
 
     /** Дата выезда — считается, а не вводится: два поля про одни сутки разойдутся. */
     const checkOutPreview = useMemo(() => {
-        if (nightOn) return `${nightOffer.end.toLocaleDateString('ru-RU')} 07:00`;
+        if (nightOn) return `${nightOffer.end.toLocaleDateString('ru-RU')} ${nightOffer.end.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
         const d = new Date(formData.checkInDate);
         if (Number.isNaN(d.getTime())) return '';
         d.setDate(d.getDate() + (parseInt(formData.days) || 1));
         return d.toLocaleDateString('ru-RU');
-    }, [formData.checkInDate, formData.days, nightOn]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [formData.checkInDate, formData.days, nightPicked, nightOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /**
      * Все проверки полей разом.
@@ -802,7 +806,14 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
             return Object.keys(patch).length ? { ...p, ...patch } : p;
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [_plans, _roomHostel, formData.plan, formData.country, formData.roomId, formData.bedId, _planDay, priceApproved, nightOn]);
+    }, [_plans, _roomHostel, formData.plan, formData.country, formData.roomId, formData.bedId, _planDay, priceApproved, nightOn, nightPicked]);
+
+    // Тариф по времени выключили там, где тарифов нет — возвращаем цену комнаты
+    const wasNight = useRef(nightOn);
+    useEffect(() => {
+        if (wasNight.current && !nightOn && !_plans && !priceApproved) setFormData(p => ({ ...p, pricePerNight: String(MIN_NIGHT_PRICE) }));
+        wasNight.current = nightOn;
+    }, [nightOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Иностранец в первом филиале: цена следует за числом суток — меньше 5
     // суток 100 000, от 5 — 90 000 (понижение само). Одобренное понижение не трогаем.
@@ -1046,7 +1057,7 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
             await onSubmit({
                 ...formData,
                 status,
-                ...(night ? { days: 1, pricePerNight: nightOffer.price, plan: PLAN_ROOM, nightPromo: true } : {}),
+                ...(night ? { days: 1, pricePerNight: nightOffer.price, plan: PLAN_ROOM, nightPromo: true, specialName: nightOffer.name, specialNameUz: nightOffer.nameUz } : {}),
                 checkInDate: checkIn.toISOString(),
                 checkOutDate: checkOut.toISOString(),
                 totalPrice,
@@ -1567,20 +1578,21 @@ const CheckInModal = ({ initialRoom, preSelectedBedId, initialDate, initialClien
                                 <span className="ci-cap-ct">{parseInt(formData.days) || 0} {t('daysShort')}</span>
                             </div>
 
-                            {nightOffer && (
-                                <div className={`ci-notice ${nightOn ? 'ci-info' : ''} flex items-center gap-2`}>
-                                    <span className="flex-1">🌙 {nightOn
-                                        ? t('nightPromoOn').replace('{price}', nightOffer.price.toLocaleString())
-                                        : t('nightPromoOff').replace('{price}', nightOffer.price.toLocaleString())}</span>
-                                    <button type="button" className="text-[11px] font-bold underline shrink-0" onClick={() => setNightPicked(v => !v)}>
-                                        {nightOn ? t('nightPromoDisable') : t('nightPromoEnable')}</button>
-                                </div>
-                            )}
+                            {nightOffers.map(o => {
+                                const on = o.id === nightPicked;
+                                return (
+                                    <div key={o.id} className={`ci-notice ${on ? 'ci-info' : ''} flex items-center gap-2`}>
+                                        <span className="flex-1">{offerText(o)}{on ? '' : ` — ${t('specialOfferHint')}`}</span>
+                                        <button type="button" className="text-[11px] font-bold underline shrink-0" onClick={() => setNightPicked(on ? '' : o.id)}>
+                                            {on ? t('nightPromoDisable') : t('nightPromoEnable')}</button>
+                                    </div>
+                                );
+                            })}
                             <div className="ci-r">
                                 <span className="ci-r-k ci-r-k-w"><Tag size={15}/>{t('tariff')}</span>
                                 <span className="ci-r-v ci-flat">
                                     {nightOn ? (
-                                        <span className="text-[13px] font-bold" style={{ color: 'var(--ci-ink-2)' }}>🌙 {t('nightPromoBadge')}</span>
+                                        <span className="text-[13px] font-bold" style={{ color: 'var(--ci-ink-2)' }}>{offerName(nightOffer)}</span>
                                     ) : _plans ? (
                                         <span className="ci-pick">
                                             <button type="button" onClick={() => handleChange('plan', PLAN_ROOM)}

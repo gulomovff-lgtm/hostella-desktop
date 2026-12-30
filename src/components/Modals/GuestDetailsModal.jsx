@@ -1116,7 +1116,7 @@ const GuestDetailsModalInner = ({ guest, room, currentUser, clients = [], guests
                                         {isNonRefundable && <span className="text-[10px] font-bold bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded-full">{t('packageNonRefundBadge')}</span>}
                                         {guest.oldPriceKept && <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">{t('oldPriceBadge')}</span>}
                                         {guest.continuedBy && <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">→ {t('continuedBadge')}</span>}
-                                        {guest.nightPromo && <span className="text-[10px] font-bold bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-full">🌙 {t('nightPromoBadge')}</span>}
+                                        {guest.nightPromo && <span className="text-[10px] font-bold bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-full">{(lang === 'uz' && guest.specialNameUz) || guest.specialName || t('nightPromoBadge')}</span>}
                                         {(guest.plan || plansAtStay) && (
                                             guestPlan === PLAN_FULL
                                                 ? <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">☕ {t('planFull')}</span>

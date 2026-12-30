@@ -162,9 +162,10 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
     const [usdAmount, setUsdAmount] = useState(d0.usdAmount || '');
     const [usdRate, setUsdRate] = useState(() => d0.usdRate || getConfig().defaultUsdRate || '');
     const [skipCashbox, setSkipCashbox] = useState(!!d0.skipCashbox);
+    const [method, setMethod] = useState(d0.method === 'transfer' ? 'transfer' : 'cash'); // тип расхода — только у админа
     const [loading, setLoading] = useState(false);
     // Фото чека в черновик не попадает — его выбирают заново
-    useDraftSave(draft, { step, category, targetStaffId, amount, comment, currency, usdAmount, usdRate, skipCashbox }, !loading);
+    useDraftSave(draft, { step, category, targetStaffId, amount, comment, currency, usdAmount, usdRate, skipCashbox, method }, !loading);
     const [photoFile, setPhotoFile] = useState(null);
     const [photoPreview, setPhotoPreview] = useState(null);
     const [photoUploading, setPhotoUploading] = useState(false);
@@ -276,6 +277,7 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                 ...(category === 'Зарплата' && targetStaffId ? { targetStaffId } : {}),
                 hostelId: currentUser.hostelId,
                 ...(skipCashbox ? { skipCashbox: true } : {}),
+                ...(isAdmin ? { method } : {}),
                 ...(photoUrl ? { photoUrl } : {}),
             });
         } finally {
@@ -428,6 +430,18 @@ const ExpenseModal = ({ onClose, onSubmit, lang = 'ru', currentUser, initialCate
                                     </div>
                                 )}
                             </div>
+
+                            {/* Тип расхода: чем платим (владелец 30.12.2026) — только у админа */}
+                            {isAdmin && (
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                                    <label className="gm-label">{t('expPayType')}</label>
+                                    <div className="gm-seg">
+                                        {[['cash', t('cash')], ['transfer', t('transferMethod')]].map(([v, l]) => (
+                                            <button key={v} type="button" onClick={() => setMethod(v)} className={method === v ? 'is-on' : ''} aria-pressed={method === v} style={{ padding: '8px 16px', fontSize: 13 }}>{l}</button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Сотрудник для Зарплаты */}
                             {category === 'Зарплата' && usersList.length > 0 && (

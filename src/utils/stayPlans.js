@@ -17,8 +17,8 @@
  *    в сутки — на позиции справочника, planIncludedPerDay).
  *  • Завтрак расходует продукты склада по рецепту — это списание, а не
  *    продажа: остаток уменьшается, выручки нет, себестоимость видна.
- *  • Ночной заезд (только второй хостел, граждане Узбекистана): пришёл с
- *    23:00 до 07:00 — место 50 000 до 07:00 утра. Остаётся дальше — это
+ *  • Ночной заезд (с 30.12.2026 — один из тарифов по времени, см. specialsOf):
+ *    пришёл с 23:00 до 07:00 — место 50 000 до 07:00 утра. Остаётся дальше — это
  *    новое проживание с 07:00 по обычной цене тарифа (продолжение записи).
  *
  * Без React и Firestore — покрыто тестами (tests/stay-plans.test.mjs).
@@ -279,28 +279,80 @@ export function newPriceCandidates(guests = [], hostelId, cfg) {
   return out.sort((a, b) => String(a.guest.roomNumber || '').localeCompare(String(b.guest.roomNumber || ''), 'ru', { numeric: true }));
 }
 
-// ── Ночной заезд ──────────────────────────────────────────────────────────
+// ── Тарифы по времени заезда (ночной и другие) ────────────────────────────
+
+/*
+ * Владелец 30.12.2026: у ночного тарифа — выключатель, его можно править и
+ * создавать новые. Список — pricing.specials; он же уходит на сайт и в бот
+ * (функция getPublicTariffs, functions/lib/publicTariffs.js — те же правила).
+ * Гость, пришедший в часы тарифа, платит price за место до toHour.
+ */
+
+const hour = (v, d) => (v !== '' && v != null && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 23 ? Number(v) : d);
+
+export const normalizeSpecial = (x = {}) => ({
+  id: String(x.id || ''),
+  name: String(x.name || '').trim(), nameUz: String(x.nameUz || '').trim(),
+  hostelIds: (Array.isArray(x.hostelIds) ? x.hostelIds : []).filter(Boolean),
+  price: Math.max(0, Math.round(num(x.price))),
+  fromHour: hour(x.fromHour, 23), toHour: hour(x.toHour, 7),
+  localOnly: x.localOnly !== false,
+  enabled: x.enabled !== false,
+  ...(x.from ? { from: x.from } : {}),
+});
+
+/** Все тарифы по времени. Пока список не сохранён — прежний ночной из схемы филиала. */
+export function specialsOf(cfg) {
+  const list = cfg?.pricing?.specials;
+  if (Array.isArray(list)) return list.map(normalizeSpecial);
+  return Object.entries(plansOf(cfg) || {})
+    .filter(([, h]) => h?.enabled && h.night && num(h.night.price) > 0)
+    .map(([hid, h]) => normalizeSpecial({
+      id: `night_${hid}`, name: 'Ночной заезд', nameUz: 'Tungi kirish', hostelIds: [hid],
+      price: h.night.price, fromHour: h.night.fromHour, toHour: h.night.toHour,
+      localOnly: h.night.localOnly, enabled: h.night.enabled, from: h.from,
+    }));
+}
+
+/** Тариф работает: включён, есть цена, филиал и часы. */
+export const specialActive = (s) => !!s && s.enabled && s.price > 0 && s.hostelIds.length > 0 && s.fromHour !== s.toHour;
+
+/** '23:00–07:00' */
+export const specialHours = (s) => `${two(s.fromHour)}:00–${two(s.toHour)}:00`;
 
 /**
- * Предложение ночного заезда для гостя, пришедшего `now`: { price, end } —
- * цена места и конец (07:00 ближайшего утра), либо null (не тот филиал,
- * не то время, иностранец).
+ * Тарифы для гостя, пришедшего `now`: [{ id, name, nameUz, price, end }],
+ * end — до какого часа место за эту цену.
  */
-export function nightPromoOffer(hostelId, country, now = new Date(), cfg) {
-  const h = planConfig(hostelId, now, cfg);
-  const n = h?.night;
-  if (!n || n.enabled === false || !(num(n.price) > 0)) return null;
-  if (n.localOnly !== false && !isLocal(country)) return null;
-  const from = Number.isFinite(Number(n.fromHour)) ? Number(n.fromHour) : 23;
-  const to = Number.isFinite(Number(n.toHour)) ? Number(n.toHour) : 7;
+export function specialOffers(hostelId, country, now = new Date(), cfg) {
   const x = toDate(now);
   const hr = x.getHours();
-  const inside = from > to ? (hr >= from || hr < to) : (hr >= from && hr < to);
-  if (!inside) return null;
-  const end = new Date(x);
-  if (from > to && hr >= from) end.setDate(end.getDate() + 1);
-  end.setHours(to, 0, 0, 0);
-  return { price: Math.round(num(n.price)), end };
+  const out = [];
+  for (const s of specialsOf(cfg)) {
+    if (!specialActive(s) || !s.hostelIds.includes(hostelId)) continue;
+    if (s.localOnly && !isLocal(country)) continue;
+    if (s.from && ymd(x) < s.from) continue;
+    const { fromHour: from, toHour: to } = s;
+    if (!(from > to ? (hr >= from || hr < to) : (hr >= from && hr < to))) continue;
+    const end = new Date(x);
+    if (from > to && hr >= from) end.setDate(end.getDate() + 1);
+    end.setHours(to, 0, 0, 0);
+    out.push({ id: s.id, name: s.name, nameUz: s.nameUz, price: s.price, end });
+  }
+  return out;
+}
+
+/**
+ * Схемы филиалов с ночным тарифом внутри — его читают кассы прежних версий.
+ * Берётся первый работающий тариф филиала; нет такого — выключен.
+ */
+export function plansWithNight(plans, specials) {
+  return Object.fromEntries(Object.entries(plans || {}).map(([hid, h]) => {
+    const s = (specials || []).find((x) => specialActive(x) && x.hostelIds.includes(hid));
+    return [hid, { ...h, night: s
+      ? { enabled: true, price: s.price, fromHour: s.fromHour, toHour: s.toHour, localOnly: s.localOnly }
+      : { ...(h.night || {}), enabled: false } }];
+  }));
 }
 
 /**
@@ -331,12 +383,12 @@ export function extensionRate({ approvedPrice = 0, tariffRate = 0, guestRate = 0
 }
 
 /**
- * Продлевается ли гость новым проживанием по тарифу: у филиала действуют
- * тарифы, а гость живёт по старой цене (нет plan или цена сохранена) или
- * пришёл ночным заездом.
+ * Продлевается ли гость новым проживанием: пришёл по тарифу времени (ночной
+ * и подобные — в любом филиале) или у филиала действуют тарифы, а гость живёт
+ * по старой цене (нет plan или цена сохранена).
  */
 export const extendsToNewTariff = (g, now = new Date(), cfg) =>
-  !!g && !!planConfig(g.hostelId, now, cfg) && (!!g.nightPromo || !g.plan || !!g.oldPriceKept);
+  !!g && (!!g.nightPromo || (!!planConfig(g.hostelId, now, cfg) && (!g.plan || !!g.oldPriceKept)));
 
 /**
  * Продолжение проживания с конца оплаченных дней: `days` суток по цене
@@ -375,7 +427,7 @@ export function buildContinuation(g, { days, price, plan, servicesPaid = 0, chec
     status: begun ? 'active' : 'booking', checkInDateTime: null, movedWithin: true, continuedFrom: g.id || '',
   };
   delete newGuest.id;
-  ['nightPromo', 'refBonusCredited', 'oldPriceKept', 'continuedBy', 'closedByContinuation', 'planSwitchedFrom', 'priceBefore', 'bonusCheckOutDate', 'bonusDaysAdded']
+  ['nightPromo', 'specialName', 'specialNameUz', 'refBonusCredited', 'oldPriceKept', 'continuedBy', 'closedByContinuation', 'planSwitchedFrom', 'priceBefore', 'bonusCheckOutDate', 'bonusDaysAdded']
     .forEach((k) => { delete newGuest[k]; });
   ['emehmonRegError', 'emehmonRegErrorAt', ...EMEHMON_OUT_KEYS].forEach((k) => { delete newGuest[k]; });
   if (g.emehmonReg) { newGuest.emehmonRoomSkip = true; newGuest.emehmonStayStart = emehmonStayStartOf(g); }

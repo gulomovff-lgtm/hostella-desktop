@@ -8,6 +8,7 @@ import { buildLines, linesTotal, linesComment, validateSale, validateItem, canCa
 import { getConfig } from '../utils/appConfig';
 import { recipeOf, breakfastWriteOff, writeOffDelta, applyPlanAllowance } from '../utils/stayPlans';
 import { changeStamp } from '../utils/collectionStore';
+import { expenseMethod } from '../utils/expenseMethod';
 
 /**
  * useShopActions — услуги и товары (стирка, глажка, завтрак, напитки…).
@@ -177,7 +178,7 @@ export function useShopActions({ currentUser, lang, showNotification }) {
    *   'admin' — расход админа, кассу смены не трогает (skipCashbox);
    *   'none'  — расход не записывать.
    */
-  const handleStockIn = async ({ item, hostelId, qty, unitCost = 0, payFrom = 'none', shiftId = null }) => {
+  const handleStockIn = async ({ item, hostelId, qty, unitCost = 0, payFrom = 'none', shiftId = null, method = 'cash' }) => {
     if (!isAdmin()) { showNotification(t('shOnlyAdmin'), 'error'); return false; }
     const n = Math.round(Number(qty) || 0);
     const cost = Math.max(0, Math.round(Number(unitCost) || 0));
@@ -212,6 +213,7 @@ export function useShopActions({ currentUser, lang, showNotification }) {
             // из кассы смены — расход кассира этой смены; иначе — админа, мимо кассы
             staffId: shift ? (shift.staffId || shift.staffLogin) : staffId(),
             skipCashbox: !shift,
+            ...(shift ? {} : { method: expenseMethod({ method }) }),
           });
         }
       });
